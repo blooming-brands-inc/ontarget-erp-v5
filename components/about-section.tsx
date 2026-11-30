@@ -28,9 +28,9 @@ export function AboutSection() {
           {/* Left Column - Bio */}
           <div className="space-y-6">
             <div className="prose prose-slate dark:prose-invert max-w-none">
-              {/* <h3 className="text-2xl font-bold mb-4">Mohamed Hafez</h3> */}
+              {/* <h3 className="text-2xl font-bold mb-4">Alexander Arslan</h3> */}
               <p className="dark:text-gray-200 leading-relaxed">
-                Mohamed Hafez a Full Stack Web Developer, Amazon Certified Cloud
+                Alexander Arslan a Full Stack Web Developer, Amazon Certified Cloud
                 Practitioner, and Microsoft Certified Systems Engineer. When
                 I&apos;m NOT coding, I&apos;m with Family.
               </p>

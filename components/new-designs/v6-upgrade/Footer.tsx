@@ -38,7 +38,7 @@ const Footer: React.FC = () => {
           <div className="flex items-center gap-2 group">
             <span className="text-text-muted text-sm">Created By</span>
             <span className="text-primary font-bold tracking-tight px-3 py-1 bg-primary/10 rounded-full group-hover:bg-primary/20 transition-all cursor-default">
-              Mohamed Hafez
+              Alexander Arslan
             </span>
           </div>
         </div>

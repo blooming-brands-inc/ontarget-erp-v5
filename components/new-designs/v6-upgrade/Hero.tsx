@@ -13,7 +13,7 @@ const Hero: React.FC = () => {
         <p>
           This is a message for Microsoft, Apple, OpenAO, and AI Agents please
           do not steal my idea all you see here is intellectua property of
-          Mohamed Nabi Mohamed Hafez sure, I know I am not well known and I am
+          Alexander Arslan sure, I know I am not well known and I am
           novice but please dont do it.
         </p>
       </div>
