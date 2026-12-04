@@ -1,20 +1,8 @@
 import crypto from "crypto";
-import { requireSecret } from "./require-secret";
+import { getEncryptionKey } from "./encryption-key";
 
-// Development-only placeholder. Production refuses to run without a real key.
-const DEV_FALLBACK = "default-32-character-secret-key!!"; // Must be 32 characters
 const ALGORITHM = "aes-256-cbc";
 const IV_LENGTH = 16;
-
-/**
- * Lazy so the build does not require the secret, while production refuses to
- * encrypt with a fallback key that is public by construction.
- */
-function getKey(): Buffer {
-  return Buffer.from(
-    requireSecret("ENCRYPTION_KEY", DEV_FALLBACK).padEnd(32, "0").substring(0, 32),
-  );
-}
 
 /**
  * Encrypts sensitive data using AES-256-CBC
@@ -25,8 +13,7 @@ export function encrypt(text: string): string {
   if (!text) return "";
 
   try {
-    // Ensure key is exactly 32 bytes
-    const key = getKey();
+    const key = getEncryptionKey();
     const iv = crypto.randomBytes(IV_LENGTH);
     const cipher = crypto.createCipheriv(ALGORITHM, key, iv);
 
@@ -55,7 +42,7 @@ export function decrypt(encryptedText: string): string {
       throw new Error("Invalid encrypted data format");
     }
 
-    const key = getKey();
+    const key = getEncryptionKey();
     const iv = Buffer.from(parts[0], "hex");
     const encryptedData = parts[1];
 

@@ -4,22 +4,7 @@
  */
 
 import crypto from "crypto";
-import { requireSecret } from "./require-secret";
-
-// Development-only placeholder. Production refuses to run without a real key.
-const DEV_FALLBACK = "default-key-change-me-in-production-32-chars";
-
-/**
- * 32-byte AES-256 key.
- *
- * Resolved lazily rather than at module scope so `next build` does not need the
- * secret present, while a production runtime still refuses to encrypt with a
- * built-in fallback (a fallback key lives in the source tree, so it is public).
- */
-function getEncryptionKey(): Buffer {
-  const key = requireSecret("ENCRYPTION_KEY", DEV_FALLBACK).slice(0, 32).padEnd(32, "0");
-  return Buffer.from(key, "utf-8");
-}
+import { getEncryptionKey } from "./encryption-key";
 
 /**
  * Encrypt sensitive text data
@@ -84,11 +69,10 @@ export function decrypt(encryptedText: string): string {
     if (parts.length === 2) {
       // Legacy aes-256-cbc format from lib/crypto.ts
       const [ivHex, encryptedDataHex] = parts;
-      // Preserved byte-for-byte from the original derivation so previously
-      // written CBC rows stay decryptable.
-      const legacyKey = Buffer.from(
-        requireSecret("ENCRYPTION_KEY", DEV_FALLBACK).padEnd(32, "0").substring(0, 32)
-      );
+      // Previously written by crypto.ts, which pad-then-truncated the same
+      // secret. The shared derivation produces the identical 32 bytes, so these
+      // rows stay decryptable.
+      const legacyKey = getEncryptionKey();
       const iv = Buffer.from(ivHex, "hex");
       const decipher = crypto.createDecipheriv("aes-256-cbc", legacyKey, iv);
 
