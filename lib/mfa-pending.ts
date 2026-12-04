@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import { NextResponse } from "next/server";
+import { requireFirstSecret } from "./require-secret";
 
 const PENDING_COOKIE = "mfa_pending";
 const FIVE_MINUTES = 60 * 5;
@@ -13,10 +14,11 @@ interface PendingMfaPayload {
 }
 
 function getSecret() {
-  return (
-    process.env.NEXTAUTH_SECRET ||
-    process.env.SESSION_SECRET ||
-    "dev-mfa-secret"
+  // A fixed fallback here would let anyone forge a pending-MFA token and skip
+  // the second factor, so production refuses to sign without a real secret.
+  return requireFirstSecret(
+    ["NEXTAUTH_SECRET", "SESSION_SECRET"],
+    "dev-mfa-secret",
   );
 }
 
@@ -53,7 +55,14 @@ export function verifyPendingMfaToken(
     .update(base)
     .digest("base64url");
 
-  if (sig !== expectedSig) return null;
+  const provided = Buffer.from(sig);
+  const expected = Buffer.from(expectedSig);
+  if (
+    provided.length !== expected.length ||
+    !crypto.timingSafeEqual(provided, expected)
+  ) {
+    return null;
+  }
 
   try {
     const payload = JSON.parse(

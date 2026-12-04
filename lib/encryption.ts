@@ -4,15 +4,20 @@
  */
 
 import crypto from "crypto";
+import { requireSecret } from "./require-secret";
 
-// Use environment variable for encryption key
-// In production, this should be a secure, randomly generated key
-const ENCRYPTION_KEY =
-  process.env.ENCRYPTION_KEY || "default-key-change-me-in-production-32-chars";
+// Development-only placeholder. Production refuses to run without a real key.
+const DEV_FALLBACK = "default-key-change-me-in-production-32-chars";
 
-// Ensure key is 32 bytes for AES-256
+/**
+ * 32-byte AES-256 key.
+ *
+ * Resolved lazily rather than at module scope so `next build` does not need the
+ * secret present, while a production runtime still refuses to encrypt with a
+ * built-in fallback (a fallback key lives in the source tree, so it is public).
+ */
 function getEncryptionKey(): Buffer {
-  const key = ENCRYPTION_KEY.slice(0, 32).padEnd(32, "0");
+  const key = requireSecret("ENCRYPTION_KEY", DEV_FALLBACK).slice(0, 32).padEnd(32, "0");
   return Buffer.from(key, "utf-8");
 }
 
@@ -52,29 +57,37 @@ export function encrypt(text: string): string {
 export function decrypt(encryptedText: string): string {
   if (!encryptedText) return "";
 
+  const parts = encryptedText.split(":");
+
+  // Legacy unencrypted row. Reading it back as plaintext is a silent downgrade:
+  // a value an attacker can write becomes a value the application trusts. Refuse
+  // it in production and keep the escape hatch only for local rows that predate
+  // encryption. The previous version returned it unconditionally AND logged the
+  // first 20 characters, putting payment credentials and API keys in the logs.
+  if (parts.length === 1) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error(
+        "Refusing to treat an unencrypted value as plaintext in production. " +
+          "Re-encrypt this row before deploying.",
+      );
+    }
+    console.warn(
+      "[Decrypt] Unencrypted value encountered; returning as-is (development only).",
+    );
+    return encryptedText;
+  }
+
   try {
     const key = getEncryptionKey();
-    const parts = encryptedText.split(":");
-
-    // Check if this is plaintext (1 part, no colons) - legacy unencrypted data
-    if (parts.length === 1) {
-      console.warn(
-        `[Decrypt] Data appears to be plaintext (no colons). ` +
-          `This should be re-encrypted. First 20 chars: ${encryptedText.substring(
-            0,
-            20
-          )}...`
-      );
-      // Return as-is - it's already plaintext
-      return encryptedText;
-    }
 
     // Check if this is the old CBC format (2 parts) or new GCM format (3 parts)
     if (parts.length === 2) {
       // Legacy aes-256-cbc format from lib/crypto.ts
       const [ivHex, encryptedDataHex] = parts;
+      // Preserved byte-for-byte from the original derivation so previously
+      // written CBC rows stay decryptable.
       const legacyKey = Buffer.from(
-        ENCRYPTION_KEY.padEnd(32, "0").substring(0, 32)
+        requireSecret("ENCRYPTION_KEY", DEV_FALLBACK).padEnd(32, "0").substring(0, 32)
       );
       const iv = Buffer.from(ivHex, "hex");
       const decipher = crypto.createDecipheriv("aes-256-cbc", legacyKey, iv);

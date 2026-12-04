@@ -1,8 +1,12 @@
 import crypto from "crypto";
+import { requireSecret } from "./require-secret";
+
+// Development-only placeholder. Production refuses to run without a real key.
+const DEV_FALLBACK = "default-32-character-secret-key!!";
 
 // Derive a 32-byte key for AES-256-GCM. Prefer a 64-char hex key (recommended in docs).
 function getEncryptionKey(): Buffer {
-  const raw = process.env.ENCRYPTION_KEY || "default-32-character-secret-key!!";
+  const raw = requireSecret("ENCRYPTION_KEY", DEV_FALLBACK);
   if (/^[0-9a-fA-F]{64}$/.test(raw)) {
     return Buffer.from(raw, "hex");
   }
