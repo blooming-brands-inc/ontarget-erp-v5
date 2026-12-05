@@ -1,0 +1,68 @@
+# Dependabot configuration.
+#
+# The defaults are why this repo ended up with a dozen alerts and a pile of
+# stale grouped PRs: one PR per advisory, unlimited open PRs, no grouping, and
+# no stated policy about which upgrades are safe to take automatically.
+#
+# The point of this file is to turn 100 advisories into a few reviewable
+# batches, and to keep major-version jumps out of the automatic stream so they
+# arrive as deliberate, tested work instead of noise.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/New_York
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+    commit-message:
+      prefix: deps
+      include: scope
+    groups:
+      # Runtime dependencies: the ones that actually ship. Small, frequent,
+      # and worth reviewing one batch at a time.
+      production-minor-patch:
+        dependency-type: production
+        update-types:
+          - minor
+          - patch
+      # Build/test tooling. Higher volume, lower risk, still batched.
+      development-minor-patch:
+        dependency-type: development
+        update-types:
+          - minor
+          - patch
+      # Anything left (major bumps) is ungrouped on purpose: a major upgrade
+      # gets its own PR and its own write-up, because that is where runtime
+      # regressions actually come from.
+    ignore:
+      # Security updates are not affected by ignore rules, so this only stops
+      # routine major-version PRs for the framework. A Next major is a project,
+      # not a Monday-morning dependency bump.
+      - dependency-name: next
+        update-types:
+          - version-update:semver-major
+      # Pinned by an override in package.json (see the ethers -> ws entry).
+      # Dependabot cannot satisfy it and will just re-open a failing PR.
+      - dependency-name: ws
+        update-types:
+          - version-update:semver-major
+
+  # Workflow actions are dependencies too, and a compromised action runs with
+  # repo credentials.
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/New_York
+    labels:
+      - dependencies
+      - ci
+    commit-message:
+      prefix: ci
