@@ -20,6 +20,8 @@
     "test:integration": "ALLOW_TEST_SESSION=true TS_NODE_PROJECT=tsconfig.mocha.json mocha -r ts-node/register -r tsconfig-paths/register \"tests/integration/**/*.test.ts\"",
     "test:hedra": "ALLOW_TEST_SESSION=true TS_NODE_PROJECT=tsconfig.mocha.json mocha -r ts-node/register -r tsconfig-paths/register \"tests/hedra/**/*.test.ts\" --timeout 30000",
     "test:contact-map": "ALLOW_TEST_SESSION=true TS_NODE_PROJECT=tsconfig.mocha.json mocha -r ts-node/register -r tsconfig-paths/register \"tests/storefront/contact-map.test.ts\" --timeout 30000",
+    "crypto:canary": "TS_NODE_PROJECT=tsconfig.mocha.json ts-node -r tsconfig-paths/register scripts/crypto-canary.ts",
+    "test:canary": "TS_NODE_PROJECT=tsconfig.mocha.json ts-node -r tsconfig-paths/register tests/lib/crypto-canary.node-test.ts",
     "seed": "node prisma/seed.mjs",
     "seed:ts": "ts-node prisma/seed.ts",
     "seed:check": "node prisma/seed.mjs --check",
