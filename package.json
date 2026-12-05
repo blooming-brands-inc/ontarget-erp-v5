@@ -82,7 +82,7 @@
     "@types/react-dom": "^19",
     "@types/sinon": "^21.0.0",
     "@types/speakeasy": "^2.0.10",
-    "archiver": "^7.0.1",
+    "archiver": "^8.0.0",
     "babel-plugin-react-compiler": "1.0.0",
     "baseline-browser-mapping": "^2.9.2",
     "bcryptjs": "^3.0.3",
