@@ -64,27 +64,42 @@ describe("legacy CBC retirement", () => {
   });
 
   describe("reading", () => {
-    it("still decrypts a legacy value while legacy reads are enabled", () => {
+    it("fails closed when the flag is unset", () => {
       const value = legacyEncrypt("smtp-password");
-      expect(decryptLegacyCbc(value)).to.equal("smtp-password");
-      expect(decrypt(value)).to.equal("smtp-password");
-    });
+      delete process.env.ENCRYPTION_LEGACY_CBC_READS;
 
-    it("refuses legacy values once ENCRYPTION_LEGACY_CBC_READS=0", () => {
-      const value = legacyEncrypt("smtp-password");
-      process.env.ENCRYPTION_LEGACY_CBC_READS = "0";
       expect(legacyCbcReadsAllowed()).to.equal(false);
       expect(() => decryptLegacyCbc(value)).to.throw(LegacyCiphertextError);
       expect(() => decrypt(value)).to.throw(LegacyCiphertextError);
     });
 
+    it("only grants reads for explicit truthy values", () => {
+      const value = legacyEncrypt("smtp-password");
+
+      for (const flag of ["1", "true", "TRUE"]) {
+        process.env.ENCRYPTION_LEGACY_CBC_READS = flag;
+        expect(legacyCbcReadsAllowed(), flag).to.equal(true);
+        expect(decrypt(value), flag).to.equal("smtp-password");
+      }
+
+      for (const flag of ["0", "false", "no", "", "yes"]) {
+        process.env.ENCRYPTION_LEGACY_CBC_READS = flag;
+        expect(legacyCbcReadsAllowed(), flag).to.equal(false);
+      }
+    });
+
     it("keeps reading GCM values with legacy reads disabled", () => {
-      process.env.ENCRYPTION_LEGACY_CBC_READS = "0";
       expect(decrypt(encrypt("sk_live_secret"))).to.equal("sk_live_secret");
     });
   });
 
   describe("migrateLegacyRowSecrets", () => {
+    // The app fails closed, so a read-path migration only works in the window
+    // where an operator has granted legacy reads.
+    beforeEach(() => {
+      process.env.ENCRYPTION_LEGACY_CBC_READS = "1";
+    });
+
     it("rewrites legacy fields as GCM and persists them once", async () => {
       const legacy = legacyEncrypt("stripe-secret");
       const row = { id: "gw_1", secretKey: legacy, provider: "stripe", publicKey: null };
@@ -132,6 +147,21 @@ describe("legacy CBC retirement", () => {
       });
 
       expect(decrypt(upgraded!.apiKey)).to.equal("openai-key");
+    });
+
+    it("does nothing while legacy reads are closed", async () => {
+      delete process.env.ENCRYPTION_LEGACY_CBC_READS;
+      const legacy = legacyEncrypt("stripe-secret");
+      const row = { id: "gw_2", secretKey: legacy };
+      const writes: Array<Record<string, string>> = [];
+
+      await migrateLegacyRowSecrets(row, ["secretKey"], async (u) => {
+        writes.push(u);
+      });
+
+      expect(writes).to.have.length(0);
+      expect(row.secretKey).to.equal(legacy);
+      expect(() => decrypt(row.secretKey)).to.throw(LegacyCiphertextError);
     });
 
     it("returns null rows unchanged", async () => {

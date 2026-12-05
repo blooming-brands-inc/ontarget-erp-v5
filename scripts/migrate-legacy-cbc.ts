@@ -16,6 +16,11 @@
  *   npm run crypto:migrate-cbc                      # migrate everything
  *   npm run crypto:migrate-cbc -- --dry-run --fail-if-any   # CI gate
  *
+ * Legacy reads are denied by default, so the app refuses CBC unless
+ * `ENCRYPTION_LEGACY_CBC_READS=1`. This script sets that flag for its own
+ * process and nothing else: converting a value requires reading it, and a
+ * migration is the one place that is legitimate. You never have to set the
+ * variable by hand to run it.
  * `--fail-if-any` exits 1 when any legacy value is found, so `--dry-run
  * --fail-if-any` is a safe "is the migration finished?" check that can run
  * against production forever.
@@ -37,7 +42,6 @@ import { decrypt, encrypt } from "@/lib/encryption";
 import {
   decryptLegacyCbc,
   isLegacyCbcCiphertext,
-  legacyCbcReadsAllowed,
 } from "@/lib/legacy-cbc";
 
 type Values = Record<string, unknown>;
@@ -205,13 +209,10 @@ async function main(): Promise<void> {
   const dryRun = process.argv.includes("--dry-run");
   const failIfAny = process.argv.includes("--fail-if-any");
 
-  if (!legacyCbcReadsAllowed()) {
-    console.error(
-      "ENCRYPTION_LEGACY_CBC_READS is set to 0, so legacy values cannot be read. " +
-        "Unset it, run this sweep, then set it again to disable CBC reads for good.",
-    );
-    process.exit(1);
-  }
+  // Legacy reads fail closed application-wide. This process is the exception,
+  // because it cannot convert what it is not allowed to read. Scoped to this
+  // run: exporting it here does not grant anything to the app or the shell.
+  process.env.ENCRYPTION_LEGACY_CBC_READS = "1";
 
   console.log(
     dryRun
