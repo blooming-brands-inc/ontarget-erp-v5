@@ -30,7 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # Range scans need the history to diff against; a full scan needs all
           # of it. Shallow clones silently produce empty diffs, so always full.
