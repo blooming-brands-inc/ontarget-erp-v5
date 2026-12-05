@@ -36,7 +36,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           # Node 22, not the 26 used locally: the toolchain here has no Node-26
           # requirement, and 22 is the version the dependencies are known good
