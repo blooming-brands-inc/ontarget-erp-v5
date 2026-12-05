@@ -155,13 +155,15 @@ export default function PaymentsPage() {
         const data = await response.json();
         setGateways(data);
 
-        // Load config for first enabled gateway
+        // Load config for first enabled gateway. Credentials come back masked
+        // and are write-only, so nothing secret is put into state; an empty
+        // field means "keep the stored value" on save and on test.
         if (data.length > 0) {
           setSelectedProvider(data[0].provider);
           setGatewayConfig({
             publicKey: data[0].publicKey || "",
-            secretKey: data[0].secretKey || "",
-            webhookSecret: data[0].webhookSecret || "",
+            secretKey: "",
+            webhookSecret: "",
             isTestMode: data[0].isTestMode,
           });
         }
