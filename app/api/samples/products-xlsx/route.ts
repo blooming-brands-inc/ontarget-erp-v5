@@ -1,5 +1,4 @@
-import archiver from "archiver";
-import { PassThrough } from "stream";
+import { strToU8, zipSync } from "fflate";
 
 export async function GET() {
   const contentTypes = `<?xml version="1.0" encoding="UTF-8"?>
@@ -57,24 +56,16 @@ export async function GET() {
   </sheetData>
 </worksheet>`;
 
-  const archive = archiver("zip", { zlib: { level: 9 } });
-  const pass = new PassThrough();
-  archive.pipe(pass);
-
-  archive.append(contentTypes, { name: "[Content_Types].xml" });
-  archive.append(rels, { name: "_rels/.rels" });
-  archive.append(workbook, { name: "xl/workbook.xml" });
-  archive.append(workbookRels, { name: "xl/_rels/workbook.xml.rels" });
-  archive.append(sheet, { name: "xl/worksheets/sheet1.xml" });
-
-  await archive.finalize();
-
-  const chunks: Uint8Array[] = [];
-  for await (const chunk of pass) {
-    chunks.push(Buffer.from(chunk));
-  }
-
-  const buffer = Buffer.concat(chunks);
+  const buffer = zipSync(
+    {
+      "[Content_Types].xml": strToU8(contentTypes),
+      "_rels/.rels": strToU8(rels),
+      "xl/workbook.xml": strToU8(workbook),
+      "xl/_rels/workbook.xml.rels": strToU8(workbookRels),
+      "xl/worksheets/sheet1.xml": strToU8(sheet),
+    },
+    { level: 9 }
+  );
 
   return new Response(buffer, {
     status: 200,
