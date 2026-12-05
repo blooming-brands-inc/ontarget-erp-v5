@@ -41,13 +41,18 @@ jobs:
         run: |
           set -euo pipefail
           base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          # The checksum file references the asset by its published filename, so
+          # the download has to keep that name or sha256sum --check cannot find
+          # it (that mismatch failed this workflow's first run).
+          asset="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
           mkdir -p "$RUNNER_TEMP/bin"
           cd "$RUNNER_TEMP"
-          curl -sSfL -o gitleaks.tar.gz "${base}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -o "$asset" "${base}/${asset}"
           curl -sSfL -o checksums.txt "${base}/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
-          grep "gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" checksums.txt > want.txt
+          grep -F "$asset" checksums.txt > want.txt
+          test -s want.txt || { echo "no checksum entry for $asset"; exit 1; }
           sha256sum --check --strict want.txt
-          tar -xzf gitleaks.tar.gz -C "$RUNNER_TEMP/bin" gitleaks
+          tar -xzf "$asset" -C "$RUNNER_TEMP/bin" gitleaks
           chmod +x "$RUNNER_TEMP/bin/gitleaks"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/bin/gitleaks" version
