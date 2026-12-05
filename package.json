@@ -124,7 +124,7 @@
     "react-leaflet": "^5.0.0",
     "react-quill-new": "^3.6.0",
     "recharts": "^3.4.1",
-    "sharp": "^0.34.5",
+    "sharp": "^0.35.6",
     "sinon": "^21.0.0",
     "sonner": "^2.0.7",
     "speakeasy": "^2.0.0",
@@ -143,6 +143,9 @@
   "overrides": {
     "ethers": {
       "ws": "8.23.1"
-    }
+    },
+    "protobufjs": "7.6.6",
+    "shell-quote": "1.12.0",
+    "fast-xml-parser": "5.12.1"
   }
 }
