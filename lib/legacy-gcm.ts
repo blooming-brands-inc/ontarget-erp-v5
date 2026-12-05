@@ -1,123 +1,145 @@
 /**
- * Reads AES-256-GCM ciphertext written before the key derivation was unified.
+ * Classifies a stored value as AES-256-GCM under the current key derivation, GCM
+ * under the pre-refactor derivation, GCM no key opens, or not GCM at all.
  *
  * ## Why this exists
  *
- * `ENCRYPTION_KEY` used to be turned into a key by three separate expressions,
- * all of which took the raw text, padded it to 32 bytes and truncated it. The
- * unified `getEncryptionKey()` treats a **64-character hex string as the 32
- * bytes it encodes**, because that is the form the docs recommend and the form
- * data is already stored under.
+ * `ENCRYPTION_KEY` used to be turned into a key by three expressions that padded
+ * the raw text to 32 ASCII bytes. `getEncryptionKey()` treats a 64-character hex
+ * key as the 32 bytes it encodes. Those rules agree for every other key form; for
+ * a hex key they differ. GCM authenticates, so such a row does not decrypt to
+ * garbage — it throws, and a customer's settings page breaks on the morning of a
+ * deploy.
  *
- * Those two rules agree for every key that is not 64-character hex — the padded
- * ASCII bytes are the same either way. For a hex key they diverge: the old
- * derivation used the *characters* `"a3f1…"` and the new one uses the *bytes*
- * `0xa3, 0xf1, …`. GCM authenticates, so such a row does not decrypt to
- * garbage; it throws. The row becomes unreadable the moment the code deploys,
- * which is what made the hex question a merge blocker.
- *
- * Nothing in the repository can answer "which form does production hold",
- * because that depends on how the variable was set in the deployment. This
- * module answers it with the data instead: try both derivations, and the one
- * that authenticates is the one the row was written with.
+ * Which form production holds cannot be answered from the repository. This module
+ * answers it from the data instead: try both derivations, and the tag says which
+ * one wrote the row. `scripts/reencrypt-legacy-gcm.ts` then moves those rows onto
+ * the current derivation so the answer stops mattering.
  *
  * ## Lifecycle
  *
- * Same as `lib/legacy-cbc.ts`: this is a one-way door, not a permanent read
- * path. `scripts/reencrypt-legacy-gcm.ts` rewrites every row it can read this
- * way into canonical ciphertext, then this file is deleted. It is deliberately
- * *not* wired into `decrypt()` — a read path that silently accepts a second key
- * forever is how a key boundary rots.
+ * A one-way door, like `lib/legacy-cbc.ts`: delete this file once the sweep
+ * reports no pre-refactor values. It is deliberately *not* wired into `decrypt()`
+ * — a read path that silently accepts a second key forever is how a key boundary
+ * rots.
  */
 
 import crypto from "crypto";
 import { getEncryptionKey, getLegacyAsciiKey } from "./encryption-key";
 
-/** `iv:authTag:ciphertext`, base64 — the GCM format from `lib/encryption.ts`. */
-const GCM_PART_COUNT = 3;
+/** `iv:authTag:ciphertext`, base64 — the only GCM format this app has written. */
+const PART_COUNT = 3;
 
-export type GcmDerivation = "canonical" | "pre-refactor";
+/**
+ * Canonical base64, padding included.
+ *
+ * Checked rather than left to `Buffer.from(value, "base64")`, which silently
+ * drops characters it does not recognise: without this, a value with a truncated
+ * or mangled part can decode to exactly the right byte count and be reported as
+ * an unreadable credential instead of the plaintext it actually is.
+ */
+const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 
-export interface GcmRead {
-  plaintext: string;
-  /** Which key opened it. `pre-refactor` means the row needs rewriting. */
-  derivation: GcmDerivation;
+/**
+ * GCM permits 12–16-byte IVs and tags; this app writes 16 of each.
+ *
+ * The range is accepted on purpose. A row written by something else belongs in
+ * the "no key opens it" report, where an operator sees it — not in the bucket of
+ * values quietly skipped as "not ciphertext".
+ */
+const MIN_BYTES = 12;
+const MAX_BYTES = 16;
+
+export type GcmRead =
+  | { kind: "canonical"; plaintext: string }
+  | { kind: "pre-refactor"; plaintext: string }
+  /** GCM-shaped, but neither derivation authenticates it. */
+  | { kind: "unreadable" }
+  /** Not GCM: a legacy CBC value, plaintext, or garbage. Not this module's business. */
+  | { kind: "other" };
+
+interface GcmParts {
+  iv: Buffer;
+  authTag: Buffer;
+  encryptedData: Buffer;
+}
+
+/** Decode strictly: only a string that re-encodes to itself is accepted. */
+function decodeBase64(value: string): Buffer | null {
+  if (!BASE64.test(value) || value.length % 4 !== 0) return null;
+
+  const bytes = Buffer.from(value, "base64");
+  return bytes.toString("base64") === value ? bytes : null;
 }
 
 /**
- * One decrypt attempt. Returns `null` for anything that is not a valid GCM
- * value under this key: wrong part count, bad base64, or an authentication tag
- * mismatch — which is the ordinary way a wrong key presents itself, and the
- * reason this whole question is answerable at all.
- */function attempt(ciphertext: string, key: Buffer): string | null {
+ * The structural half: three canonical base64 parts, GCM-sized IV and tag.
+ *
+ * Every part is decoded here, including the ciphertext, so a value that is not
+ * really base64 is rejected as "not ciphertext" instead of surfacing later as an
+ * unreadable credential. The IV and tag lengths matter because they are what
+ * makes a three-part string a GCM row rather than a connection string or a DSN.
+ */
+function parse(ciphertext: string): GcmParts | null {
   const parts = ciphertext.split(":");
-  if (parts.length !== GCM_PART_COUNT) return null;
+  if (parts.length !== PART_COUNT) return null;
 
-  const [ivBase64, authTagBase64, encryptedData] = parts;
-  if (!ivBase64 || !authTagBase64 || !encryptedData) return null;
+  const [ivText, authTagText, dataText] = parts;
+  if (!ivText || !authTagText || !dataText) return null;
 
+  const iv = decodeBase64(ivText);
+  const authTag = decodeBase64(authTagText);
+  const encryptedData = decodeBase64(dataText);
+  if (!iv || !authTag || !encryptedData) return null;
+
+  const ivUsable = iv.length >= MIN_BYTES && iv.length <= MAX_BYTES;
+  const tagUsable = authTag.length >= MIN_BYTES && authTag.length <= MAX_BYTES;
+  if (!ivUsable || !tagUsable) return null;
+
+  return { iv, authTag, encryptedData };
+}
+
+/**
+ * One decrypt attempt. `null` for anything this key does not open — a wrong key
+ * presents as a tag mismatch, which is the reason the whole question is
+ * answerable at all.
+ */
+function open(parts: GcmParts, key: Buffer): string | null {
   try {
-    const decipher = crypto.createDecipheriv(
-      "aes-256-gcm",
-      key,
-      Buffer.from(ivBase64, "base64"),
+    const decipher = crypto.createDecipheriv("aes-256-gcm", key, parts.iv);
+    decipher.setAuthTag(parts.authTag);
+    return (
+      decipher.update(parts.encryptedData).toString("utf8") +
+      decipher.final("utf8")
     );
-    decipher.setAuthTag(Buffer.from(authTagBase64, "base64"));
-    return decipher.update(encryptedData, "base64", "utf8")
-      + decipher.final("utf8");
   } catch {
     return null;
   }
 }
 
 /**
- * Structural check, before any key is involved: three base64 parts, a 16-byte
- * IV and a 16-byte tag, which is what every GCM value this app wrote looks
- * like.
+ * Which derivation wrote this value, and what it holds.
  *
- * Used to decide whether an undecryptable value is worth reporting. Without it,
- * any plaintext that happens to contain two colons — a URL with a port, a DSN —
- * would be counted as a credential no key can read.
+ * A caller's only correct move on `pre-refactor` is to re-encrypt the plaintext;
+ * on `unreadable` it is to report the row, because a value no key opens is a
+ * credential the customer has already lost and skipping it hides that.
  */
-export function isGcmShaped(value: unknown): boolean {
-  if (typeof value !== "string" || !value) return false;
+export function readGcm(value: unknown): GcmRead {
+  if (typeof value !== "string" || value.length === 0) return { kind: "other" };
 
-  const parts = value.split(":");
-  if (parts.length !== GCM_PART_COUNT) return false;
+  const parts = parse(value);
+  if (!parts) return { kind: "other" };
 
-  const [ivBase64, authTagBase64, encryptedData] = parts;
-  if (!ivBase64 || !authTagBase64 || !encryptedData) return false;
-
-  return (
-    Buffer.from(ivBase64, "base64").length === 16 &&
-    Buffer.from(authTagBase64, "base64").length === 16
-  );
-}
-
-/**
- * Read a GCM value with the current key, falling back to the pre-refactor
- * derivation, and say which one worked.
- *
- * `null` means neither key opens it: the row was written with a different
- * `ENCRYPTION_KEY` entirely, or it is not GCM at all. Callers should treat that
- * as a real finding rather than skipping it — a value no key can read is a
- * credential the customer has silently lost.
- */
-export function readGcmWithEitherKey(ciphertext: string): GcmRead | null {
-  if (!ciphertext) return null;
-
-  const canonical = attempt(ciphertext, getEncryptionKey());
-  if (canonical !== null) {
-    return { plaintext: canonical, derivation: "canonical" };
-  }
+  const plaintext = open(parts, getEncryptionKey());
+  if (plaintext !== null) return { kind: "canonical", plaintext };
 
   // Only a 64-character hex key produces a second, distinct key. For every other
-  // value the fallback would be a byte-identical retry, so skip it.
+  // value the fallback retries the same bytes and cannot change the outcome.
   const legacyKey = getLegacyAsciiKey();
-  if (!legacyKey) return null;
+  if (!legacyKey) return { kind: "unreadable" };
 
-  const legacy = attempt(ciphertext, legacyKey);
-  if (legacy === null) return null;
-
-  return { plaintext: legacy, derivation: "pre-refactor" };
+  const preRefactor = open(parts, legacyKey);
+  return preRefactor === null
+    ? { kind: "unreadable" }
+    : { kind: "pre-refactor", plaintext: preRefactor };
 }
