@@ -26,8 +26,11 @@ import { getEncryptionKey } from "./encryption-key";
  * - `scripts/migrate-legacy-cbc.ts` sweeps the remaining columns — AI providers,
  *   image/video providers, per-user email providers, tax info, Plaid tokens —
  *   that have no single read funnel.
- * - `ENCRYPTION_LEGACY_CBC_READS=0` is the kill switch: with it set, a CBC value
- *   is an error rather than a silent downgrade.
+ * - Legacy reads are off unless `ENCRYPTION_LEGACY_CBC_READS=1` says otherwise.
+ *   An unset variable — the normal state of an untouched environment — raises
+ *   `LegacyCiphertextError` instead of quietly decrypting through the weaker
+ *   primitive. The migration script sets the variable for its own process, so
+ *   the only thing that can still read CBC is the code that removes it.
  *
  * ## Deleting this file
  *
@@ -57,8 +60,9 @@ export class LegacyCiphertextError extends Error {
   constructor() {
     super(
       "Found a legacy AES-256-CBC value, which is no longer accepted. " +
-        "Run `npm run crypto:migrate-cbc` to convert remaining rows to AES-256-GCM, " +
-        "or unset ENCRYPTION_LEGACY_CBC_READS while the migration is in progress.",
+        "Run `npm run crypto:migrate-cbc` to convert remaining rows to AES-256-GCM. " +
+        "Set ENCRYPTION_LEGACY_CBC_READS=1 only if the app must keep reading the old " +
+        "format while that sweep runs.",
     );
     this.name = "LegacyCiphertextError";
   }
@@ -82,18 +86,29 @@ export function isLegacyCbcCiphertext(value: unknown): value is string {
 }
 
 /**
- * Whether CBC values may still be read.
+ * Whether CBC values may still be read. Denied unless explicitly granted.
  *
- * Default is allowed, because merging this change must not break production rows
- * that have not been swept yet — the app cannot verify the database from CI.
- * Setting `ENCRYPTION_LEGACY_CBC_READS=0` (or `false`) makes any CBC read throw
- * `LegacyCiphertextError`, which is the state the app should be in once the
- * sweep reports zero and before this module is deleted.
+ * Opt-in, not opt-out. The original point of this module was that nothing forced
+ * the migration — a compatibility branch that defaults to on is exactly that
+ * problem wearing a different hat, and an unset variable must not be read as
+ * permission to keep servicing a primitive with no authentication tag.
+ *
+ * So the default is denial:
+ *
+ * - unset, `0`, `false`, or anything else → `LegacyCiphertextError`.
+ * - `1` or `true` → legacy values still decrypt, for the window in which rows
+ *   are being converted.
+ *
+ * `scripts/migrate-legacy-cbc.ts` grants this to its own process, because a
+ * migration must be able to read what it is converting. Nothing else does, so a
+ * deployment left untouched fails closed and loud instead of degrading silently.
  */
 export function legacyCbcReadsAllowed(): boolean {
   const flag = process.env.ENCRYPTION_LEGACY_CBC_READS;
-  if (flag === undefined || flag === "") return true;
-  return flag !== "0" && flag.toLowerCase() !== "false";
+  if (!flag) return false;
+
+  const normalized = flag.trim().toLowerCase();
+  return normalized === "1" || normalized === "true";
 }
 
 /**

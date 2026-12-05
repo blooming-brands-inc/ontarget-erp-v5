@@ -71,11 +71,10 @@ export function decrypt(encryptedText: string): string {
     const key = getEncryptionKey();
 
     // Retired aes-256-cbc format (2 parts), written before the GCM migration by
-    // the now-deleted lib/crypto.ts. This stays readable only so un-swept rows
-    // do not break a live payment or email path; every row read through a
-    // provider getter is rewritten as GCM on the spot, and
-    // scripts/migrate-legacy-cbc.ts converts the rest. Delete this branch (and
-    // lib/legacy-cbc.ts) once that sweep reports zero.
+    // the now-deleted lib/crypto.ts. Reads fail closed unless
+    // ENCRYPTION_LEGACY_CBC_READS=1 is set explicitly, so an environment nobody
+    // configured refuses the unauthenticated format instead of quietly using it.
+    // Delete this branch (and lib/legacy-cbc.ts) once the sweep reports zero.
     if (parts.length === 2) {
       return decryptLegacyCbc(encryptedText);
     }
@@ -128,6 +127,9 @@ export function decrypt(encryptedText: string): string {
  * The row is mutated so the caller's very next `decrypt()` sees a GCM value, and
  * the new ciphertext is persisted before the row is returned. Behaviour notes:
  *
+ * - Requires legacy reads to be enabled. With the gate closed this is a no-op
+ *   and the caller's own `decrypt()` raises `LegacyCiphertextError`, which is
+ *   the failure the operator needs to see rather than a migrated row.
  * - Best effort. A failed migration write is logged and swallowed: refusing to
  *   send an email or load a Stripe key because a write-back failed would turn a
  *   hygiene problem into an outage. The next read retries.
