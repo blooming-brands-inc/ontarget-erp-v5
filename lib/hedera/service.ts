@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { Decimal } from "@prisma/client/runtime/library";
-import { decrypt } from "@/lib/encryption";
+import { decrypt, migrateLegacyRowSecrets } from "@/lib/encryption";
+import type { HederaSetting, Prisma } from "@prisma/client";
 import {
   canAffordTransaction,
   recordTransactionCost,
@@ -20,6 +21,14 @@ async function getClient(network: string | null = null) {
   }
 }
 
+/** Every encrypted column on the Hedera settings row. */
+const HEDERA_SECRET_FIELDS = [
+  "hederaAccount",
+  "hederaHexKey",
+  "hederaDerKey",
+  "hederaDerPub",
+] as const satisfies readonly (keyof HederaSetting & string)[];
+
 /**
  * Get Hedera credentials from database (encrypted storage)
  * Falls back to env vars for backward compatibility
@@ -29,9 +38,23 @@ async function getHederaCredentials(): Promise<{
   privateKey: string;
   network: string;
 }> {
-  const setting = await db.hederaSetting.findFirst({
+  const stored = await db.hederaSetting.findFirst({
     where: { scope: "GLOBAL", isActive: true },
   });
+
+  // Move credentials written by the deleted lib/crypto.ts to AES-256-GCM on the
+  // way out, so the retired CBC primitive is only ever used once per row.
+  const setting = stored
+    ? ((await migrateLegacyRowSecrets(
+        stored,
+        HEDERA_SECRET_FIELDS,
+        (updates) =>
+          db.hederaSetting.update({
+            where: { id: stored.id },
+            data: updates as Prisma.HederaSettingUpdateInput,
+          }),
+      )) as HederaSetting)
+    : null;
 
   // Try to use encrypted credentials from database first (prefer HEX, then DER)
   if (
