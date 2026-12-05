@@ -1,0 +1,71 @@
+name: checks
+
+# The gate `main` is protected with. Before this existed, nothing ran on a pull
+# request: type errors, lint errors and build breaks were found after the merge
+# and, because merging deploys, in production. The concrete example from this
+# repo's own history is `test:crypto`, which silently ran only one of its two
+# suites for months -- no CI would have noticed either way.
+#
+# Deliberately does NOT run `npm test` yet. Mocha crashes on Node 26 (fixed by
+# #195, unmerged) and some suites need the jsdom bootstrap that PR adds, so the
+# step would be red for reasons unrelated to any given change. Typecheck, lint
+# and build all pass on main today, which makes them safe to require now; add
+# the test step when #195 lands.
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch: {}
+
+# Read-only: a pull request must not be able to write to this repository.
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    # The name `checks` is what branch protection requires. Renaming the job
+    # without updating the protection rule silently stops the gate from running.
+    name: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          # Node 22, not the 26 used locally: the toolchain here has no Node-26
+          # requirement, and 22 is the version the dependencies are known good
+          # on. Bump deliberately, not by following the dev machine.
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        # `npm ci` runs the repo's postinstall (prisma generate) and fails if
+        # package-lock.json and package.json disagree, which is the point.
+        run: npm ci
+
+      - name: Prisma client
+        run: npx prisma generate
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Lint
+        # Errors fail the job; the repo's existing warnings do not. Lint is run
+        # without --max-warnings so a cleanup does not turn the gate red.
+        run: npm run lint
+
+      - name: Build
+        # The build is the check that catches route-level breakage: a page that
+        # imports a removed export, a server component that touches the database
+        # at build time. It needs no secrets -- encryption keys are resolved
+        # lazily at request time, never during `next build`.
+        run: npm run build
+        env:
+          CI: "1"
+          NEXT_TELEMETRY_DISABLED: "1"
