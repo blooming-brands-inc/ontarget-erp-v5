@@ -13,6 +13,7 @@ import {
 } from "../../lib/encryption";
 import {
   getEncryptionKey,
+  getLegacyCbcKeys,
   resetEncryptionKeyCacheForTests,
 } from "../../lib/encryption-key";
 
@@ -171,6 +172,89 @@ describe("legacy CBC retirement", () => {
         async () => {},
       );
       expect(result).to.equal(null);
+    });
+  });
+
+  describe("key derivation fallback", () => {
+    // A key that is valid as both 64 hex characters and 32 ASCII bytes, which is
+    // the shape that made the two derivations diverge.
+    const HEX_KEY = "0123456789abcdef".repeat(4);
+    const ASCII_DERIVATION = Buffer.from(
+      HEX_KEY.padEnd(32, "0").slice(0, 32),
+      "utf-8",
+    );
+    const HEX_DERIVATION = Buffer.from(HEX_KEY, "hex");
+
+    /** Write a CBC value with an explicit key, as the retired writer did. */
+    function legacyEncryptWith(text: string, key: Buffer): string {
+      const iv = crypto.randomBytes(16);
+      const cipher = crypto.createCipheriv("aes-256-cbc", key, iv);
+      return `${iv.toString("hex")}:${cipher.update(text, "utf8", "hex") + cipher.final("hex")}`;
+    }
+
+    it("offers both derivations for a 64-char hex key, legacy first", () => {
+      process.env.ENCRYPTION_KEY = HEX_KEY;
+      resetEncryptionKeyCacheForTests();
+
+      const keys = getLegacyCbcKeys();
+      expect(keys).to.have.length(2);
+      expect(keys[0].equals(ASCII_DERIVATION)).to.equal(true);
+      expect(keys[1].equals(HEX_DERIVATION)).to.equal(true);
+    });
+
+    it("offers a single derivation for a non-hex key", () => {
+      expect(getLegacyCbcKeys()).to.have.length(1);
+    });
+
+    it("decrypts a row written with the pre-refactor ASCII derivation", () => {
+      process.env.ENCRYPTION_KEY = HEX_KEY;
+      resetEncryptionKeyCacheForTests();
+
+      const value = legacyEncryptWith("sk_live_pre_refactor", ASCII_DERIVATION);
+      expect(decrypt(value)).to.equal("sk_live_pre_refactor");
+    });
+
+    it("still decrypts a row written with the current derivation", () => {
+      process.env.ENCRYPTION_KEY = HEX_KEY;
+      resetEncryptionKeyCacheForTests();
+
+      const value = legacyEncryptWith("sk_live_post_refactor", HEX_DERIVATION);
+      expect(decrypt(value)).to.equal("sk_live_post_refactor");
+    });
+
+    it("migrates a pre-refactor row to GCM under the current key", async () => {
+      process.env.ENCRYPTION_KEY = HEX_KEY;
+      process.env.ENCRYPTION_LEGACY_CBC_READS = "1";
+      resetEncryptionKeyCacheForTests();
+
+      const row = {
+        id: "gw_hex",
+        secretKey: legacyEncryptWith("stripe-legacy", ASCII_DERIVATION),
+      };
+      const writes: Array<Record<string, string>> = [];
+
+      await migrateLegacyRowSecrets(row, ["secretKey"], async (updates) => {
+        writes.push(updates);
+      });
+
+      expect(writes).to.have.length(1);
+      expect(isLegacyCbcCiphertext(row.secretKey)).to.equal(false);
+
+      // The replacement is GCM under the current (hex-decoded) key, so it reads
+      // back without any legacy fallback in play.
+      delete process.env.ENCRYPTION_LEGACY_CBC_READS;
+      expect(decrypt(row.secretKey)).to.equal("stripe-legacy");
+    });
+
+    it("refuses a value no candidate key can read", () => {
+      process.env.ENCRYPTION_KEY = HEX_KEY;
+      resetEncryptionKeyCacheForTests();
+
+      const value = legacyEncryptWith(
+        "sk_live_elsewhere",
+        crypto.createHash("sha256").update("some other key").digest(),
+      );
+      expect(() => decrypt(value)).to.throw();
     });
   });
 });

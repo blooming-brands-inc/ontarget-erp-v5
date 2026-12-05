@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { getEncryptionKey } from "./encryption-key";
+import { getLegacyCbcKeys } from "./encryption-key";
 
 /**
  * The last home of the retired AES-256-CBC format.
@@ -112,11 +112,32 @@ export function legacyCbcReadsAllowed(): boolean {
 }
 
 /**
+ * Bytes that mean "this is not a secret", used to catch a wrong-key decrypt.
+ *
+ * Control characters other than tab, newline and carriage return are excluded,
+ * as is U+FFFD, which is what invalid UTF-8 becomes. A PEM key, a token and a
+ * password all survive this test; random bytes almost never do.
+ */
+const IMPLAUSIBLE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\uFFFD]/;
+
+function cbcDecrypt(key: Buffer, iv: Buffer, dataHex: string): string {
+  const decipher = crypto.createDecipheriv("aes-256-cbc", key, iv);
+  return decipher.update(dataHex, "hex", "utf8") + decipher.final("utf8");
+}
+
+/**
  * Decrypt a value written by the retired `lib/crypto.ts`.
  *
  * Deliberately the only CBC code left in the app, and deliberately synchronous:
  * it is called from `decrypt()`, which runs inside nodemailer and Stripe client
  * construction where an await is not available.
+ *
+ * Tries every plausible key derivation (see `getLegacyCbcKeys`). The old writer
+ * padded `ENCRYPTION_KEY` to 32 ASCII bytes; this module decodes a 64-character
+ * hex key instead, so a hex key means two candidate keys and the old rows were
+ * written under the ASCII one. Trying both makes the migration independent of how
+ * the variable happens to be stored, instead of blocking on an answer nobody has
+ * had to give until now.
  */
 export function decryptLegacyCbc(value: string): string {
   if (!legacyCbcReadsAllowed()) throw new LegacyCiphertextError();
@@ -124,9 +145,29 @@ export function decryptLegacyCbc(value: string): string {
   const [ivHex, dataHex] = value.split(":");
   const iv = Buffer.from(ivHex, "hex");
 
-  // The key derivation is shared with GCM on purpose: `lib/crypto.ts` and
-  // `lib/encryption.ts` always derived the same 32 bytes from ENCRYPTION_KEY, so
-  // the old rows decrypt with the same key the new ones use.
-  const decipher = crypto.createDecipheriv("aes-256-cbc", getEncryptionKey(), iv);
-  return decipher.update(dataHex, "hex", "utf8") + decipher.final("utf8");
+  const keys = getLegacyCbcKeys();
+
+  // Single candidate: behave exactly as before. Trying a second key is what
+  // needs the plausibility check, not the ordinary case.
+  if (keys.length === 1) return cbcDecrypt(keys[0], iv, dataHex);
+
+  let failure: unknown;
+  for (const key of keys) {
+    try {
+      const text = cbcDecrypt(key, iv, dataHex);
+
+      // AES-CBC carries no authentication tag, so the wrong key is not reliably
+      // detected — bad padding catches most attempts, but roughly one in 256
+      // still produces well-formed padding and garbage plaintext. Migrating that
+      // garbage would overwrite a working credential, so a result that does not
+      // look like text keeps us looking.
+      if (!IMPLAUSIBLE.test(text)) return text;
+    } catch (error) {
+      failure = error;
+    }
+  }
+
+  throw failure instanceof Error
+    ? failure
+    : new Error("Failed to decrypt legacy CBC value with any known key derivation");
 }
