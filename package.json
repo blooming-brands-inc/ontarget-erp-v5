@@ -28,7 +28,8 @@
     "seed:contact-map": "node prisma/seed-contact-map.mjs",
     "seed:demo": "node prisma/seed-demo.mjs",
     "seed:moveweb": "TS_NODE_PROJECT=tsconfig.mocha.json ts-node -r tsconfig-paths/register scripts/seed-moveweb-products.mjs",
-    "crypto:migrate-cbc": "TS_NODE_PROJECT=tsconfig.mocha.json ts-node -r tsconfig-paths/register scripts/migrate-legacy-cbc.ts"
+    "crypto:migrate-cbc": "TS_NODE_PROJECT=tsconfig.mocha.json ts-node -r tsconfig-paths/register scripts/migrate-legacy-cbc.ts",
+    "test:crypto": "TS_NODE_PROJECT=tsconfig.mocha.json ts-node -r tsconfig-paths/register tests/lib/legacy-cbc.node-test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.71.2",

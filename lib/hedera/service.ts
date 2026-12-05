@@ -198,23 +198,20 @@ async function getHederaCredentials(): Promise<{
   network: string;
   keyType: string | null;
 }> {
-  const stored = await db.hederaSetting.findFirst({
+  const setting = await db.hederaSetting.findFirst({
     where: { scope: "GLOBAL", isActive: true },
   });
 
-  // Move credentials written by the deleted lib/crypto.ts to AES-256-GCM on the
-  // way out, so the retired CBC primitive is only ever used once per row.
-  const setting = stored
-    ? ((await migrateLegacyRowSecrets(
-        stored,
-        HEDERA_SECRET_FIELDS,
-        (updates) =>
-          db.hederaSetting.update({
-            where: { id: stored.id },
-            data: updates as Prisma.HederaSettingUpdateInput,
-          }),
-      )) as HederaSetting)
-    : null;
+  if (setting) {
+    // Move credentials written by the deleted lib/crypto.ts to AES-256-GCM on the
+    // way out, so the retired CBC primitive is used at most once per row.
+    await migrateLegacyRowSecrets(setting, HEDERA_SECRET_FIELDS, (id, updates) =>
+      db.hederaSetting.update({
+        where: { id },
+        data: updates as Prisma.HederaSettingUpdateInput,
+      })
+    );
+  }
 
   // Try to use encrypted credentials from database first (prefer HEX, then DER)
   if (

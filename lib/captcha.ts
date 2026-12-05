@@ -13,7 +13,7 @@ export type CaptchaSettings = {
 } | null;
 
 interface CaptchaRecord {
-  id?: string;
+  id: string;
   siteKey?: string | null;
   secretKey?: string | null;
   scope: string;
@@ -24,21 +24,13 @@ interface CaptchaRecord {
  * Re-encrypt a legacy CBC secret key as AES-256-GCM before it is handed to the
  * reCAPTCHA verification call.
  */
-async function upgradeLegacySecret(
-  record: CaptchaRecord
-): Promise<CaptchaRecord> {
-  const upgraded = await migrateLegacyRowSecrets(
-    record,
-    ["secretKey"] as const satisfies readonly (keyof CaptchaRecord & string)[],
-    (updates) =>
-      record.id
-        ? db.captchaProvider.update({
-            where: { id: record.id },
-            data: updates as Prisma.CaptchaProviderUpdateInput,
-          })
-        : Promise.resolve(),
+async function migrateLegacySecret(record: CaptchaRecord): Promise<void> {
+  await migrateLegacyRowSecrets(record, ["secretKey"] as const, (id, updates) =>
+    db.captchaProvider.update({
+      where: { id },
+      data: updates as Prisma.CaptchaProviderUpdateInput,
+    })
   );
-  return upgraded ?? record;
 }
 
 interface CaptchaRepo {
@@ -60,14 +52,15 @@ export async function getCaptchaForScope(
     const companyProvider = await repo.findFirst({
       where: { scope: companyId, isActive: true },
     });
+    if (companyProvider) await migrateLegacySecret(companyProvider);
+
     if (companyProvider?.siteKey && companyProvider?.secretKey) {
-      const upgraded = await upgradeLegacySecret(companyProvider);
       return {
         provider: "GOOGLE_RECAPTCHA",
-        siteKey: upgraded.siteKey!,
-        secretKey: decrypt(upgraded.secretKey!),
-        scope: upgraded.scope,
-        isActive: upgraded.isActive,
+        siteKey: companyProvider.siteKey,
+        secretKey: decrypt(companyProvider.secretKey),
+        scope: companyProvider.scope,
+        isActive: companyProvider.isActive,
       };
     }
   }
@@ -75,14 +68,15 @@ export async function getCaptchaForScope(
   const globalProvider = await repo.findFirst({
     where: { scope: "GLOBAL", isActive: true },
   });
+  if (globalProvider) await migrateLegacySecret(globalProvider);
+
   if (globalProvider?.siteKey && globalProvider?.secretKey) {
-    const upgraded = await upgradeLegacySecret(globalProvider);
     return {
       provider: "GOOGLE_RECAPTCHA",
-      siteKey: upgraded.siteKey!,
-      secretKey: decrypt(upgraded.secretKey!),
-      scope: upgraded.scope,
-      isActive: upgraded.isActive,
+      siteKey: globalProvider.siteKey,
+      secretKey: decrypt(globalProvider.secretKey),
+      scope: globalProvider.scope,
+      isActive: globalProvider.isActive,
     };
   }
   return null;
