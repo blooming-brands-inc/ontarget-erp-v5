@@ -1,0 +1,14 @@
+# Netlify build configuration.
+#
+# Why this file exists at all: `.npmrc` sets ignore-scripts=true, so the
+# `postinstall: prisma generate` hook no longer runs during Netlify's install
+# step. That hook is what produces the Prisma client the build imports, so it
+# has to be called explicitly here or the deploy fails at build time.
+#
+# This is a direct dependency between two files: if someone removes the
+# prisma generate step below, or removes .npmrc, change both together.
+[build]
+  command = "npx prisma generate && npm run build"
+
+[build.environment]
+  NEXT_TELEMETRY_DISABLED = "1"
