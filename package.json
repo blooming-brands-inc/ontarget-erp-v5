@@ -84,7 +84,7 @@
     "@types/speakeasy": "^2.0.10",
     "archiver": "^7.0.1",
     "babel-plugin-react-compiler": "1.0.0",
-    "baseline-browser-mapping": "^2.9.2",
+    "baseline-browser-mapping": "^2.11.42",
     "bcryptjs": "^3.0.3",
     "canvas-confetti": "^1.9.4",
     "chai": "^4.3.10",
