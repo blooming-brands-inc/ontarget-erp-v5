@@ -1,5 +1,4 @@
 import nodemailer from "nodemailer";
-import { decrypt } from "./encryption";
 import { deriveSesSmtpPassword } from "./email/ses-smtp";
 import { decrypt, migrateLegacyRowSecrets } from "./encryption";
 import { db } from "./db";

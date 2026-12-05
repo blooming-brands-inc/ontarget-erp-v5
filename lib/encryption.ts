@@ -125,6 +125,9 @@ export function tryDecrypt(value: string | null | undefined): string {
   if (!value) return "";
   if (!value.includes(":")) return value;
   return decrypt(value);
+}
+
+/**
  * Convert any legacy CBC values on an already-loaded row to AES-256-GCM.
  *
  * Called from the provider getters — the choke points every email, payment,
