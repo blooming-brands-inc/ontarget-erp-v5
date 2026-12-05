@@ -50,7 +50,18 @@ jobs:
         run: npm ci
 
       - name: Prisma client
+        # Explicit, not a postinstall: .npmrc sets ignore-scripts=true, so the
+        # package's own postinstall hook does not run. The Netlify build command
+        # does the same thing (see netlify.toml).
         run: npx prisma generate
+
+      - name: Verify registry signatures
+        # Every installed package, checked against the registry's published
+        # signature. This is the only step that would notice a tarball swapped
+        # out under a lockfile that itself had been tampered with -- integrity
+        # hashes cannot catch that, because a poisoned lock carries its own
+        # hashes.
+        run: npm audit signatures
 
       - name: Typecheck
         run: npx tsc --noEmit
