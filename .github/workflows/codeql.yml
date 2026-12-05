@@ -1,0 +1,53 @@
+name: codeql
+
+# Static analysis of our own code. Dependency scanners only ever see the
+# packages we install; this is the only check that reads the handlers we wrote.
+#
+# It matters more than usual here: the repo parses uploaded spreadsheets, XML
+# and images across ~230 API routes, which is exactly the shape of code --
+# path traversal, SSRF, injection -- that no advisory database describes.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    # Weekly, so newly published queries reach code that has not changed.
+    - cron: "23 7 * * 1"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [javascript-typescript]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: ${{ matrix.language }}
+          # security-extended adds the higher-signal security queries on top of
+          # the default set. Slower, but this is a public repo with a billing
+          # system in it.
+          queries: security-extended
+
+      - name: Autobuild
+        uses: github/codeql-action/autobuild@v3
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:${{ matrix.language }}"
