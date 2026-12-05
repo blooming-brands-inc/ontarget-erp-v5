@@ -1,7 +1,9 @@
 import nodemailer from "nodemailer";
 import { decrypt } from "./encryption";
 import { deriveSesSmtpPassword } from "./email/ses-smtp";
+import { decrypt, migrateLegacyRowSecrets } from "./encryption";
 import { db } from "./db";
+import type { Prisma } from "@prisma/client";
 import { createAuditLog, AUDIT_ACTIONS, ENTITY_TYPES } from "@/lib/audit-log";
 
 export interface EmailOptions {
@@ -13,6 +15,7 @@ export interface EmailOptions {
 }
 
 interface EmailProvider {
+  id?: string;
   provider: string;
   fromEmail: string | null;
   fromName: string | null;
@@ -41,6 +44,42 @@ interface EmailProvider {
   isActive?: boolean;
 }
 
+/** Every encrypted column on an email provider row. */
+const EMAIL_PROVIDER_SECRET_FIELDS = [
+  "smtpPassword",
+  "sendgridApiKey",
+  "mailgunApiKey",
+  "awsAccessKey",
+  "awsSecretKey",
+  "resendApiKey",
+  "office365ClientSecret",
+  "googleClientSecret",
+  "googleRefreshToken",
+] as const satisfies readonly (keyof EmailProvider & string)[];
+
+/**
+ * Re-encrypt any legacy CBC secrets on the row before it is used, so rows left
+ * behind by the deleted lib/crypto.ts become AES-256-GCM the first time an email
+ * is sent through them.
+ */
+async function upgradeLegacySecrets(
+  provider: EmailProvider
+): Promise<EmailProvider> {
+  const id = provider.id;
+  const upgraded = await migrateLegacyRowSecrets(
+    provider,
+    EMAIL_PROVIDER_SECRET_FIELDS,
+    (updates) =>
+      id
+        ? db.emailProvider.update({
+            where: { id },
+            data: updates as Prisma.EmailProviderUpdateInput,
+          })
+        : Promise.resolve(),
+  );
+  return upgraded ?? provider;
+}
+
 /**
  * Gets the active email provider configuration for a company
  * Falls back to global settings if company doesn't have provider configured
@@ -59,7 +98,7 @@ async function getEmailProvider(
       });
 
       if (companyProvider) {
-        return companyProvider as EmailProvider;
+        return await upgradeLegacySecrets(companyProvider as EmailProvider);
       }
     }
 
@@ -71,7 +110,8 @@ async function getEmailProvider(
       },
     });
 
-    return globalProvider as EmailProvider | null;
+    if (!globalProvider) return null;
+    return await upgradeLegacySecrets(globalProvider as EmailProvider);
   } catch (error) {
     console.error("Error getting email provider:", error);
     return null;

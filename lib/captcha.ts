@@ -1,5 +1,6 @@
 import { db } from "./db";
-import { decrypt } from "./encryption";
+import { decrypt, migrateLegacyRowSecrets } from "./encryption";
+import type { Prisma } from "@prisma/client";
 
 export type CaptchaProvider = "GOOGLE_RECAPTCHA";
 
@@ -12,10 +13,32 @@ export type CaptchaSettings = {
 } | null;
 
 interface CaptchaRecord {
+  id?: string;
   siteKey?: string | null;
   secretKey?: string | null;
   scope: string;
   isActive: boolean;
+}
+
+/**
+ * Re-encrypt a legacy CBC secret key as AES-256-GCM before it is handed to the
+ * reCAPTCHA verification call.
+ */
+async function upgradeLegacySecret(
+  record: CaptchaRecord
+): Promise<CaptchaRecord> {
+  const upgraded = await migrateLegacyRowSecrets(
+    record,
+    ["secretKey"] as const satisfies readonly (keyof CaptchaRecord & string)[],
+    (updates) =>
+      record.id
+        ? db.captchaProvider.update({
+            where: { id: record.id },
+            data: updates as Prisma.CaptchaProviderUpdateInput,
+          })
+        : Promise.resolve(),
+  );
+  return upgraded ?? record;
 }
 
 interface CaptchaRepo {
@@ -38,12 +61,13 @@ export async function getCaptchaForScope(
       where: { scope: companyId, isActive: true },
     });
     if (companyProvider?.siteKey && companyProvider?.secretKey) {
+      const upgraded = await upgradeLegacySecret(companyProvider);
       return {
         provider: "GOOGLE_RECAPTCHA",
-        siteKey: companyProvider.siteKey,
-        secretKey: decrypt(companyProvider.secretKey!),
-        scope: companyProvider.scope,
-        isActive: companyProvider.isActive,
+        siteKey: upgraded.siteKey!,
+        secretKey: decrypt(upgraded.secretKey!),
+        scope: upgraded.scope,
+        isActive: upgraded.isActive,
       };
     }
   }
@@ -52,12 +76,13 @@ export async function getCaptchaForScope(
     where: { scope: "GLOBAL", isActive: true },
   });
   if (globalProvider?.siteKey && globalProvider?.secretKey) {
+    const upgraded = await upgradeLegacySecret(globalProvider);
     return {
       provider: "GOOGLE_RECAPTCHA",
-      siteKey: globalProvider.siteKey,
-      secretKey: decrypt(globalProvider.secretKey!),
-      scope: globalProvider.scope,
-      isActive: globalProvider.isActive,
+      siteKey: upgraded.siteKey!,
+      secretKey: decrypt(upgraded.secretKey!),
+      scope: upgraded.scope,
+      isActive: upgraded.isActive,
     };
   }
   return null;

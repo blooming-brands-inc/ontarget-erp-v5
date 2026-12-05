@@ -5,6 +5,11 @@
 
 import crypto from "crypto";
 import { getEncryptionKey } from "./encryption-key";
+import {
+  decryptLegacyCbc,
+  isLegacyCbcCiphertext,
+  LegacyCiphertextError,
+} from "./legacy-cbc";
 
 /**
  * Encrypt sensitive text data
@@ -65,20 +70,14 @@ export function decrypt(encryptedText: string): string {
   try {
     const key = getEncryptionKey();
 
-    // Check if this is the old CBC format (2 parts) or new GCM format (3 parts)
+    // Retired aes-256-cbc format (2 parts), written before the GCM migration by
+    // the now-deleted lib/crypto.ts. This stays readable only so un-swept rows
+    // do not break a live payment or email path; every row read through a
+    // provider getter is rewritten as GCM on the spot, and
+    // scripts/migrate-legacy-cbc.ts converts the rest. Delete this branch (and
+    // lib/legacy-cbc.ts) once that sweep reports zero.
     if (parts.length === 2) {
-      // Legacy aes-256-cbc format from lib/crypto.ts
-      const [ivHex, encryptedDataHex] = parts;
-      // Previously written by crypto.ts, which pad-then-truncated the same
-      // secret. The shared derivation produces the identical 32 bytes, so these
-      // rows stay decryptable.
-      const legacyKey = getEncryptionKey();
-      const iv = Buffer.from(ivHex, "hex");
-      const decipher = crypto.createDecipheriv("aes-256-cbc", legacyKey, iv);
-
-      let decrypted = decipher.update(encryptedDataHex, "hex", "utf8");
-      decrypted += decipher.final("utf8");
-      return decrypted;
+      return decryptLegacyCbc(encryptedText);
     }
 
     // New aes-256-gcm format
@@ -110,6 +109,10 @@ export function decrypt(encryptedText: string): string {
       `Invalid encrypted data format - expected 1, 2, or 3 colon-separated parts, got ${parts.length}`
     );
   } catch (error) {
+    // Keep the actionable "this row still needs migrating" message intact instead
+    // of collapsing it into the generic failure below.
+    if (error instanceof LegacyCiphertextError) throw error;
+
     console.error("Decryption error:", error);
     throw new Error("Failed to decrypt data");
   }
@@ -129,6 +132,70 @@ export function tryDecrypt(value: string | null | undefined): string {
   if (!value) return "";
   if (!value.includes(":")) return value;
   return decrypt(value);
+ * Convert any legacy CBC values on an already-loaded row to AES-256-GCM.
+ *
+ * Called from the provider getters — the choke points every email, payment,
+ * captcha and Hedera consumer passes through — so old rows are migrated as they
+ * are read instead of waiting for a batch job that may never run.
+ *
+ * The row is mutated so the caller's very next `decrypt()` sees a GCM value, and
+ * the new ciphertext is persisted before the row is returned. Behaviour notes:
+ *
+ * - Best effort. A failed migration write is logged and swallowed: refusing to
+ *   send an email or load a Stripe key because a write-back failed would turn a
+ *   hygiene problem into an outage. The next read retries.
+ * - Idempotent. Once a row is GCM the shape check no longer matches and no write
+ *   happens. Two concurrent readers may each write a fresh GCM ciphertext with a
+ *   different IV; both decrypt correctly, so the race is harmless.
+ * - Only fields passed by the caller are touched, so a non-secret column that
+ *   happens to contain a colon is never rewritten.
+ */
+export async function migrateLegacyRowSecrets<T extends object>(
+  row: T | null | undefined,
+  fields: readonly (keyof T & string)[],
+  persist: (updates: Record<string, string>) => Promise<unknown>,
+): Promise<T | null | undefined> {
+  if (!row) return row;
+
+  const updates: Record<string, string> = {};
+  const record = row as Record<string, unknown>;
+
+  for (const field of fields) {
+    const current = record[field];
+    if (!isLegacyCbcCiphertext(current)) continue;
+
+    try {
+      const upgraded = encrypt(decryptLegacyCbc(current));
+      // Verify before writing: a bad key or a truncated value must not overwrite
+      // a credential that still works through the CBC path.
+      if (decrypt(upgraded) !== decryptLegacyCbc(current)) {
+        throw new Error("round-trip mismatch");
+      }
+      record[field] = upgraded;
+      updates[field] = upgraded;
+    } catch (error) {
+      console.error(
+        `[encryption] Could not upgrade legacy CBC value in "${field}"; leaving it as-is.`,
+        error,
+      );
+    }
+  }
+
+  if (Object.keys(updates).length === 0) return row;
+
+  try {
+    await persist(updates);
+    console.warn(
+      `[encryption] Upgraded legacy CBC values to AES-256-GCM: ${Object.keys(updates).join(", ")}`,
+    );
+  } catch (error) {
+    console.error(
+      "[encryption] Could not persist the AES-256-GCM upgrade; the next read will retry.",
+      error,
+    );
+  }
+
+  return row;
 }
 
 /**
