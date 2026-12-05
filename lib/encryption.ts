@@ -135,24 +135,15 @@ export function generateToken(length: number = 32): string {
 }
 
 /**
- * Mask sensitive data for display (e.g., API keys, account numbers)
- * @param text - Text to mask
- * @param visibleChars - Number of characters to show at the end
- * @param maskChar - Character to use for masking
+ * Masking lives in `lib/secret-masking.ts`.
+ *
+ * The helper that used to be here returned `****abcd`, kept the last four
+ * characters of the secret, and had no notion of "unchanged", so a masked value
+ * posted back from a form was indistinguishable from a typed one. Two masking
+ * conventions in one app is how a settings page ends up overwriting a working
+ * credential with a mask, so there is now one: `maskSecret()` and
+ * `isUnchangedSecret()`.
  */
-export function maskSensitiveData(
-  text: string,
-  visibleChars: number = 4,
-  maskChar: string = "*"
-): string {
-  if (!text || text.length <= visibleChars) return text;
-
-  const maskedLength = text.length - visibleChars;
-  const masked = maskChar.repeat(maskedLength);
-  const visible = text.slice(-visibleChars);
-
-  return masked + visible;
-}
 
 /**
  * Verify webhook signature (HMAC SHA256)
