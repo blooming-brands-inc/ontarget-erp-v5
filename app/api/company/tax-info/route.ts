@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { validateSessionForAPI } from "@/lib/validate-session";
-import { decrypt, encrypt } from "@/lib/encryption";
+import { encrypt } from "@/lib/encryption";
+import { maskSecret, isUnchangedSecret } from "@/lib/secret-masking";
 import { CompanyLegalEntity, TaxIdType } from "@prisma/client";
 
 // GET - Retrieve tax info for a company (with decryption for viewing)
@@ -69,17 +70,24 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Decrypt sensitive fields
-    const decryptedTaxInfo = {
+    // Tax ids are PII and write-only from the browser's point of view, the same
+    // way payment gateway credentials are. Decrypting them into the response put
+    // a company's full EIN/VAT number in devtools, the network log and any
+    // screenshot of the page; a mask plus a "one is stored" flag is all the
+    // settings form needs to render. Nothing about the row is lost: the caller
+    // can see that a value exists without being handed it.
+    const safeTaxInfo = {
       ...taxInfo,
-      taxId: taxInfo.taxId ? decrypt(taxInfo.taxId) : null,
-      vatNumber: taxInfo.vatNumber ? decrypt(taxInfo.vatNumber) : null,
+      taxId: maskSecret(taxInfo.taxId),
+      vatNumber: maskSecret(taxInfo.vatNumber),
+      hasTaxId: Boolean(taxInfo.taxId),
+      hasVatNumber: Boolean(taxInfo.vatNumber),
     };
 
     return NextResponse.json(
       {
         success: true,
-        taxInfo: decryptedTaxInfo,
+        taxInfo: safeTaxInfo,
       },
       { status: 200 }
     );
@@ -141,7 +149,29 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
-    // Prepare update data with encryption
+    const existing = await db.companyTaxInfo.findUnique({
+      where: { companyId },
+      select: { id: true },
+    });
+
+    // A create has no stored value to fall back to, so a missing or masked one is
+    // a bad request rather than "leave it alone".
+    if (!existing) {
+      if (!legalEntity || !taxIdType) {
+        return NextResponse.json(
+          {
+            error:
+              "Legal entity and tax ID type are required when creating tax information",
+          },
+          { status: 400 }
+        );
+      }
+
+      if (isUnchangedSecret(taxId)) {
+        return NextResponse.json({ error: "Tax ID is required" }, { status: 400 });
+      }
+    }
+
     interface TaxInfoUpdateData {
       legalEntity?: CompanyLegalEntity;
       taxIdType?: TaxIdType;
@@ -150,8 +180,22 @@ export async function PATCH(request: NextRequest) {
       vatNumber?: string | null;
     }
 
+    // The read path returns a mask, so a round-tripped form posts that mask back
+    // for every field the user did not touch. Encrypting it would overwrite a
+    // working tax id with eight bullets, so a mask means "leave the stored value".
+    // The previous version built this object and never filled it in, which made
+    // every PATCH an upsert that changed nothing.
     const updateData: TaxInfoUpdateData = {};
-    // Upsert tax info
+    if (legalEntity !== undefined) updateData.legalEntity = legalEntity;
+    if (taxIdType !== undefined) updateData.taxIdType = taxIdType;
+    if (taxCountry !== undefined) updateData.taxCountry = taxCountry;
+    if (typeof taxId === "string" && !isUnchangedSecret(taxId)) {
+      updateData.taxId = encrypt(taxId);
+    }
+    if (typeof vatNumber === "string" && !isUnchangedSecret(vatNumber)) {
+      updateData.vatNumber = vatNumber.trim() ? encrypt(vatNumber) : null;
+    }
+
     const taxInfo = await db.companyTaxInfo.upsert({
       where: { companyId },
       create: {
@@ -160,7 +204,10 @@ export async function PATCH(request: NextRequest) {
         taxIdType,
         taxId: encrypt(taxId),
         taxCountry,
-        vatNumber: vatNumber ? encrypt(vatNumber) : null,
+        vatNumber:
+          typeof vatNumber === "string" && !isUnchangedSecret(vatNumber)
+            ? encrypt(vatNumber)
+            : null,
       },
       update: updateData,
     });
