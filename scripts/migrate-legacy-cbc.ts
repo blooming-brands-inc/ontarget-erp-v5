@@ -39,6 +39,7 @@
 
 import { db } from "@/lib/db";
 import { decrypt, encrypt } from "@/lib/encryption";
+import { ENCRYPTED_COLUMNS } from "@/lib/encrypted-columns";
 import {
   decryptLegacyCbc,
   isLegacyCbcCiphertext,
@@ -61,55 +62,11 @@ interface Delegate {
   }): Promise<unknown>;
 }
 
-/** Every column the retired `lib/crypto.ts` was used to write. */
-const TARGETS: ReadonlyArray<{ model: string; fields: readonly string[] }> = [
-  {
-    model: "emailProvider",
-    fields: [
-      "smtpPassword",
-      "sendgridApiKey",
-      "mailgunApiKey",
-      "awsAccessKey",
-      "awsSecretKey",
-      "resendApiKey",
-      "office365ClientSecret",
-      "googleClientSecret",
-      "googleRefreshToken",
-    ],
-  },
-  {
-    model: "userEmailProvider",
-    fields: [
-      "smtpPassword",
-      "office365ClientSecret",
-      "office365AccessToken",
-      "office365RefreshToken",
-      "googleClientSecret",
-      "googleAccessToken",
-      "googleRefreshToken",
-    ],
-  },
-  {
-    model: "paymentGateway",
-    fields: ["publicKey", "secretKey", "webhookSecret"],
-  },
-  { model: "captchaProvider", fields: ["secretKey"] },
-  { model: "imageProvider", fields: ["apiKey", "apiSecret"] },
-  { model: "videoProviderConfig", fields: ["ltxApiKey", "ltxSecret", "hfApiToken"] },
-  { model: "aiProviderSetting", fields: ["apiKey"] },
-  {
-    model: "hederaSetting",
-    fields: [
-      "hederaAccount",
-      "hederaHexKey",
-      "hederaDerKey",
-      "hederaDerPub",
-      "hashSalt",
-    ],
-  },
-  { model: "companyTaxInfo", fields: ["taxId", "vatNumber"] },
-  { model: "plaidAccount", fields: ["accessToken"] },
-];
+/**
+ * Shared with the GCM re-encryption sweep, so a column cannot be covered by
+ * one and forgotten by the other. Every column the app stores encrypted.
+ */
+const TARGETS = ENCRYPTED_COLUMNS;
 
 const PAGE_SIZE = 200;
 
