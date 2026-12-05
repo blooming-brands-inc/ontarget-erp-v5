@@ -1,13 +1,5 @@
 import crypto from "crypto";
-
-// Derive a 32-byte key for AES-256-GCM. Prefer a 64-char hex key (recommended in docs).
-function getEncryptionKey(): Buffer {
-  const raw = process.env.ENCRYPTION_KEY || "default-32-character-secret-key!!";
-  if (/^[0-9a-fA-F]{64}$/.test(raw)) {
-    return Buffer.from(raw, "hex");
-  }
-  return Buffer.from(raw.padEnd(32, "0").slice(0, 32), "utf-8");
-}
+import { getEncryptionKey } from "./encryption-key";
 
 /**
  * Encrypt a binary payload for cold storage using AES-256-GCM.
