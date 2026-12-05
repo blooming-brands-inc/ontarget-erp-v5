@@ -5,7 +5,7 @@ import { encrypt } from "@/lib/encryption";
 import { maskSecret, isUnchangedSecret } from "@/lib/secret-masking";
 import { CompanyLegalEntity, TaxIdType } from "@prisma/client";
 
-// GET - Retrieve tax info for a company (with decryption for viewing)
+// GET - Retrieve tax info for a company. Tax ids come back masked, never decrypted.
 export async function GET(request: NextRequest) {
   try {
     const validation = await validateSessionForAPI(request);
