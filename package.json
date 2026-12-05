@@ -24,6 +24,7 @@
     "seed:check": "node prisma/seed.mjs --check",
     "seed:contact-map": "node prisma/seed-contact-map.mjs",
     "seed:moveweb": "TS_NODE_PROJECT=tsconfig.mocha.json ts-node -r tsconfig-paths/register scripts/seed-moveweb-products.mjs",
+    "crypto:check": "node scripts/crypto-check.mjs",
     "crypto:migrate-cbc": "TS_NODE_PROJECT=tsconfig.mocha.json ts-node -r tsconfig-paths/register scripts/migrate-legacy-cbc.ts",
     "test:crypto": "npm run test:crypto:cbc && npm run test:crypto:gcm",
     "crypto:reencrypt-gcm": "TS_NODE_PROJECT=tsconfig.mocha.json ts-node -r tsconfig-paths/register scripts/reencrypt-legacy-gcm.ts",
