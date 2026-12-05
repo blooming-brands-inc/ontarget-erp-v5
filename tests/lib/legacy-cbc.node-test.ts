@@ -1,3 +1,15 @@
+/**
+ * Coverage for the legacy CBC read path and the read-time migration.
+ *
+ * Deliberately not a mocha file. The repo's mocha cannot start on Node 26 — its
+ * bundled `yargs` is loaded as ESM and throws `require is not defined in ES module
+ * scope` — so a `*.test.ts` here would be committed but never executed. This runs
+ * on `node:test` through ts-node:
+ *
+ *   npm run test:crypto
+ */
+
+import { afterEach, beforeEach, describe, it } from "node:test";
 import { expect } from "chai";
 import crypto from "crypto";
 import {
@@ -6,21 +18,19 @@ import {
   LegacyCiphertextError,
   legacyCbcReadsAllowed,
 } from "../../lib/legacy-cbc";
-import {
-  decrypt,
-  encrypt,
-  migrateLegacyRowSecrets,
-} from "../../lib/encryption";
+import { decrypt, encrypt, migrateLegacyRowSecrets } from "../../lib/encryption";
 import {
   getEncryptionKey,
   getLegacyCbcKeys,
   resetEncryptionKeyCacheForTests,
 } from "../../lib/encryption-key";
 
+const TEST_KEY = "test-key-for-legacy-cbc-migration-32!"; // 36 chars, not hex
+
 /** Write a value exactly the way the deleted lib/crypto.ts did. */
-function legacyEncrypt(text: string): string {
+function legacyEncrypt(text: string, key: Buffer = getEncryptionKey()): string {
   const iv = crypto.randomBytes(16);
-  const cipher = crypto.createCipheriv("aes-256-cbc", getEncryptionKey(), iv);
+  const cipher = crypto.createCipheriv("aes-256-cbc", key, iv);
   const encrypted = cipher.update(text, "utf8", "hex") + cipher.final("hex");
   return `${iv.toString("hex")}:${encrypted}`;
 }
@@ -30,9 +40,9 @@ describe("legacy CBC retirement", () => {
   const originalGate = process.env.ENCRYPTION_LEGACY_CBC_READS;
 
   beforeEach(() => {
-    process.env.ENCRYPTION_KEY = "test-key-for-legacy-cbc-migration-32!"; // 36 chars
-    resetEncryptionKeyCacheForTests();
+    process.env.ENCRYPTION_KEY = TEST_KEY;
     delete process.env.ENCRYPTION_LEGACY_CBC_READS;
+    resetEncryptionKeyCacheForTests();
   });
 
   afterEach(() => {
@@ -50,7 +60,7 @@ describe("legacy CBC retirement", () => {
       expect(isLegacyCbcCiphertext(legacyEncrypt("sk_live_secret"))).to.equal(true);
     });
 
-    it("rejects GCM values, plaintext, and values with the wrong IV length", () => {
+    it("rejects GCM values, plaintext, and malformed values", () => {
       expect(isLegacyCbcCiphertext(encrypt("sk_live_secret"))).to.equal(false);
       expect(isLegacyCbcCiphertext("postgres://user:pass@host/db")).to.equal(false);
       expect(isLegacyCbcCiphertext("abc:def")).to.equal(false);
@@ -64,10 +74,9 @@ describe("legacy CBC retirement", () => {
     });
   });
 
-  describe("reading", () => {
+  describe("the read gate", () => {
     it("fails closed when the flag is unset", () => {
       const value = legacyEncrypt("smtp-password");
-      delete process.env.ENCRYPTION_LEGACY_CBC_READS;
 
       expect(legacyCbcReadsAllowed()).to.equal(false);
       expect(() => decryptLegacyCbc(value)).to.throw(LegacyCiphertextError);
@@ -89,89 +98,99 @@ describe("legacy CBC retirement", () => {
       }
     });
 
-    it("keeps reading GCM values with legacy reads disabled", () => {
+    it("never gates GCM", () => {
       expect(decrypt(encrypt("sk_live_secret"))).to.equal("sk_live_secret");
     });
   });
 
   describe("migrateLegacyRowSecrets", () => {
-    // The app fails closed, so a read-path migration only works in the window
-    // where an operator has granted legacy reads.
     beforeEach(() => {
       process.env.ENCRYPTION_LEGACY_CBC_READS = "1";
     });
 
-    it("rewrites legacy fields as GCM and persists them once", async () => {
+    it("rewrites legacy fields as GCM, saving them against the row id", async () => {
       const legacy = legacyEncrypt("stripe-secret");
-      const row = { id: "gw_1", secretKey: legacy, provider: "stripe", publicKey: null };
-      const writes: Array<Record<string, string>> = [];
+      const row = { id: "gw_1", secretKey: legacy, publicKey: null };
+      const saved: Array<[string, Record<string, string>]> = [];
 
-      const upgraded = await migrateLegacyRowSecrets(
-        row,
-        ["secretKey", "publicKey"],
-        async (updates) => {
-          writes.push(updates);
-        },
-      );
-
-      expect(writes).to.have.length(1);
-      expect(writes[0]).to.not.have.property("publicKey");
-      expect(isLegacyCbcCiphertext(upgraded?.secretKey)).to.equal(false);
-      expect(decrypt(upgraded!.secretKey)).to.equal("stripe-secret");
-      expect(writes[0].secretKey).to.equal(upgraded!.secretKey);
-
-      // Second read: already GCM, so nothing is written again.
-      await migrateLegacyRowSecrets(upgraded!, ["secretKey"], async () => {
-        writes.push({ unexpected: "write" });
+      await migrateLegacyRowSecrets(row, ["secretKey", "publicKey"], async (id, updates) => {
+        saved.push([id, updates]);
       });
-      expect(writes).to.have.length(1);
+
+      expect(saved).to.have.length(1);
+      expect(saved[0][0]).to.equal("gw_1");
+      expect(saved[0][1]).to.have.all.keys("secretKey");
+      expect(isLegacyCbcCiphertext(row.secretKey)).to.equal(false);
+      expect(decrypt(row.secretKey)).to.equal("stripe-secret");
+      expect(saved[0][1].secretKey).to.equal(row.secretKey);
+    });
+
+    it("does nothing on a second read", async () => {
+      const row = { id: "gw_2", secretKey: legacyEncrypt("stripe-secret") };
+      let calls = 0;
+
+      await migrateLegacyRowSecrets(row, ["secretKey"], async () => {
+        calls += 1;
+      });
+      await migrateLegacyRowSecrets(row, ["secretKey"], async () => {
+        calls += 1;
+      });
+
+      expect(calls).to.equal(1);
     });
 
     it("leaves plaintext and GCM values untouched", async () => {
       const row = { id: "r1", smtpPassword: "plain", apiKey: encrypt("real-key") };
-      const writes: Array<Record<string, string>> = [];
+      let calls = 0;
 
-      await migrateLegacyRowSecrets(row, ["smtpPassword", "apiKey"], async (u) => {
-        writes.push(u);
+      await migrateLegacyRowSecrets(row, ["smtpPassword", "apiKey"], async () => {
+        calls += 1;
       });
 
-      expect(writes).to.have.length(0);
+      expect(calls).to.equal(0);
       expect(row.smtpPassword).to.equal("plain");
       expect(decrypt(row.apiKey)).to.equal("real-key");
     });
 
-    it("keeps the upgraded value usable even when the write fails", async () => {
+    it("keeps the upgraded value usable when the write fails", async () => {
       const row = { id: "r2", apiKey: legacyEncrypt("openai-key") };
 
-      const upgraded = await migrateLegacyRowSecrets(row, ["apiKey"], async () => {
+      await migrateLegacyRowSecrets(row, ["apiKey"], async () => {
         throw new Error("database is down");
       });
 
-      expect(decrypt(upgraded!.apiKey)).to.equal("openai-key");
+      expect(decrypt(row.apiKey)).to.equal("openai-key");
     });
 
-    it("does nothing while legacy reads are closed", async () => {
+    it("is a no-op while the gate is closed", async () => {
       delete process.env.ENCRYPTION_LEGACY_CBC_READS;
       const legacy = legacyEncrypt("stripe-secret");
-      const row = { id: "gw_2", secretKey: legacy };
-      const writes: Array<Record<string, string>> = [];
+      const row = { id: "r3", secretKey: legacy };
+      let calls = 0;
 
-      await migrateLegacyRowSecrets(row, ["secretKey"], async (u) => {
-        writes.push(u);
+      await migrateLegacyRowSecrets(row, ["secretKey"], async () => {
+        calls += 1;
       });
 
-      expect(writes).to.have.length(0);
+      expect(calls).to.equal(0);
       expect(row.secretKey).to.equal(legacy);
       expect(() => decrypt(row.secretKey)).to.throw(LegacyCiphertextError);
     });
 
-    it("returns null rows unchanged", async () => {
-      const result = await migrateLegacyRowSecrets<{ apiKey: string }>(
-        null,
-        ["apiKey"],
-        async () => {},
+    it("leaves a value it cannot read alone instead of writing garbage", async () => {
+      const unreadable = legacyEncrypt(
+        "x",
+        crypto.createHash("sha256").update("some other key").digest(),
       );
-      expect(result).to.equal(null);
+      const row = { id: "r4", apiKey: unreadable };
+      let calls = 0;
+
+      await migrateLegacyRowSecrets(row, ["apiKey"], async () => {
+        calls += 1;
+      });
+
+      expect(calls).to.equal(0);
+      expect(row.apiKey).to.equal(unreadable);
     });
   });
 
@@ -185,16 +204,19 @@ describe("legacy CBC retirement", () => {
     );
     const HEX_DERIVATION = Buffer.from(HEX_KEY, "hex");
 
-    /** Write a CBC value with an explicit key, as the retired writer did. */
-    function legacyEncryptWith(text: string, key: Buffer): string {
-      const iv = crypto.randomBytes(16);
-      const cipher = crypto.createCipheriv("aes-256-cbc", key, iv);
-      return `${iv.toString("hex")}:${cipher.update(text, "utf8", "hex") + cipher.final("hex")}`;
-    }
+    // These cases are about which key is tried, not about the gate, which has
+    // its own coverage above.
+    beforeEach(() => {
+      process.env.ENCRYPTION_LEGACY_CBC_READS = "1";
+    });
 
-    it("offers both derivations for a 64-char hex key, legacy first", () => {
+    const useHexKey = () => {
       process.env.ENCRYPTION_KEY = HEX_KEY;
       resetEncryptionKeyCacheForTests();
+    };
+
+    it("offers both derivations for a 64-char hex key, legacy first", () => {
+      useHexKey();
 
       const keys = getLegacyCbcKeys();
       expect(keys).to.have.length(2);
@@ -207,50 +229,45 @@ describe("legacy CBC retirement", () => {
     });
 
     it("decrypts a row written with the pre-refactor ASCII derivation", () => {
-      process.env.ENCRYPTION_KEY = HEX_KEY;
-      resetEncryptionKeyCacheForTests();
-
-      const value = legacyEncryptWith("sk_live_pre_refactor", ASCII_DERIVATION);
-      expect(decrypt(value)).to.equal("sk_live_pre_refactor");
+      useHexKey();
+      expect(decrypt(legacyEncrypt("sk_live_pre_refactor", ASCII_DERIVATION))).to.equal(
+        "sk_live_pre_refactor",
+      );
     });
 
     it("still decrypts a row written with the current derivation", () => {
-      process.env.ENCRYPTION_KEY = HEX_KEY;
-      resetEncryptionKeyCacheForTests();
-
-      const value = legacyEncryptWith("sk_live_post_refactor", HEX_DERIVATION);
-      expect(decrypt(value)).to.equal("sk_live_post_refactor");
+      useHexKey();
+      expect(decrypt(legacyEncrypt("sk_live_post_refactor", HEX_DERIVATION))).to.equal(
+        "sk_live_post_refactor",
+      );
     });
 
     it("migrates a pre-refactor row to GCM under the current key", async () => {
-      process.env.ENCRYPTION_KEY = HEX_KEY;
+      useHexKey();
       process.env.ENCRYPTION_LEGACY_CBC_READS = "1";
-      resetEncryptionKeyCacheForTests();
 
       const row = {
         id: "gw_hex",
-        secretKey: legacyEncryptWith("stripe-legacy", ASCII_DERIVATION),
+        secretKey: legacyEncrypt("stripe-legacy", ASCII_DERIVATION),
       };
-      const writes: Array<Record<string, string>> = [];
+      let calls = 0;
 
-      await migrateLegacyRowSecrets(row, ["secretKey"], async (updates) => {
-        writes.push(updates);
+      await migrateLegacyRowSecrets(row, ["secretKey"], async () => {
+        calls += 1;
       });
 
-      expect(writes).to.have.length(1);
+      expect(calls).to.equal(1);
       expect(isLegacyCbcCiphertext(row.secretKey)).to.equal(false);
 
-      // The replacement is GCM under the current (hex-decoded) key, so it reads
-      // back without any legacy fallback in play.
+      // The replacement is GCM under the current key, so it reads back with the
+      // legacy fallback out of the picture entirely.
       delete process.env.ENCRYPTION_LEGACY_CBC_READS;
       expect(decrypt(row.secretKey)).to.equal("stripe-legacy");
     });
 
     it("refuses a value no candidate key can read", () => {
-      process.env.ENCRYPTION_KEY = HEX_KEY;
-      resetEncryptionKeyCacheForTests();
-
-      const value = legacyEncryptWith(
+      useHexKey();
+      const value = legacyEncrypt(
         "sk_live_elsewhere",
         crypto.createHash("sha256").update("some other key").digest(),
       );

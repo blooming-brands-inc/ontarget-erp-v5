@@ -18,6 +18,23 @@ interface GatewayConfig {
   [key: string]: unknown;
 }
 
+/**
+ * Re-encrypt any legacy CBC secret on the gateway as AES-256-GCM before it is
+ * used, so a Stripe key written by the deleted lib/crypto.ts is migrated on first
+ * read instead of being served through the retired primitive.
+ */
+async function migrateLegacySecrets(gateway: PaymentGateway): Promise<void> {
+  await migrateLegacyRowSecrets(
+    gateway,
+    GATEWAY_SECRET_FIELDS,
+    (id, updates) =>
+      db.paymentGateway.update({
+        where: { id },
+        data: updates as Prisma.PaymentGatewayUpdateInput,
+      }),
+  );
+}
+
 /** Every encrypted column on a payment gateway row. */
 const GATEWAY_SECRET_FIELDS = [
   "publicKey",
@@ -25,25 +42,6 @@ const GATEWAY_SECRET_FIELDS = [
   "webhookSecret",
 ] as const satisfies readonly (keyof PaymentGateway & string)[];
 
-/**
- * Re-encrypt legacy CBC secrets as AES-256-GCM before the gateway is used, so a
- * Stripe key written by the deleted lib/crypto.ts is migrated on first read
- * rather than decrypted through the retired primitive forever.
- */
-async function upgradeLegacySecrets(
-  gateway: PaymentGateway
-): Promise<PaymentGateway> {
-  const upgraded = await migrateLegacyRowSecrets(
-    gateway,
-    GATEWAY_SECRET_FIELDS,
-    (updates) =>
-      db.paymentGateway.update({
-        where: { id: gateway.id },
-        data: updates as Prisma.PaymentGatewayUpdateInput,
-      }),
-  );
-  return upgraded ?? gateway;
-}
 
 /**
  * Get the payment gateway for the root company
@@ -67,7 +65,8 @@ export async function getRootGateway() {
   }
 
   if (!gateway) return null;
-  return await upgradeLegacySecrets(gateway);
+  await migrateLegacySecrets(gateway);
+  return gateway;
 }
 
 /**
@@ -90,7 +89,8 @@ export async function getGatewayForCompany(companyId: string) {
   }
 
   if (!gateway) return null;
-  return await upgradeLegacySecrets(gateway);
+  await migrateLegacySecrets(gateway);
+  return gateway;
 }
 
 /**
