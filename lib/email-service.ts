@@ -1,6 +1,7 @@
 import nodemailer from "nodemailer";
-import { decrypt } from "./encryption";
+import { decrypt, migrateLegacyRowSecrets } from "./encryption";
 import { db } from "./db";
+import type { Prisma } from "@prisma/client";
 import { createAuditLog, AUDIT_ACTIONS, ENTITY_TYPES } from "@/lib/audit-log";
 
 export interface EmailOptions {
@@ -40,6 +41,19 @@ interface EmailProvider {
   isActive?: boolean;
 }
 
+/** Every encrypted column on an email provider row. */
+const EMAIL_PROVIDER_SECRET_FIELDS = [
+  "smtpPassword",
+  "sendgridApiKey",
+  "mailgunApiKey",
+  "awsAccessKey",
+  "awsSecretKey",
+  "resendApiKey",
+  "office365ClientSecret",
+  "googleClientSecret",
+  "googleRefreshToken",
+] as const satisfies readonly (keyof EmailProvider & string)[];
+
 /**
  * Gets the active email provider configuration for a company
  * Falls back to global settings if company doesn't have provider configured
@@ -48,29 +62,32 @@ async function getEmailProvider(
   companyId?: string
 ): Promise<EmailProvider | null> {
   try {
-    // Try to get company-specific provider first
-    if (companyId) {
-      const companyProvider = await db.emailProvider.findFirst({
-        where: {
-          scope: companyId,
-          isActive: true,
-        },
-      });
+    // Company-specific provider first, then the global one. Whichever wins is
+    // upgraded from legacy CBC to AES-256-GCM in place, so a row written by the
+    // deleted lib/crypto.ts is migrated the first time email is sent through it.
+    const provider =
+      (companyId
+        ? await db.emailProvider.findFirst({
+            where: { scope: companyId, isActive: true },
+          })
+        : null) ??
+      (await db.emailProvider.findFirst({
+        where: { scope: "GLOBAL", isActive: true },
+      }));
 
-      if (companyProvider) {
-        return companyProvider as EmailProvider;
-      }
-    }
+    if (!provider) return null;
 
-    // Fall back to global provider
-    const globalProvider = await db.emailProvider.findFirst({
-      where: {
-        scope: "GLOBAL",
-        isActive: true,
-      },
-    });
+    await migrateLegacyRowSecrets(
+      provider,
+      EMAIL_PROVIDER_SECRET_FIELDS,
+      (id, updates) =>
+        db.emailProvider.update({
+          where: { id },
+          data: updates as Prisma.EmailProviderUpdateInput,
+        })
+    );
 
-    return globalProvider as EmailProvider | null;
+    return provider as EmailProvider;
   } catch (error) {
     console.error("Error getting email provider:", error);
     return null;
