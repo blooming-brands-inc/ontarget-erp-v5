@@ -15,7 +15,7 @@
     "lint:tailwind": "node -r ts-node/register ./scripts/check-tailwind.ts",
     "perf:audit": "npx tsx scripts/performance-audit.ts",
     "perf:fix-icons": "npx tsx scripts/fix-lucide-imports.ts",
-    "test": "TS_NODE_PROJECT=tsconfig.mocha.json mocha -r ts-node/register -r tsconfig-paths/register --exclude \"tests/integration/**/*.test.ts\" \"tests/**/*.test.ts\"",
+    "test": "TS_NODE_TRANSPILE_ONLY=true TS_NODE_PROJECT=tsconfig.mocha.json mocha -r ts-node/register -r tsconfig-paths/register -r ./tests/setup/jsdom.ts --exclude \"tests/integration/**/*.test.ts\" \"tests/**/*.test.ts*\"",
     "test:integration": "TS_NODE_PROJECT=tsconfig.mocha.json mocha -r ts-node/register -r tsconfig-paths/register \"tests/integration/**/*.test.ts\"",
     "test:hedra": "TS_NODE_PROJECT=tsconfig.mocha.json mocha -r ts-node/register -r tsconfig-paths/register \"tests/hedra/**/*.test.ts\" --timeout 30000",
     "test:contact-map": "TS_NODE_PROJECT=tsconfig.mocha.json mocha -r ts-node/register -r tsconfig-paths/register \"tests/storefront/contact-map.test.ts\" --timeout 30000",
@@ -106,7 +106,6 @@
     "libphonenumber-js": "^1.12.33",
     "lucide-react": "^0.553.0",
     "mime-types": "^3.0.2",
-    "mocha": "^10.8.2",
     "motion": "^12.25.0",
     "mysql2": "^3.4.0",
     "next": "16.0.10",
@@ -139,5 +138,9 @@
     "xlsx": "^0.18.5",
     "zod": "^4.1.12",
     "zustand": "^5.0.9"
+  },
+  "devDependencies": {
+    "@types/jsdom": "^30.0.0",
+    "mocha": "^12.0.3"
   }
 }
