@@ -63,6 +63,33 @@ export function getEncryptionKey(): Buffer {
 }
 
 /**
+ * The key the application derived before this module existed: the raw
+ * `ENCRYPTION_KEY` text, padded with "0" and truncated to 32 bytes.
+ *
+ * Identical to `getEncryptionKey()` for every key form except 64-character hex,
+ * where it is deliberately different — the characters versus the bytes they
+ * encode. That difference is the whole reason this function exists.
+ *
+ * Returns `null` when the two agree (every non-hex key, including the
+ * development fallback), so callers can skip a retry that cannot change the
+ * outcome and never have to reason about key forms themselves.
+ */
+export function getLegacyAsciiKey(): Buffer | null {
+  const raw = requireSecret("ENCRYPTION_KEY", DEV_FALLBACK);
+
+  if (!HEX_64.test(raw)) return null;
+
+  const preRefactorAscii = Buffer.from(
+    raw.padEnd(32, "0").slice(0, 32),
+    "utf-8",
+  );
+
+  return preRefactorAscii.equals(getEncryptionKey())
+    ? null
+    : preRefactorAscii;
+}
+
+/**
  * Candidate keys for decrypting a row written by the retired AES-256-CBC
  * implementation.
  *
@@ -86,18 +113,9 @@ export function getEncryptionKey(): Buffer {
  */
 export function getLegacyCbcKeys(): Buffer[] {
   const primary = getEncryptionKey();
-  const raw = requireSecret("ENCRYPTION_KEY", DEV_FALLBACK);
+  const legacy = getLegacyAsciiKey();
 
-  if (!HEX_64.test(raw)) return [primary];
-
-  const preRefactorAscii = Buffer.from(
-    raw.padEnd(32, "0").slice(0, 32),
-    "utf-8",
-  );
-
-  return preRefactorAscii.equals(primary)
-    ? [primary]
-    : [preRefactorAscii, primary];
+  return legacy ? [legacy, primary] : [primary];
 }
 
 /** Test-only: drop the cache so a different key can be exercised in one process. */
