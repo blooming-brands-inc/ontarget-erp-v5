@@ -141,6 +141,9 @@
     "zustand": "^5.0.9"
   },
   "overrides": {
+    "ethers": {
+      "ws": "8.23.1"
+    },
     "protobufjs": "7.6.6",
     "shell-quote": "1.12.0",
     "fast-xml-parser": "5.12.1"
