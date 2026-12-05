@@ -2,49 +2,54 @@
  * Rewrite AES-256-GCM values that were encrypted under the pre-refactor key
  * derivation.
  *
- * ## The problem this closes
+ * ## The problem
  *
- * `ENCRYPTION_KEY` used to be derived in three places, each taking the raw text,
- * padding it to 32 bytes and truncating. `getEncryptionKey()` changed that for a
- * 64-character hex key: it is now the 32 bytes those characters encode, not the
- * characters themselves. GCM authenticates, so every row written the old way
- * stops decrypting the moment the change deploys — not "returns garbage", throws.
- * That is a settings page that breaks for a customer on the morning of a deploy.
+ * `ENCRYPTION_KEY` used to be turned into a key by padding the raw text to 32
+ * ASCII bytes. `getEncryptionKey()` treats a 64-character hex key as the 32 bytes
+ * it encodes. For a non-hex key the two agree; for a hex key they differ, and GCM
+ * authenticates — so those rows throw the moment the change deploys, instead of
+ * returning garbage.
  *
- * Which form production holds could not be answered from the repository, and the
- * answer decides whether this migration is a no-op or an outage. So it is
- * answered with data instead: each value is tried under both derivations, and
- * the one that authenticates is the one it was written with.
+ * Which form production holds is not answerable from the repository, so it is not
+ * asked. `readGcm` tries both derivations and the tag names the one that wrote
+ * the row; this script moves every row the old one wrote onto the current one,
+ * after which both forms are indistinguishable.
  *
  * ## Usage
  *
- *   npm run crypto:reencrypt-gcm -- --dry-run               # report only
- *   npm run crypto:reencrypt-gcm -- --dry-run --fail-if-any # CI gate
- *   npm run crypto:reencrypt-gcm                            # rewrite
+ *   npm run crypto:reencrypt-gcm -- --dry-run                        # report only
+ *   npm run crypto:reencrypt-gcm -- --dry-run --fail-if-any          # merge gate
+ *   npm run crypto:reencrypt-gcm -- --dry-run --fail-on-unreadable   # assert nothing is lost
+ *   npm run crypto:reencrypt-gcm                                     # rewrite
  *
- * Safe to run in any order relative to `crypto:migrate-cbc`. It only looks at
+ * `--fail-if-any` is the gate for merging the derivation change: exit 1 while any
+ * value still needs rewriting. `--fail-on-unreadable` is a different question —
+ * values no key opens at all — and is opt-in, because those rows predate this
+ * change: failing on them by default would let pre-existing data loss block the
+ * merge forever, which is not a property they can be allowed to have.
+ *
+ * Safe in either order relative to `crypto:migrate-cbc`: this only looks at
  * three-part values, which the CBC sweep never produces.
  *
  * ## Notes
  *
- * - Idempotent. A value that already opens with the current key is skipped, so
+ * - Idempotent: a value that already opens with the current key is skipped, so
  *   re-running is a no-op and this can run while the app serves traffic.
  * - Every write is verified by decrypting the new ciphertext and comparing it to
  *   the plaintext recovered from the old one. A key mistake can fail the run; it
  *   cannot replace a working credential with noise.
- * - A value that is GCM-shaped but opens under neither key is reported and fails
- *   the run. That means the row was written under a third key entirely, and
- *   silently skipping it would hide a credential the customer has lost.
- * - With a non-hex `ENCRYPTION_KEY` this exits immediately with nothing to do:
- *   both derivations produce the same bytes, so there is nothing to find.
+ * - A write that fails exits 1, always. An unreadable row exits 1 only when asked
+ *   to; either way it is named on stderr with its table, column and row id.
+ * - With a non-hex `ENCRYPTION_KEY` this exits immediately: both derivations
+ *   produce the same bytes, so there is nothing to find.
  */
 
 import { db } from "@/lib/db";
+import { ENCRYPTED_COLUMNS } from "@/lib/encrypted-columns";
+import type { EncryptedModel } from "@/lib/encrypted-columns";
 import { decrypt, encrypt } from "@/lib/encryption";
 import { getLegacyAsciiKey } from "@/lib/encryption-key";
-import { isGcmShaped, readGcmWithEitherKey } from "@/lib/legacy-gcm";
-import type { EncryptedModel } from "@/lib/encrypted-columns";
-import { ENCRYPTED_COLUMNS } from "@/lib/encrypted-columns";
+import { readGcm } from "@/lib/legacy-gcm";
 
 type Values = Record<string, unknown>;
 type Row = Values & { id: string };
@@ -84,6 +89,22 @@ interface Totals {
   unreadable: number;
 }
 
+/** One model's share of the run, taken as the difference in the shared totals. */
+function report(model: string, before: Totals, after: Totals): void {
+  const found = after.preRefactor - before.preRefactor;
+  const rewritten = after.rewritten - before.rewritten;
+  const failed = after.failed - before.failed;
+  const unreadable = after.unreadable - before.unreadable;
+
+  if (found + rewritten + failed + unreadable === 0) return;
+
+  console.log(
+    `  ${model.padEnd(22)} preRefactor=${String(found).padEnd(4)} ` +
+      `rewritten=${String(rewritten).padEnd(4)} failed=${failed} ` +
+      `unreadable=${unreadable}`,
+  );
+}
+
 async function sweepModel(
   target: EncryptedModel,
   totals: Totals,
@@ -96,13 +117,9 @@ async function sweepModel(
   const select: Record<string, boolean> = { id: true };
   for (const field of target.fields) select[field] = true;
 
-  let skip = 0;
-  let found = 0;
-  let rewritten = 0;
-  let failed = 0;
-  let unreadable = 0;
+  const before = { ...totals };
 
-  for (;;) {
+  for (let skip = 0; ; ) {
     const rows = await table.findMany({
       where,
       orderBy: { id: "asc" },
@@ -116,28 +133,23 @@ async function sweepModel(
 
     for (const row of rows) {
       for (const field of target.fields) {
-        const current = row[field];
+        const label = `${target.model}.${field} (id ${row.id})`;
 
-        // Two-part values are the CBC sweep's job; plaintext is nobody's.
-        if (!isGcmShaped(current)) continue;
+        // Two-part CBC values are the CBC sweep's job; plaintext belongs to
+        // nobody. Only a canonical GCM value or a pre-refactor one needs a move.
+        const read = readGcm(row[field]);
+        if (read.kind === "other" || read.kind === "canonical") continue;
 
-        const read = readGcmWithEitherKey(current as string);
-
-        if (!read) {
-          unreadable += 1;
+        if (read.kind === "unreadable") {
           totals.unreadable += 1;
           console.error(
-            `  ! ${target.model}.${field} (id ${row.id}) is GCM-shaped but opens ` +
-              `under neither the current nor the pre-refactor key.`,
+            `  ! ${label}: AES-256-GCM, but no known key opens it — written ` +
+              `under a different ENCRYPTION_KEY, or truncated. Left untouched.`,
           );
           continue;
         }
 
-        if (read.derivation === "canonical") continue;
-
-        found += 1;
         totals.preRefactor += 1;
-
         if (dryRun) continue;
 
         try {
@@ -152,13 +164,11 @@ async function sweepModel(
             where: { id: row.id },
             data: { [field]: upgraded },
           });
-          rewritten += 1;
           totals.rewritten += 1;
         } catch (error) {
-          failed += 1;
           totals.failed += 1;
           console.error(
-            `  ! ${target.model}.${field} (id ${row.id}) could not be rewritten:`,
+            `  ! ${label} could not be rewritten:`,
             error instanceof Error ? error.message : error,
           );
         }
@@ -166,18 +176,13 @@ async function sweepModel(
     }
   }
 
-  if (found > 0 || failed > 0 || unreadable > 0) {
-    console.log(
-      `  ${target.model.padEnd(22)} preRefactor=${String(found).padEnd(4)} ` +
-        `rewritten=${String(rewritten).padEnd(4)} failed=${failed} ` +
-        `unreadable=${unreadable}`,
-    );
-  }
+  report(target.model, before, totals);
 }
 
 async function main(): Promise<void> {
   const dryRun = process.argv.includes("--dry-run");
   const failIfAny = process.argv.includes("--fail-if-any");
+  const failOnUnreadable = process.argv.includes("--fail-on-unreadable");
 
   if (!getLegacyAsciiKey()) {
     console.log(
@@ -189,7 +194,8 @@ async function main(): Promise<void> {
 
   console.log(
     dryRun
-      ? "Scanning for GCM values written under the pre-refactor derivation (dry run)…"
+      ? "Scanning for GCM values written under the pre-refactor derivation " +
+          "(dry run, nothing will be written)…"
       : "Rewriting GCM values onto the current key derivation…",
   );
 
@@ -205,31 +211,49 @@ async function main(): Promise<void> {
     await sweepModel(target, totals, dryRun);
   }
 
+  const moved = dryRun
+    ? `${totals.preRefactor} would be rewritten`
+    : `${totals.rewritten} rewritten`;
+
   console.log(
-    `\nScanned ${totals.scanned} rows. ` +
-      `Found ${totals.preRefactor} values under the pre-refactor derivation, ` +
-      `${dryRun ? "would rewrite" : "rewrote"} ${dryRun ? totals.preRefactor - totals.failed : totals.rewritten}, ` +
-      `${totals.failed} failed, ${totals.unreadable} unreadable.`,
+    `\nScanned ${totals.scanned} rows: ${totals.preRefactor} pre-refactor ` +
+      `value(s), ${moved}, ${totals.failed} failed, ` +
+      `${totals.unreadable} unreadable.`,
   );
 
-  if (totals.preRefactor === 0 && totals.unreadable === 0) {
+  if (totals.preRefactor === 0 && totals.failed === 0) {
     console.log(
-      "Every encrypted value opens with the current key. Safe to merge the " +
+      "\nEvery readable value opens with the current key. Safe to merge the " +
         "derivation change and delete lib/legacy-gcm.ts.",
     );
   } else if (dryRun && totals.preRefactor > 0) {
-    console.log("Run without --dry-run to rewrite them.");
+    console.log("\nRun without --dry-run to rewrite them.");
   }
 
-  if (failIfAny && totals.preRefactor > 0) process.exit(1);
-  if (totals.unreadable > 0) process.exit(1);
-  if (totals.failed > 0) process.exit(1);
+  if (totals.failed > 0) {
+    console.error(
+      `\n${totals.failed} value(s) could not be rewritten. Investigate before merging.`,
+    );
+    process.exitCode = 1;
+  }
+  if (failIfAny && totals.preRefactor > 0) {
+    console.error(
+      `\n${totals.preRefactor} value(s) still need rewriting; --fail-if-any was passed.`,
+    );
+    process.exitCode = 1;
+  }
+  if (failOnUnreadable && totals.unreadable > 0) {
+    console.error(
+      `\n${totals.unreadable} value(s) open under no known key; --fail-on-unreadable was passed.`,
+    );
+    process.exitCode = 1;
+  }
 }
 
 main()
   .catch((error) => {
     console.error("Migration aborted:", error);
-    process.exit(1);
+    process.exitCode = 1;
   })
   .finally(async () => {
     await db.$disconnect();
