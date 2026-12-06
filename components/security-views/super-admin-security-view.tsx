@@ -648,7 +648,9 @@ export function SuperAdminSecurityView({
                     <YAxis />
                     <Tooltip
                       labelFormatter={(value) => {
-                        const date = new Date(value);
+                        // recharts types the label as ReactNode; String() keeps
+                        // the ISO hour string parseable without a type cast.
+                        const date = new Date(String(value));
                         return date.toLocaleString("en-US", {
                           month: "short",
                           day: "numeric",
