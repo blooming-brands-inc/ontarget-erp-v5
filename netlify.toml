@@ -12,3 +12,11 @@
 
 [build.environment]
   NEXT_TELEMETRY_DISABLED = "1"
+  # `next build` typechecks this whole tree inside Node. On Netlify's default
+  # ~2 GB heap that check dies with "FATAL ERROR: Ineffective mark-compacts near
+  # heap limit", which Next then reports as the misleading "Failed to type
+  # check." -- so a deploy can look like a type error when nothing is wrong with
+  # the types. A cold `tsc --noEmit` here peaks around 3.5 GB RSS, so give the
+  # build 4 GB. If a future build fails the same way, raise this rather than
+  # hunting for a type error that is not there.
+  NODE_OPTIONS = "--max-old-space-size=4096"
