@@ -1,34 +1,29 @@
 /**
- * This section used to render four invented consensus IDs (topic 0.0.4829104…)
- * and made-up "+1.4 pts" score impacts as if they were live records. Nothing in
- * the codebase produces a trust score, and a fabricated topic id on a page that
- * invites verification is worse than no example at all.
- *
- * What it shows now is what the anchoring code actually publishes: a SHA-256
- * digest of one record plus its consensus timestamp, with the record itself
- * staying in the tenant database.
+ * What anchoring publishes, in plain words. No invented ids, no scores: a
+ * fingerprint plus a timestamp goes public, the record stays in the tenant
+ * database.
  */
 
 const ANCHORS = [
   {
     record: "Invoice",
-    published: "SHA-256 digest of the invoice record",
-    private: "Customer, line items, totals, tax ids",
+    published: "A fingerprint and the time",
+    private: "Customer, items, amounts",
   },
   {
-    record: "Payroll run",
-    published: "SHA-256 digest of the run summary",
+    record: "Pay run",
+    published: "A fingerprint and the time",
     private: "Names, pay rates, bank details",
   },
   {
     record: "Ledger entry",
-    published: "SHA-256 digest of the entry",
-    private: "Accounts, amounts, memos",
+    published: "A fingerprint and the time",
+    private: "Accounts, amounts, notes",
   },
   {
-    record: "Archived document",
-    published: "SHA-256 digest of the file",
-    private: "File contents",
+    record: "Saved document",
+    published: "A fingerprint and the time",
+    private: "The file itself",
   },
 ];
 
@@ -43,24 +38,22 @@ export function VerificationLog() {
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div className="max-w-2xl">
             <p className="font-ot-display text-ot-label-sm text-ot-accent">
-              WHAT AN ANCHOR PROVES
+              WHAT GETS PROVEN
             </p>
             <h2
               id="ledger-log-heading"
               className="font-ot-display text-ot-headline-sm text-ot-fg md:text-ot-headline"
             >
-              A record you can prove, a record you still own
+              What goes public, and what stays yours
             </h2>
             <p className="mt-2 text-pretty font-ot-body text-ot-body text-ot-fg-muted">
-              When a company turns anchoring on, writing one of these records also
-              publishes a digest of it to Hedera Consensus Service. Re-hashing the
-              record later and comparing the digest is how a lender, buyer or
-              accountant checks it has not been edited — without being handed your
-              books.
+              Turn it on, and these records get a fingerprint on the ledger. A
+              lender, a buyer or an accountant can check the fingerprint instead of
+              asking you to hand over your books.
             </p>
           </div>
           <span className="inline-flex shrink-0 items-center gap-1 self-start rounded-full bg-ot-accent-soft px-2.5 py-0.5 font-ot-display text-ot-label-sm text-ot-accent-soft-fg">
-            OPT-IN PER COMPANY
+            OFF UNTIL YOU TURN IT ON
           </span>
         </div>
 
@@ -78,7 +71,7 @@ export function VerificationLog() {
                   scope="col"
                   className="px-4 py-3 font-ot-display text-ot-label-sm uppercase text-ot-fg-muted"
                 >
-                  Published to Hedera
+                  Goes on the ledger
                 </th>
                 <th
                   scope="col"
@@ -110,8 +103,8 @@ export function VerificationLog() {
         </div>
 
         <p className="font-ot-body text-ot-label-sm text-ot-fg-muted">
-          Anchoring is not a credit score, an audit opinion or a regulatory filing.
-          It answers one question: has this record changed since it was written?
+          It answers one question: has this record changed since it was written? It
+          is not a credit score and it is not an audit.
         </p>
       </div>
     </section>

@@ -9,43 +9,40 @@ type Pillar = {
 };
 
 /**
- * Each pillar maps to modules that exist in `prisma/schema.prisma`:
- *   workforce -> CompanyStaff, TimeEntry, PayrollEntry, PayrollJurisdiction
- *   finance   -> Ledger, LedgerInvoice, AccountingEntry, Invoice, Payment
- *   commerce  -> Product, Service, Cart, StorefrontOrder, V4Website, FileRecord
+ * Plain-language capabilities. Each one maps to tables that exist in
+ * prisma/schema.prisma: staff/time/payroll, ledger/invoices/payments,
+ * products/carts/orders/pages/files.
  */
 const PILLARS: Pillar[] = [
   {
-    title: "Workforce & payroll",
-    kicker: "HR, TIME & PAY",
-    body: "Staff records with job titles, pay rates and employment documents; clock-in and time entries; payroll runs grouped by jurisdiction so each entity pays the right rates.",
+    title: "Your people and their pay",
+    kicker: "STAFF, HOURS, PAYROLL",
+    body: "Add your staff and their documents. They clock in and out. Pay runs are grouped by the state or country each person works in, and the cost lands in your books by itself.",
     icon: CalendarClock,
   },
   {
-    title: "Books, invoices & payments",
-    kicker: "LEDGER & CASH",
-    body: "A company ledger with orders, invoices, expenses and accounting entries, plus Stripe payments and per-company gateways — so revenue, payroll and expenses post to the same place you report from.",
+    title: "Your money, in and out",
+    kicker: "INVOICES, PAYMENTS, BOOKS",
+    body: "Send an invoice, take a card payment, record what you spend. It all goes into one ledger, so the month-end numbers come from one place instead of three.",
     icon: Landmark,
   },
   {
-    title: "Storefront & publishing",
-    kicker: "SELL & PUBLISH",
-    body: "Products, services, carts and orders alongside a business blog and an AI-assisted site builder. Customer files live in the same system, with encrypted object storage and a cold archive for what you stop touching.",
+    title: "Your shop and your website",
+    kicker: "STORE, BLOG, FILES",
+    body: "Sell products or services, publish articles, and build a site with AI help. Customer files sit in the same system, encrypted, with an archive for the ones you stop using.",
     icon: Store,
   },
 ];
 
 /**
- * The customer the plan limits actually fit: ESSENTIAL is one company and ten
- * seats, GROWTH is three companies and fifty, so the entry point is a company
- * with real payroll and real books - not a solo operator and not a 500-person
- * enterprise.
+ * The fit test is derived from plan limits (1/3/10 companies, 10/50/100 seats),
+ * so it describes the customer those plans are built for.
  */
 const FIT = [
-  "Ten to fifty people on payroll, across one or a few legal entities",
-  "Revenue, payroll and expenses living in spreadsheets, QuickBooks and a separate invoicing tool",
-  "A storefront or website you publish yourself, with products or services to sell",
-  "An owner or operations lead who wants the work and the books in one place, not another dashboard",
+  "You have ten to fifty people on payroll.",
+  "Your books live in a spreadsheet, in QuickBooks, and in a separate invoicing tool.",
+  "You sell something: products, services, or both.",
+  "You want the work and the money in one place, not one more dashboard.",
 ];
 
 export function Pillars() {
@@ -58,18 +55,18 @@ export function Pillars() {
       <div className="mx-auto flex max-w-7xl flex-col gap-8 px-6">
         <div className="flex max-w-2xl flex-col gap-2">
           <p className="font-ot-display text-ot-label-sm text-ot-accent">
-            WHAT YOU ACTUALLY GET
+            WHAT YOU GET
           </p>
           <h2
             id="capabilities-heading"
             className="text-balance font-ot-display text-ot-headline-sm text-ot-fg md:text-ot-headline"
           >
-            The work that used to need five subscriptions
+            Three jobs, one login
           </h2>
           <p className="text-pretty font-ot-body text-ot-body text-ot-fg-muted">
-            One login, one database, one set of permissions. Every company you add
-            keeps its own books, staff and customers while you keep a single view of
-            all of them.
+            Most companies buy a tool for each job. Then the tools stop agreeing
+            with each other. Here they share one database and one set of
+            permissions, so a pay run and an invoice are counted the same way.
           </p>
         </div>
 
@@ -109,7 +106,7 @@ export function Pillars() {
               WHO IT IS FOR
             </p>
             <h3 className="text-balance font-ot-display text-ot-title text-ot-fg">
-              If this is your company, the trial will tell you in a week
+              Four sentences: if they are true, try it
             </h3>
           </div>
           <ul className="flex flex-col gap-2">
