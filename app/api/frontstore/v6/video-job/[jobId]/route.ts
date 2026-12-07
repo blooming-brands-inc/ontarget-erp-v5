@@ -4,14 +4,9 @@ import { validateSessionForAPI } from "@/lib/validate-session";
 
 export async function GET(
   request: NextRequest,
-  __context:
-    | { params: { jobId: string } }
-    | { params: Promise<{ jobId: string }> }
+  context: { params: Promise<{ jobId: string }> }
 ) {
-  const params = ("params" in __context ? __context.params : undefined) as any;
-  // If params is a promise (newer Next types), await it
-  const resolvedParams =
-    params && typeof params.then === "function" ? await params : params;
+  const params = await context.params;
   try {
     const validation = await validateSessionForAPI(request);
     if (!validation.valid) return validation.response;

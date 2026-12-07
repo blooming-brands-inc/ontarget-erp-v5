@@ -5,7 +5,7 @@ import Link from "next/link";
 
 export const FeaturesShowcase: React.FC = () => {
   return (
-    <section className="relative overflow-hidden bg-linear-to-b from-slate-950 via-purple-950 to-slate-900 text-white py-32">
+    <section className="relative overflow-hidden bg-linear-to-b from-slate-950 via-accent to-slate-900 text-white py-32">
       {/* Space Nebula Background */}
       <div className="absolute inset-0 opacity-50">
         <Image
@@ -53,7 +53,7 @@ export const FeaturesShowcase: React.FC = () => {
           <h2 className="text-6xl lg:text-6xl font-extrabold tracking-tight mb-6">
             Unleash the Power
             <br />
-            <span className="bg-linear-to-r from-purple-400 to-cyan-400 bg-clip-text text-transparent">
+            <span className="bg-linear-to-r from-primary to-cyan-400 bg-clip-text text-transparent">
               Infinite Ai Driven Business Growth
             </span>
           </h2>
@@ -65,11 +65,11 @@ export const FeaturesShowcase: React.FC = () => {
 
         {/* Dramatic Feature Orbs - Floating Cards */}
         <div className="grid lg:grid-cols-3 gap-12 mb-32">
-          <div className="group relative bg-white/5 backdrop-blur-xl rounded-3xl p-12 border border-purple-500/30 shadow-2xl hover:shadow-purple-500/50 hover:-translate-y-4 transition-all duration-700">
-            <div className="absolute inset-0 bg-linear-to-br from-purple-600/10 to-transparent rounded-3xl" />
+          <div className="group relative bg-white/5 backdrop-blur-xl rounded-3xl p-12 border border-primary/25/30 shadow-2xl hover:shadow-primary/50 hover:-translate-y-4 transition-all duration-700">
+            <div className="absolute inset-0 bg-linear-to-br from-primary/10 to-transparent rounded-3xl" />
             <div className="flex items-center gap-6 mb-10">
-              <div className="p-6 bg-purple-600/20 rounded-2xl group-hover:scale-110 transition-transform">
-                <Building className="w-16 h-16 text-purple-400" />
+              <div className="p-6 bg-primary/20 rounded-2xl group-hover:scale-110 transition-transform">
+                <Building className="w-16 h-16 text-primary" />
               </div>
               <h3 className="text-4xl font-bold">Core Galaxy</h3>
             </div>
@@ -107,23 +107,23 @@ export const FeaturesShowcase: React.FC = () => {
             </div>
             <ul className="space-y-5 text-xl">
               <li className="flex items-center gap-4">
-                <Sparkles className="w-6 h-6 text-purple-400" /> Workforce & AI
+                <Sparkles className="w-6 h-6 text-primary" /> Workforce & AI
                 Onboarding
               </li>
               <li className="flex items-center gap-4">
-                <Sparkles className="w-6 h-6 text-purple-400" /> Payroll
+                <Sparkles className="w-6 h-6 text-primary" /> Payroll
                 Processing
               </li>
               <li className="flex items-center gap-4">
-                <Sparkles className="w-6 h-6 text-purple-400" /> AI-Generated
+                <Sparkles className="w-6 h-6 text-primary" /> AI-Generated
                 Frontstore + Cart
               </li>
               <li className="flex items-center gap-4">
-                <Sparkles className="w-6 h-6 text-purple-400" /> Multiple AI
+                <Sparkles className="w-6 h-6 text-primary" /> Multiple AI
                 Providers
               </li>
               <li className="flex items-center gap-4">
-                <Sparkles className="w-6 h-6 text-purple-400" /> Email Templates
+                <Sparkles className="w-6 h-6 text-primary" /> Email Templates
                 & Providers
               </li>
             </ul>
@@ -164,7 +164,7 @@ export const FeaturesShowcase: React.FC = () => {
 
         {/* Coming Soon - Blockchain Spotlight */}
         <div className="relative mx-auto max-w-4xl text-center">
-          <div className="bg-linear-to-r from-purple-800/50 to-indigo-800/50 backdrop-blur-2xl rounded-3xl p-16 border border-purple-500/50 shadow-2xl">
+          <div className="bg-linear-to-r from-primary/50 to-indigo-800/50 backdrop-blur-2xl rounded-3xl p-16 border border-primary/25/50 shadow-2xl">
             <Image
               width={900}
               height={600}
@@ -172,7 +172,7 @@ export const FeaturesShowcase: React.FC = () => {
               alt="Blockchain immutable records"
               className="mx-auto rounded-2xl shadow-2xl mb-10 w-full max-w-2xl opacity-80"
             />
-            <h3 className="text-5xl font-bold mb-6 bg-linear-to-r from-cyan-400 to-purple-400 bg-clip-text text-transparent">
+            <h3 className="text-5xl font-bold mb-6 bg-linear-to-r from-cyan-400 to-primary bg-clip-text text-transparent">
               Coming Soon: Immutable Blockchain Records
             </h3>
             <p className="text-2xl text-gray-300">
@@ -180,14 +180,14 @@ export const FeaturesShowcase: React.FC = () => {
               your data.
             </p>
           </div>
-          <div className="absolute -inset-4 bg-purple-600/20 blur-3xl animate-pulse" />
+          <div className="absolute -inset-4 bg-primary/20 blur-3xl animate-pulse" />
         </div>
 
         {/* Final Epic CTA */}
         <div className="text-center mt-32">
           <Link
             href="/register?trial=true"
-            className="group inline-flex items-center gap-6 bg-linear-to-r from-purple-600 to-cyan-600 hover:from-purple-500 hover:to-cyan-500 text-white font-bold text-3xl px-16 py-8 rounded-full shadow-2xl transform hover:scale-110 transition-all duration-500"
+            className="group inline-flex items-center gap-6 bg-linear-to-r from-primary to-cyan-600 hover:from-primary hover:to-cyan-500 text-white font-bold text-3xl px-16 py-8 rounded-full shadow-2xl transform hover:scale-110 transition-all duration-500"
           >
             Launch Your Free 14-Day Trial
             <ArrowRight className="w-10 h-10 group-hover:translate-x-4 transition-transform" />

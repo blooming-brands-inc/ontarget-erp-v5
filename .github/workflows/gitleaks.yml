@@ -1,0 +1,86 @@
+name: gitleaks
+
+# Secret scanning is enabled on this repo, but GitHub's non-provider patterns
+# (custom tokens, internal key formats, .env fragments) are a licence-gated
+# feature and are off. Push protection only recognises provider-format secrets,
+# so everything else -- our own ENCRYPTION_KEY, internal API tokens -- passes
+# through unexamined.
+#
+# gitleaks covers that gap with entropy and rule matching over the diff.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      full_history:
+        description: "Scan the entire git history (slow; may surface old, rotated leaks)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  GITLEAKS_VERSION: "8.30.1"
+
+jobs:
+  scan:
+    name: scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Range scans need the history to diff against; a full scan needs all
+          # of it. Shallow clones silently produce empty diffs, so always full.
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Install gitleaks (pinned, checksum-verified, no root)
+        run: |
+          set -euo pipefail
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          # The checksum file references the asset by its published filename, so
+          # the download has to keep that name or sha256sum --check cannot find
+          # it (that mismatch failed this workflow's first run).
+          asset="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          mkdir -p "$RUNNER_TEMP/bin"
+          cd "$RUNNER_TEMP"
+          curl -sSfL -o "$asset" "${base}/${asset}"
+          curl -sSfL -o checksums.txt "${base}/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          grep -F "$asset" checksums.txt > want.txt
+          test -s want.txt || { echo "no checksum entry for $asset"; exit 1; }
+          sha256sum --check --strict want.txt
+          tar -xzf "$asset" -C "$RUNNER_TEMP/bin" gitleaks
+          chmod +x "$RUNNER_TEMP/bin/gitleaks"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/bin/gitleaks" version
+
+      - name: Scan
+        env:
+          # Full history only when explicitly asked for: an unfiltered scan over
+          # years of history surfaces secrets that were already rotated, and
+          # failing the build on those is noise rather than security.
+          FULL: ${{ github.event.inputs.full_history }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          # --redact: a finding is a live secret, so never echo it to the log.
+          if [ "${FULL:-false}" = "true" ]; then
+            echo "Full-history scan"
+            gitleaks detect --source . --redact --verbose --exit-code 1
+          elif [ -n "${BASE_SHA:-}" ] && [ -n "${HEAD_SHA:-}" ]; then
+            echo "PR range scan ${BASE_SHA}..${HEAD_SHA}"
+            gitleaks detect --source . --redact --verbose --exit-code 1 \
+              --log-opts="${BASE_SHA}..${HEAD_SHA}"
+          elif [ -n "${BEFORE_SHA:-}" ] && [ "${BEFORE_SHA}" != "0000000000000000000000000000000000000000" ]; then
+            echo "Push range scan ${BEFORE_SHA}..HEAD"
+            gitleaks detect --source . --redact --verbose --exit-code 1 \
+              --log-opts="${BEFORE_SHA}..HEAD"
+          else
+            echo "No usable range (new branch or manual run); scanning last commit only"
+            gitleaks detect --source . --redact --verbose --exit-code 1 --log-opts="-1"
+          fi

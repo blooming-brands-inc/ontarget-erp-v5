@@ -2,7 +2,7 @@ import fetch from "node-fetch";
 import { db } from "@/lib/db";
 import { promises as fs } from "fs";
 import path from "path";
-import { getCompanyStorage, getSuperAdminStorage } from "@/lib/storage-service";
+import { getSuperAdminStorage } from "@/lib/storage-service";
 import { decrypt } from "@/lib/encryption";
 import type { VideoProviderConfig, Company } from "@prisma/client";
 
@@ -44,8 +44,7 @@ export async function generateAIVideo(
         req.companyId,
         req.sectionId,
         req.variantId,
-        videoUrl,
-        "ltx"
+        videoUrl
       );
       return { url: saved, provider: "ltx" };
     } catch (err: unknown) {
@@ -64,8 +63,7 @@ export async function generateAIVideo(
         req.companyId,
         req.sectionId,
         req.variantId,
-        videoUrl,
-        "huggingface"
+        videoUrl
       );
       return { url: saved, provider: "huggingface" };
     } catch (err: unknown) {
@@ -81,8 +79,7 @@ export async function generateAIVideo(
     req.companyId,
     req.sectionId,
     req.variantId,
-    sample,
-    "sample"
+    sample
   );
   return { url: saved, provider: "sample" };
 }
@@ -155,8 +152,7 @@ async function saveVideoToColdStorage(
   companyId: string,
   sectionId: string,
   variantId: string,
-  videoUrl: string,
-  provider: string
+  videoUrl: string
 ): Promise<string> {
   // Get company name
   const company = (await db.company.findUnique({

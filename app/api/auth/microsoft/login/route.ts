@@ -32,8 +32,14 @@ export async function GET(request: NextRequest) {
     const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/auth/microsoft/callback`;
     const scope = "openid email profile User.Read";
 
+    // "common" accepts any Microsoft directory. A single-tenant app registration
+    // has to use its own tenant id, otherwise Entra rejects the request with
+    // AADSTS50194.
+    const tenant = oauthSettings.tenantId?.trim() || "common";
     const authUrl = new URL(
-      "https://login.microsoftonline.com/common/oauth2/v2.0/authorize"
+      `https://login.microsoftonline.com/${encodeURIComponent(
+        tenant
+      )}/oauth2/v2.0/authorize`
     );
     authUrl.searchParams.set("client_id", oauthSettings.clientId);
     authUrl.searchParams.set("redirect_uri", redirectUri);

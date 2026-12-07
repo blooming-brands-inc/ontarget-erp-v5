@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { db } from "@/lib/db";
 import { validateSessionForAPI } from "@/lib/validate-session";
 
 export async function POST(request: NextRequest) {
@@ -10,7 +11,15 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { provider, apiKey } = body;
+    const { provider, apiKey: submittedApiKey } = body;
+
+    // Re-testing a provider that already has a key saved shouldn't require
+    // retyping it: fall back to the stored key when none was submitted.
+    let apiKey = submittedApiKey;
+    if (!apiKey) {
+      const stored = await db.geoTrackingSetting.findFirst();
+      apiKey = stored?.apiKey || undefined;
+    }
 
     let testUrl: string;
     const headers: HeadersInit = {

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { downloadDocument } from "@/lib/storage-service";
 import { validateSessionForAPI } from "@/lib/validate-session";
-import archiver from "archiver";
+import { Zip, ZipDeflate } from "fflate";
 
 export async function POST(request: NextRequest) {
   try {
@@ -103,56 +103,62 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Create ZIP archive
-    const archive = archiver("zip", {
-      zlib: { level: 6 }, // Compression level
-    });
-
-    // Create a readable stream for the response
-    const { readable, writable } = new TransformStream();
+    // Build the ZIP as a stream: fflate deflates each entry in the order the
+    // records were fetched and hands the resulting bytes to the response.
+    const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
     const writer = writable.getWriter();
 
-    // Pipe archive to writer
-    archive.on("data", (chunk) => {
-      writer.write(chunk);
+    // The response stream is not read until this handler returns, so chunks are
+    // queued with the WritableStream (which preserves order) rather than awaited.
+    const zip = new Zip((err, chunk, final) => {
+      if (err) {
+        console.error("Archive error:", err);
+        writer.abort(err).catch(() => undefined);
+        return;
+      }
+      writer.write(chunk).catch((writeError) => {
+        writer.abort(writeError).catch(() => undefined);
+      });
+      if (final) {
+        writer.close().catch(() => undefined);
+      }
     });
 
-    archive.on("end", () => {
-      writer.close();
-    });
-
-    archive.on("error", (err) => {
-      console.error("Archive error:", err);
-      writer.abort(err);
-    });
+    // Handle duplicate filenames by adding folder path
+    const duplicateNames = new Set(
+      files
+        .map((f) => f.fileName)
+        .filter((name, index, all) => all.indexOf(name) !== index)
+    );
 
     // Add files to archive
-    const downloadPromises = files.map(async (file) => {
+    for (const file of files) {
       try {
         const fileBuffer = await downloadDocument(
           file.primaryPath,
           file.storageProvider
         );
 
-        // Add file to archive with proper name
-        // Handle duplicate filenames by adding folder path
-        const fileName =
-          files.filter((f) => f.fileName === file.fileName).length > 1
-            ? `${file.folder.name}/${file.fileName}`
-            : file.fileName;
+        const fileName = duplicateNames.has(file.fileName)
+          ? `${file.folder.name}/${file.fileName}`
+          : file.fileName;
 
-        archive.append(fileBuffer as Buffer, { name: fileName });
+        const entry = new ZipDeflate(fileName, { level: 6 });
+        zip.add(entry);
+        entry.push(
+          fileBuffer instanceof Uint8Array
+            ? fileBuffer
+            : new Uint8Array(fileBuffer as ArrayBuffer),
+          true
+        );
       } catch (error) {
         console.error(`Failed to download file ${file.fileName}:`, error);
         // Continue with other files
       }
-    });
-
-    // Wait for all files to be added
-    await Promise.all(downloadPromises);
+    }
 
     // Finalize the archive
-    archive.finalize();
+    zip.end();
 
     // Generate filename for ZIP
     const companyName = files[0].folder.company.name.replace(

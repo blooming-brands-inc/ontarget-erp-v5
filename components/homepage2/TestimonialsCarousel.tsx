@@ -38,7 +38,7 @@ export function TestimonialsCarousel({
     <section className="py-24 bg-linear-to-b from-white to-slate-50 dark:from-slate-900 dark:to-slate-950">
       <div className="max-w-7xl mx-auto px-6">
         <div className="text-center mb-16">
-          <h2 className="text-4xl sm:text-5xl font-bold mb-4 bg-linear-to-r from-purple-600 to-indigo-600 bg-clip-text text-transparent">
+          <h2 className="text-4xl sm:text-5xl font-bold mb-4 bg-linear-to-r from-primary to-indigo-600 bg-clip-text text-transparent">
             Loved by Businesses Worldwide
           </h2>
           <p className="text-xl text-gray-600 dark:text-gray-400">
@@ -78,7 +78,7 @@ export function TestimonialsCarousel({
                           src={testimonial.customerPhoto || undefined}
                           alt="a77a"
                         />
-                        <AvatarFallback className="bg-linear-to-br from-purple-500 to-indigo-600 text-white">
+                        <AvatarFallback className="bg-linear-to-br from-primary to-indigo-600 text-white">
                           {testimonial.customerName.charAt(0)}
                         </AvatarFallback>
                       </Avatar>

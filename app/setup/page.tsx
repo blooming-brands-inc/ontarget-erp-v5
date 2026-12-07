@@ -1,33 +1,86 @@
 "use client";
 
+import { useEffect, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import {
-  Loader2,
-  Rocket,
   Building2,
-  User,
-  Briefcase,
   Eye,
   EyeOff,
+  Loader2,
+  Rocket,
+  ShieldCheck,
+  User,
 } from "lucide-react";
-import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+
+import { BrandLogo } from "@/components/stitch/brand-logo";
+import { StitchThemeToggle } from "@/components/stitch/theme-toggle";
+
+const INPUT_CLASS =
+  "w-full rounded-ot-sm border border-ot-line-strong bg-ot-surface-1 px-3 py-2 font-ot-body text-ot-body text-ot-fg transition-colors duration-[120ms] placeholder:text-ot-fg-muted/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ot-accent disabled:cursor-not-allowed disabled:opacity-60";
+
+const ERROR_CLASS =
+  "rounded-ot-sm border border-ot-danger/40 bg-ot-danger-soft px-3 py-2 font-ot-body text-ot-body text-ot-on-danger-soft";
+
+type FieldProps = {
+  id: string;
+  label: string;
+  hint?: string;
+  required?: boolean;
+  children: ReactNode;
+};
+
+function Field({ id, label, hint, required, children }: FieldProps) {
+  return (
+    <div className="space-y-1.5">
+      <label
+        htmlFor={id}
+        className="block font-ot-display text-ot-label text-ot-fg"
+      >
+        {label}
+        {required ? (
+          <span aria-hidden="true" className="ml-1 text-ot-accent">
+            *
+          </span>
+        ) : null}
+      </label>
+      {children}
+      {hint ? (
+        <p className="font-ot-body text-ot-label-sm text-ot-fg-muted">{hint}</p>
+      ) : null}
+    </div>
+  );
+}
+
+type StepProps = {
+  icon: typeof User;
+  title: string;
+  description: string;
+  children: ReactNode;
+};
+
+function Step({ icon: Icon, title, description, children }: StepProps) {
+  return (
+    <section className="flex flex-col gap-4 border-t border-ot-line pt-6 first:border-t-0 first:pt-0">
+      <header className="flex items-start gap-3">
+        <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-ot-sm bg-ot-accent-soft text-ot-accent-soft-fg">
+          <Icon aria-hidden="true" className="h-4 w-4" />
+        </span>
+        <div>
+          <h2 className="font-ot-display text-ot-title text-ot-fg">{title}</h2>
+          <p className="font-ot-body text-ot-body text-ot-fg-muted">
+            {description}
+          </p>
+        </div>
+      </header>
+      {children}
+    </section>
+  );
+}
 
 export default function SetupPage() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [isChecking, setIsChecking] = useState(true);
-  const [isDirty, setIsDirty] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [formData, setFormData] = useState({
@@ -42,19 +95,29 @@ export default function SetupPage() {
     payRate: "",
   });
   const [error, setError] = useState("");
+  const [databaseNotice, setDatabaseNotice] = useState("");
+  const [schemaState, setSchemaState] = useState<
+    "ready" | "uninitialized" | "unavailable" | null
+  >(null);
 
   // Check if setup is needed
   useEffect(() => {
     const checkSetup = async () => {
       try {
         const response = await fetch("/api/setup/check");
-        if (response.ok) {
-          const data = await response.json();
-          if (data.hasSetup) {
-            // Setup already complete, redirect to home
-            router.push("/");
-            return;
-          }
+        const data = await response.json().catch(() => ({}));
+
+        if (response.ok && data.hasSetup) {
+          // Setup already complete, redirect to home
+          router.push("/");
+          return;
+        }
+
+        if (typeof data.schema === "string") {
+          setSchemaState(data.schema);
+        }
+        if (data.error) {
+          setDatabaseNotice(String(data.error));
         }
       } catch (error) {
         console.error("Failed to check setup status:", error);
@@ -64,6 +127,10 @@ export default function SetupPage() {
     };
     checkSetup();
   }, [router]);
+
+  const updateField = (field: keyof typeof formData, value: string) => {
+    setFormData((current) => ({ ...current, [field]: value }));
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -108,11 +175,14 @@ export default function SetupPage() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || "Setup failed");
+        // `detail` carries the underlying reason (database unreachable, schema
+        // provisioning error) so a failed first run says what to fix.
+        throw new Error(
+          [data.error, data.detail].filter(Boolean).join(" — ") || "Setup failed"
+        );
       }
 
       // Setup successful and cookie is already set by the API
-      // Redirect to dashboard
       router.push("/dashboard");
       router.refresh();
     } catch (err) {
@@ -121,294 +191,328 @@ export default function SetupPage() {
     }
   };
 
-  if (isChecking) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-linear-to-br from-background to-muted">
-        <div className="flex flex-col items-center gap-4">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-          <p className="text-sm dark:text-gray-200">Checking setup status...</p>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="min-h-screen flex items-center justify-center bg-linear-to-br from-background to-muted p-4">
-      <Card className="w-full max-w-2xl">
-        <CardHeader className="space-y-1">
-          <div className="flex items-center justify-center mb-4">
-            <div className="h-16 w-16 rounded-full bg-primary flex items-center justify-center">
-              <Rocket className="h-8 w-8 text-primary-foreground" />
-            </div>
+    <div className="ot-root flex min-h-dvh flex-col bg-ot-surface">
+      <header className="border-b border-ot-line bg-ot-surface-1">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-4">
+          <BrandLogo className="h-9" />
+          <div className="flex items-center gap-3">
+            <span className="hidden font-ot-display text-ot-label-sm text-ot-fg-muted sm:inline">
+              FIRST-RUN SETUP
+            </span>
+            <StitchThemeToggle />
           </div>
-          <CardTitle className="text-3xl text-center">
-            Welcome to OnTarget ERP
-          </CardTitle>
-          <CardDescription className="text-center text-base">
-            Let&apos;s set up your system. Create your Super Admin account and
-            configure your root company.
-          </CardDescription>
-        </CardHeader>
-        <form onSubmit={handleSubmit}>
-          <CardContent className="space-y-6">
-            {error && (
-              <div className="p-3 text-sm text-red-500 bg-red-50 dark:bg-red-950/30 rounded-md border border-red-200 dark:border-red-900">
-                {error}
-              </div>
-            )}
+        </div>
+      </header>
 
-            {/* System Information */}
-            <div className="space-y-4">
-              <div className="flex items-center gap-2 text-sm font-semibold text-primary">
-                <Briefcase className="h-4 w-4" />
-                <span>System Information</span>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="systemName">System Name</Label>
-                <Input
-                  id="systemName"
-                  type="text"
-                  value={formData.systemName}
-                  onChange={(e) => {
-                    setFormData({ ...formData, systemName: e.target.value });
-                    setIsDirty(true);
-                  }}
-                  disabled={isLoading}
-                />
-                <p className="text-xs dark:text-gray-200">
-                  The name of your ERP system (can be changed later)
-                </p>
-              </div>
+      <main className="flex flex-1 justify-center px-6 py-10 md:py-14">
+        <div className="w-full max-w-2xl">
+          {isChecking ? (
+            <div className="flex flex-col items-center gap-4 py-24">
+              <Loader2
+                aria-hidden="true"
+                className="h-6 w-6 animate-spin text-ot-accent"
+              />
+              <p className="font-ot-body text-ot-body text-ot-fg-muted">
+                Checking setup status…
+              </p>
             </div>
+          ) : (
+            <>
+              <p className="font-ot-display text-ot-label-sm text-ot-accent">
+                SYSTEM INITIALIZATION
+              </p>
+              <h1 className="mt-2 font-ot-display text-ot-headline-sm text-ot-fg md:text-ot-headline">
+                Welcome to OnTarget ERP
+              </h1>
+              <p className="mt-2 max-w-prose font-ot-body text-ot-body-lg text-ot-fg-muted">
+                Create your Super Admin account and configure the root company
+                this instance runs under. You can add more users and companies
+                later.
+              </p>
 
-            {/* Super Admin Account */}
-            <div className="space-y-4">
-              <div className="flex items-center gap-2 text-sm font-semibold text-primary">
-                <User className="h-4 w-4" />
-                <span>Super Admin Account</span>
-              </div>
+              {schemaState === "uninitialized" ? (
+                <p className="mt-4 rounded-ot-sm border border-ot-line bg-ot-accent-soft px-3 py-2 font-ot-body text-ot-body text-ot-accent-soft-fg">
+                  This database is empty. Submitting creates every table and
+                  records the migrations, so no manual migration step is needed —
+                  the first run just takes a few seconds longer.
+                </p>
+              ) : null}
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="name">Full Name *</Label>
-                  <Input
-                    id="name"
-                    type="text"
-                    placeholder="John Doe"
-                    value={formData.name}
-                    onChange={(e) => {
-                      setFormData({ ...formData, name: e.target.value });
-                      setIsDirty(true);
-                    }}
-                    required
-                    disabled={isLoading}
-                  />
-                </div>
+              {databaseNotice ? (
+                <p role="alert" className={`mt-4 ${ERROR_CLASS}`}>
+                  {databaseNotice}
+                </p>
+              ) : null}
 
-                <div className="space-y-2">
-                  <Label htmlFor="email">Email *</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    placeholder="admin@company.com"
-                    value={formData.email}
-                    onChange={(e) => {
-                      setFormData({ ...formData, email: e.target.value });
-                      setIsDirty(true);
-                    }}
-                    required
-                    disabled={isLoading}
-                  />
-                </div>
-              </div>
+              <form
+                onSubmit={handleSubmit}
+                className="mt-8 flex flex-col gap-6 rounded-ot-md border border-ot-line bg-ot-surface-1 p-6"
+              >
+                {error ? (
+                  <div role="alert" className={ERROR_CLASS}>
+                    {error}
+                  </div>
+                ) : null}
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="jobTitle">Job Title *</Label>
-                  <Input
-                    id="jobTitle"
-                    type="text"
-                    placeholder="Chief Executive Officer"
-                    value={formData.jobTitle}
-                    onChange={(e) => {
-                      setFormData({ ...formData, jobTitle: e.target.value });
-                      setIsDirty(true);
-                    }}
-                    required
-                    disabled={isLoading}
-                  />
-                </div>
+                <Step
+                  icon={ShieldCheck}
+                  title="System"
+                  description="Names the instance itself. Changeable later in branding settings."
+                >
+                  <Field
+                    id="systemName"
+                    label="System name"
+                    hint="Defaults to OnTarget ERP when left blank."
+                  >
+                    <input
+                      id="systemName"
+                      type="text"
+                      autoComplete="organization"
+                      className={INPUT_CLASS}
+                      placeholder="OnTarget ERP"
+                      value={formData.systemName}
+                      onChange={(e) => updateField("systemName", e.target.value)}
+                      disabled={isLoading}
+                    />
+                  </Field>
+                </Step>
 
-                <div className="space-y-2">
-                  <Label htmlFor="payRate">Hourly Pay Rate *</Label>
-                  <Input
-                    id="payRate"
-                    type="number"
-                    step="0.01"
-                    placeholder="75.00"
-                    value={formData.payRate}
-                    onChange={(e) => {
-                      setFormData({ ...formData, payRate: e.target.value });
-                      setIsDirty(true);
-                    }}
-                    required
-                    disabled={isLoading}
-                  />
-                  <p className="text-xs dark:text-gray-200">
-                    Your hourly rate for payroll calculations
-                  </p>
-                </div>
-              </div>
+                <Step
+                  icon={User}
+                  title="Super Admin account"
+                  description="This account owns the installation and has full administrative access."
+                >
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <Field id="name" label="Full name" required>
+                      <input
+                        id="name"
+                        type="text"
+                        autoComplete="name"
+                        className={INPUT_CLASS}
+                        placeholder="John Doe"
+                        value={formData.name}
+                        onChange={(e) => updateField("name", e.target.value)}
+                        required
+                        disabled={isLoading}
+                      />
+                    </Field>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="password">Password *</Label>
-                  <div className="relative">
-                    <Input
+                    <Field id="email" label="Email" required>
+                      <input
+                        id="email"
+                        type="email"
+                        autoComplete="email"
+                        className={INPUT_CLASS}
+                        placeholder="admin@company.com"
+                        value={formData.email}
+                        onChange={(e) => updateField("email", e.target.value)}
+                        required
+                        disabled={isLoading}
+                      />
+                    </Field>
+
+                    <Field
+                      id="jobTitle"
+                      label="Job title"
+                      required
+                      hint="Your employee record in the root company."
+                    >
+                      <input
+                        id="jobTitle"
+                        type="text"
+                        autoComplete="organization-title"
+                        className={INPUT_CLASS}
+                        placeholder="Chief Executive Officer"
+                        value={formData.jobTitle}
+                        onChange={(e) => updateField("jobTitle", e.target.value)}
+                        required
+                        disabled={isLoading}
+                      />
+                    </Field>
+
+                    <Field
+                      id="payRate"
+                      label="Hourly pay rate"
+                      required
+                      hint="Used for payroll calculations."
+                    >
+                      <input
+                        id="payRate"
+                        type="number"
+                        inputMode="decimal"
+                        step="0.01"
+                        min="0"
+                        className={INPUT_CLASS}
+                        placeholder="75.00"
+                        value={formData.payRate}
+                        onChange={(e) => updateField("payRate", e.target.value)}
+                        required
+                        disabled={isLoading}
+                      />
+                    </Field>
+
+                    <Field
                       id="password"
-                      type={showPassword ? "text" : "password"}
-                      placeholder="••••••••"
-                      value={formData.password}
-                      onChange={(e) => {
-                        setFormData({ ...formData, password: e.target.value });
-                        setIsDirty(true);
-                      }}
+                      label="Password"
                       required
-                      minLength={8}
-                      disabled={isLoading}
-                      className="pr-10"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 dark:text-gray-200 hover:text-foreground transition-colors"
-                      disabled={isLoading}
+                      hint="Minimum 8 characters."
                     >
-                      {showPassword ? (
-                        <EyeOff className="h-4 w-4" />
-                      ) : (
-                        <Eye className="h-4 w-4" />
-                      )}
-                    </button>
+                      <div className="relative">
+                        <input
+                          id="password"
+                          type={showPassword ? "text" : "password"}
+                          autoComplete="new-password"
+                          className={`${INPUT_CLASS} pr-10`}
+                          placeholder="••••••••"
+                          value={formData.password}
+                          onChange={(e) =>
+                            updateField("password", e.target.value)
+                          }
+                          required
+                          minLength={8}
+                          disabled={isLoading}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword((value) => !value)}
+                          className="absolute right-2 top-1/2 -translate-y-1/2 rounded-ot-sm p-1 text-ot-fg-muted transition-colors duration-[120ms] hover:text-ot-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ot-accent"
+                          aria-label={
+                            showPassword ? "Hide password" : "Show password"
+                          }
+                          disabled={isLoading}
+                        >
+                          {showPassword ? (
+                            <EyeOff aria-hidden="true" className="h-4 w-4" />
+                          ) : (
+                            <Eye aria-hidden="true" className="h-4 w-4" />
+                          )}
+                        </button>
+                      </div>
+                    </Field>
+
+                    <Field id="confirmPassword" label="Confirm password" required>
+                      <div className="relative">
+                        <input
+                          id="confirmPassword"
+                          type={showConfirmPassword ? "text" : "password"}
+                          autoComplete="new-password"
+                          className={`${INPUT_CLASS} pr-10`}
+                          placeholder="••••••••"
+                          value={formData.confirmPassword}
+                          onChange={(e) =>
+                            updateField("confirmPassword", e.target.value)
+                          }
+                          required
+                          minLength={8}
+                          disabled={isLoading}
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setShowConfirmPassword((value) => !value)
+                          }
+                          className="absolute right-2 top-1/2 -translate-y-1/2 rounded-ot-sm p-1 text-ot-fg-muted transition-colors duration-[120ms] hover:text-ot-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ot-accent"
+                          aria-label={
+                            showConfirmPassword
+                              ? "Hide password confirmation"
+                              : "Show password confirmation"
+                          }
+                          disabled={isLoading}
+                        >
+                          {showConfirmPassword ? (
+                            <EyeOff aria-hidden="true" className="h-4 w-4" />
+                          ) : (
+                            <Eye aria-hidden="true" className="h-4 w-4" />
+                          )}
+                        </button>
+                      </div>
+                    </Field>
                   </div>
-                  <p className="text-xs dark:text-gray-200">
-                    Minimum 8 characters
+                </Step>
+
+                <Step
+                  icon={Building2}
+                  title="Root company"
+                  description="The top-level company this installation bills and operates as."
+                >
+                  <div className="grid grid-cols-1 gap-4">
+                    <Field id="companyName" label="Company name" required>
+                      <input
+                        id="companyName"
+                        type="text"
+                        autoComplete="organization"
+                        className={INPUT_CLASS}
+                        placeholder="OnTarget Brands Inc"
+                        value={formData.companyName}
+                        onChange={(e) =>
+                          updateField("companyName", e.target.value)
+                        }
+                        required
+                        disabled={isLoading}
+                      />
+                    </Field>
+
+                    <Field
+                      id="companySlogan"
+                      label="Company slogan"
+                      hint="A tagline or mission statement shown across the app."
+                    >
+                      <input
+                        id="companySlogan"
+                        type="text"
+                        className={INPUT_CLASS}
+                        placeholder="Innovating for tomorrow"
+                        value={formData.companySlogan}
+                        onChange={(e) =>
+                          updateField("companySlogan", e.target.value)
+                        }
+                        disabled={isLoading}
+                      />
+                    </Field>
+                  </div>
+                </Step>
+
+                <div className="border-t border-ot-line pt-6">
+                  <button
+                    type="submit"
+                    disabled={isLoading}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-ot-sm bg-ot-accent px-5 py-2.5 font-ot-display text-ot-label text-ot-on-accent transition-colors duration-[120ms] hover:bg-ot-inverse hover:text-ot-on-inverse focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ot-accent disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {isLoading ? (
+                      <>
+                        <Loader2
+                          aria-hidden="true"
+                          className="h-4 w-4 animate-spin"
+                        />
+                        Initializing system…
+                      </>
+                    ) : (
+                      <>
+                        <Rocket aria-hidden="true" className="h-4 w-4" />
+                        Initialize system &amp; sign in
+                      </>
+                    )}
+                  </button>
+
+                  <p className="mt-3 font-ot-body text-ot-label-sm text-ot-fg-muted">
+                    Creating this account grants full administrative access to
+                    the installation. Additional users and companies can be
+                    added once setup completes.
                   </p>
                 </div>
+              </form>
+            </>
+          )}
+        </div>
+      </main>
 
-                <div className="space-y-2">
-                  <Label htmlFor="confirmPassword">Confirm Password *</Label>
-                  <div className="relative">
-                    <Input
-                      id="confirmPassword"
-                      type={showConfirmPassword ? "text" : "password"}
-                      placeholder="••••••••"
-                      value={formData.confirmPassword}
-                      onChange={(e) => {
-                        setFormData({
-                          ...formData,
-                          confirmPassword: e.target.value,
-                        });
-                        setIsDirty(true);
-                      }}
-                      required
-                      minLength={8}
-                      disabled={isLoading}
-                      className="pr-10"
-                    />
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setShowConfirmPassword(!showConfirmPassword)
-                      }
-                      className="absolute right-3 top-1/2 -translate-y-1/2 dark:text-gray-200 hover:text-foreground transition-colors"
-                      disabled={isLoading}
-                    >
-                      {showConfirmPassword ? (
-                        <EyeOff className="h-4 w-4" />
-                      ) : (
-                        <Eye className="h-4 w-4" />
-                      )}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Root Company Information */}
-            <div className="space-y-4">
-              <div className="flex items-center gap-2 text-sm font-semibold text-primary">
-                <Building2 className="h-4 w-4" />
-                <span>Root Company Information</span>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="companyName">Company Name *</Label>
-                <Input
-                  id="companyName"
-                  type="text"
-                  placeholder="OnTarget Brands Inc"
-                  value={formData.companyName}
-                  onChange={(e) => {
-                    setFormData({ ...formData, companyName: e.target.value });
-                    setIsDirty(true);
-                  }}
-                  required
-                  disabled={isLoading}
-                />
-              </div>
-
-              <div className="space-y-2 mb-6">
-                <Label htmlFor="companySlogan">Company Slogan (Optional)</Label>
-                <Input
-                  id="companySlogan"
-                  type="text"
-                  placeholder="Innovating for tomorrow"
-                  value={formData.companySlogan}
-                  onChange={(e) => {
-                    setFormData({ ...formData, companySlogan: e.target.value });
-                    setIsDirty(true);
-                  }}
-                  disabled={isLoading}
-                />
-                <p className="text-xs dark:text-gray-200">
-                  A tagline or mission statement for your company
-                </p>
-              </div>
-            </div>
-          </CardContent>
-          <CardFooter className="flex flex-col space-y-4">
-            <Button
-              type="submit"
-              className={`w-full ${
-                isDirty && !isLoading
-                  ? "animate-[heartbeat_2s_ease-in-out_infinite]"
-                  : ""
-              }`}
-              disabled={isLoading}
-              size="lg"
-            >
-              {isLoading ? (
-                <>
-                  <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                  Initializing System...
-                </>
-              ) : (
-                <>
-                  <Rocket className="mr-2 h-5 w-5" />
-                  Initialize System & Login
-                </>
-              )}
-            </Button>
-
-            <p className="text-xs text-center dark:text-gray-200">
-              By creating this account, you will have full administrative access
-              to the system. You can create additional users and companies after
-              setup.
-            </p>
-          </CardFooter>
-        </form>
-      </Card>
+      <footer className="border-t border-ot-line bg-ot-surface-1 py-4">
+        <p className="mx-auto max-w-7xl px-6 font-ot-display text-ot-label-sm text-ot-fg-muted">
+          © {new Date().getFullYear()} OnTarget ERP System. Lowell,
+          Massachusetts.
+        </p>
+      </footer>
     </div>
   );
 }

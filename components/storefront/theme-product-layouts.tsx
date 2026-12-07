@@ -221,7 +221,7 @@ export function ThemeProductLayout({
         {products.slice(0, 3).map((product, idx) => (
           <Card
             key={product.id}
-            className={`relative overflow-hidden hover:rotate-0 transition-all duration-500 shadow-2xl border-2 border-purple-900 hover:shadow-purple-500/50 halloween-glow bg-linear-to-br from-[#0b0412] via-[#12071c] to-[#1a0b26] ${
+            className={`relative overflow-hidden hover:rotate-0 transition-all duration-500 shadow-2xl border-2 border-primary/25 hover:shadow-primary/50 halloween-glow bg-linear-to-br from-[#0b0412] via-[#12071c] to-[#1a0b26] ${
               idx === 0 ? "-rotate-2" : idx === 1 ? "rotate-1" : "-rotate-1"
             }`}
           >
@@ -236,7 +236,7 @@ export function ThemeProductLayout({
               🕸️
             </div>
             {product.images && product.images[0]?.url && (
-              <div className="relative aspect-square overflow-hidden bg-linear-to-b from-black to-purple-950 border-b border-purple-900/40">
+              <div className="relative aspect-square overflow-hidden bg-linear-to-b from-black to-accent border-b border-primary/25/40">
                 <Image
                   src={product.images[0].url}
                   alt={product.name}
@@ -244,11 +244,11 @@ export function ThemeProductLayout({
                   className="object-cover hover:scale-110 hover:brightness-75 transition-all duration-300"
                   sizes="(max-width: 768px) 100vw, 33vw"
                 />
-                <div className="absolute inset-0 bg-linear-to-t from-purple-900/60 to-transparent opacity-0 hover:opacity-100 transition-opacity" />
+                <div className="absolute inset-0 bg-linear-to-t from-accent/60 to-transparent opacity-0 hover:opacity-100 transition-opacity" />
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_30%,rgba(255,165,0,0.12),transparent_40%),radial-gradient(circle_at_80%_70%,rgba(255,94,0,0.14),transparent_38%)] mix-blend-screen" />
               </div>
             )}
-            <CardHeader className="bg-linear-to-br from-purple-950 to-black text-white">
+            <CardHeader className="bg-linear-to-br from-accent to-black text-white">
               <div className="flex items-start justify-between">
                 <CardTitle className="line-clamp-1">
                   👻 {product.name}
@@ -257,7 +257,7 @@ export function ThemeProductLayout({
                   <Badge variant="secondary">Featured</Badge>
                 )}
               </div>
-              <CardDescription className="line-clamp-2 text-purple-200">
+              <CardDescription className="line-clamp-2 text-primary">
                 {product.description}
               </CardDescription>
             </CardHeader>
@@ -267,7 +267,7 @@ export function ThemeProductLayout({
               </p>
             </CardContent>
             <CardFooter className="bg-black">
-              <Button className="w-full bg-purple-700 hover:bg-purple-600">
+              <Button className="w-full bg-primary hover:bg-primary">
                 <ShoppingCart className="h-4 w-4 mr-2" />
                 Add to Cauldron
               </Button>

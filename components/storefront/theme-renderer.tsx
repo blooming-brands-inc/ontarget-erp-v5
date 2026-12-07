@@ -268,7 +268,7 @@ export function BaseThemeRenderer({
                   )}
 
                   {content.title && (
-                    <h1 className="mt-2 max-w-4xl bg-linear-to-br from-orange-200 via-orange-400 to-purple-300 bg-clip-text text-4xl font-extrabold text-transparent sm:text-6xl">
+                    <h1 className="mt-2 max-w-4xl bg-linear-to-br from-orange-200 via-orange-400 to-primary bg-clip-text text-4xl font-extrabold text-transparent sm:text-6xl">
                       {renderContent(content.title)}
                     </h1>
                   )}

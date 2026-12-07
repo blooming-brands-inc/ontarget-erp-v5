@@ -108,13 +108,17 @@ export function StorageProviderCards({ userRole }: StorageProviderCardsProps) {
   // Google Drive fields
   const [googleClientId, setGoogleClientId] = useState("");
   const [googleClientSecret, setGoogleClientSecret] = useState("");
-  const [googleApiKey, setGoogleApiKey] = useState("");
   const [googleFolderId, setGoogleFolderId] = useState("");
 
   // OneDrive fields
   const [onedriveClientId, setOnedriveClientId] = useState("");
   const [onedriveClientSecret, setOnedriveClientSecret] = useState("");
   const [onedriveTenantId, setOnedriveTenantId] = useState("");
+
+  // Google Drive authorization state (the refresh token never reaches the browser)
+  const [googleConnected, setGoogleConnected] = useState(false);
+  // OneDrive app-only credentials need the drive owner named explicitly
+  const [onedriveDriveOwner, setOnedriveDriveOwner] = useState("");
 
   // DigitalOcean fields
   const [doAccessKey, setDoAccessKey] = useState("");
@@ -144,7 +148,7 @@ export function StorageProviderCards({ userRole }: StorageProviderCardsProps) {
         const j = await res.json();
         if (res.ok && j.provider?.isActive)
           setGlobalActiveProvider(j.provider.provider);
-      } catch (e) {
+      } catch {
         /* ignore */
       }
     };
@@ -221,11 +225,12 @@ export function StorageProviderCards({ userRole }: StorageProviderCardsProps) {
         setAwsRegion(p.config?.region || "us-east-1");
         setGoogleClientId(p.config?.clientId || "");
         setGoogleClientSecret(p.config?.clientSecret || "");
-        setGoogleApiKey(p.config?.apiKey || "");
         setGoogleFolderId(p.config?.folderId || "");
+        setGoogleConnected(Boolean(p.config?.hasRefreshToken));
         setOnedriveClientId(p.config?.clientId || "");
         setOnedriveClientSecret(p.config?.clientSecret || "");
         setOnedriveTenantId(p.config?.tenantId || "");
+        setOnedriveDriveOwner(p.config?.driveOwner || "");
         setDoAccessKey(p.config?.accessKey || "");
         setDoSecretKey(p.config?.secretKey || "");
         setDoSpace(p.config?.space || "");
@@ -255,11 +260,12 @@ export function StorageProviderCards({ userRole }: StorageProviderCardsProps) {
     setAwsRegion("us-east-1");
     setGoogleClientId("");
     setGoogleClientSecret("");
-    setGoogleApiKey("");
     setGoogleFolderId("");
+    setGoogleConnected(false);
     setOnedriveClientId("");
     setOnedriveClientSecret("");
     setOnedriveTenantId("");
+    setOnedriveDriveOwner("");
     setDoAccessKey("");
     setDoSecretKey("");
     setDoSpace("");
@@ -370,7 +376,6 @@ export function StorageProviderCards({ userRole }: StorageProviderCardsProps) {
       baseConfig.config = {
         clientId: googleClientId,
         clientSecret: googleClientSecret,
-        apiKey: googleApiKey,
         folderId: googleFolderId,
       };
     } else if (selectedProvider.type === "ONEDRIVE") {
@@ -378,6 +383,7 @@ export function StorageProviderCards({ userRole }: StorageProviderCardsProps) {
         clientId: onedriveClientId,
         clientSecret: onedriveClientSecret,
         tenantId: onedriveTenantId,
+        driveOwner: onedriveDriveOwner,
       };
     } else if (selectedProvider.type === "DIGITALOCEAN") {
       baseConfig.config = {
@@ -576,15 +582,57 @@ export function StorageProviderCards({ userRole }: StorageProviderCardsProps) {
                 </p>
               </div>
               <div className="space-y-2">
-                <Label>API Key (Optional)</Label>
-                <Input
-                  type="password"
-                  value={googleApiKey}
-                  onChange={(e) => setGoogleApiKey(e.target.value)}
-                  placeholder="AIza••••••••"
-                />
+                <Label>Authorized Redirect URI</Label>
+                <div className="flex gap-2">
+                  <Input
+                    readOnly
+                    value={`${process.env.NEXT_PUBLIC_APP_URL}/api/settings/storage/google-drive/callback`}
+                    onFocus={(e) => e.currentTarget.select()}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      navigator.clipboard.writeText(
+                        `${process.env.NEXT_PUBLIC_APP_URL}/api/settings/storage/google-drive/callback`
+                      );
+                      toast.success("Redirect URI copied");
+                    }}
+                  >
+                    Copy
+                  </Button>
+                </div>
                 <p className="text-xs dark:text-gray-200">
-                  Google Drive API key for additional operations
+                  Paste this under &quot;Authorized redirect URIs&quot; in your
+                  Google Cloud OAuth client, and add your production domain
+                  equivalent there too.
+                </p>
+              </div>
+              <div className="space-y-2">
+                <Label>Authorization</Label>
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() =>
+                      window.open(
+                        "/api/settings/storage/google-drive/authorize",
+                        "google-drive-oauth",
+                        "noopener,width=520,height=700"
+                      )
+                    }
+                  >
+                    Connect Google Drive
+                  </Button>
+                  <span className="text-xs dark:text-gray-200">
+                    {googleConnected
+                      ? "Refresh token stored - uploads are enabled"
+                      : "Save the credentials first, then connect to authorize access"}
+                  </span>
+                </div>
+                <p className="text-xs dark:text-gray-200">
+                  Requests the <code>drive.file</code> scope: access to files
+                  this app creates only.
                 </p>
               </div>
               <div className="space-y-2">
@@ -678,6 +726,19 @@ export function StorageProviderCards({ userRole }: StorageProviderCardsProps) {
                 />
                 <p className="text-xs dark:text-gray-200">
                   Azure AD Directory (tenant) ID
+                </p>
+              </div>
+              <div className="space-y-2">
+                <Label>Drive Owner (UPN or User ID)</Label>
+                <Input
+                  value={onedriveDriveOwner}
+                  onChange={(e) => setOnedriveDriveOwner(e.target.value)}
+                  placeholder="admin@contoso.com"
+                />
+                <p className="text-xs dark:text-gray-200">
+                  App-only credentials cannot use /me, so name the account whose
+                  OneDrive stores the files. Grant Files.ReadWrite.All
+                  (application) with admin consent in Entra.
                 </p>
               </div>
               <Alert>

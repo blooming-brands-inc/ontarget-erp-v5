@@ -1,11 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { validateSessionForAPI } from "@/lib/validate-session";
-import { mapAiSpecToThemeSections } from "@/lib/storefront/ai-spec-mapper";
-import {
-  computeSectionDiffs,
-  humanReadableSummary,
-} from "@/lib/storefront/section-diffs";
 
 export async function POST(request: NextRequest) {
   try {
@@ -14,7 +9,7 @@ export async function POST(request: NextRequest) {
 
     const user = validation.user;
     const body = await request.json();
-    const { companyId, versionId, spec, themeId = "default" } = body as any;
+    const { companyId, versionId, spec } = body as any;
     if (!companyId)
       return NextResponse.json(
         { error: "companyId required" },
@@ -33,17 +28,6 @@ export async function POST(request: NextRequest) {
     const ownsCompany = (userWithCompanies?.ownedCompanies || []).length > 0;
     if (!isSuperAdmin && !ownsCompany)
       return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
-
-    // Fetch current storeMetadata sections
-    const company = await db.company.findUnique({
-      where: { id: companyId },
-      select: { storeMetadata: true },
-    });
-    const prevSections = Array.isArray(
-      (company?.storeMetadata as any)?.sections
-    )
-      ? (company?.storeMetadata as any).sections
-      : [];
 
     // Determine target spec (either from body or from version)
     let targetSpec = spec;

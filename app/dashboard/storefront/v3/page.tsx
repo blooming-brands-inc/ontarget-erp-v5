@@ -375,20 +375,20 @@ export default function V3StorefrontPage() {
                 </div>
               </CardContent>
             </Card>
-            <Card className="bg-linear-to-br from-purple-50 to-purple-100 dark:from-purple-950 dark:to-purple-900 border-purple-200 dark:border-purple-800">
+            <Card className="bg-linear-to-br from-accent to-accent dark:from-accent dark:to-accent border-primary/25 dark:border-primary/25">
               <CardContent className="p-4">
                 <div className="flex items-center gap-3">
-                  <div className="p-2 bg-purple-500/20 rounded-lg">
-                    <BarChart3 className="h-5 w-5 text-purple-600 dark:text-purple-400" />
+                  <div className="p-2 bg-primary/20 rounded-lg">
+                    <BarChart3 className="h-5 w-5 text-primary dark:text-primary" />
                   </div>
                   <div>
-                    <div className="text-2xl font-bold text-purple-700 dark:text-purple-300">
+                    <div className="text-2xl font-bold text-primary dark:text-primary">
                       {Math.round(
                         websites.reduce((acc, w) => acc + w.qualityScore, 0) /
                           websites.length
                       ) || 0}
                     </div>
-                    <div className="text-xs text-purple-600 dark:text-purple-400">
+                    <div className="text-xs text-primary dark:text-primary">
                       Avg Quality
                     </div>
                   </div>
@@ -794,15 +794,15 @@ export default function V3StorefrontPage() {
                       )}
 
                     {/* Brand Identity */}
-                    <div className="p-4 rounded-lg bg-linear-to-br from-purple-50/50 to-pink-50/50 dark:from-purple-950/20 dark:to-pink-950/20 border">
+                    <div className="p-4 rounded-lg bg-linear-to-br from-accent/50 to-pink-50/50 dark:from-accent/20 dark:to-pink-950/20 border">
                       <h3 className="font-semibold mb-4 flex items-center gap-2">
-                        <Palette className="h-4 w-4 text-purple-600" />
+                        <Palette className="h-4 w-4 text-primary" />
                         Brand Identity
                       </h3>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div>
                           <div className="text-xs font-semibold dark:text-gray-200 mb-3 flex items-center gap-1">
-                            <div className="w-1 h-4 bg-purple-500 rounded" />
+                            <div className="w-1 h-4 bg-primary rounded" />
                             Color Palette
                           </div>
                           <div className="flex flex-wrap gap-2">
@@ -826,7 +826,7 @@ export default function V3StorefrontPage() {
                         </div>
                         <div>
                           <div className="text-xs font-semibold dark:text-gray-200 mb-3 flex items-center gap-1">
-                            <div className="w-1 h-4 bg-purple-500 rounded" />
+                            <div className="w-1 h-4 bg-primary rounded" />
                             Typography
                           </div>
                           <div className="space-y-2">

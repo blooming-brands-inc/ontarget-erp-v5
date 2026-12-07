@@ -59,9 +59,9 @@ export async function GET(request: NextRequest) {
       const raw = await db.$queryRaw<
         Array<{ companyId: string; count: bigint }>
       >`
-        SELECT companyId, COUNT(*) as count
-        FROM testimonial
-        GROUP BY companyId
+        SELECT "companyId", COUNT(*) as count
+        FROM "Testimonial"
+        GROUP BY "companyId"
         ORDER BY count DESC
         LIMIT ${100}
       `;
@@ -98,7 +98,7 @@ export async function GET(request: NextRequest) {
     try {
       const dbRes = await db.$queryRaw<
         Array<{ db: string }>
-      >`SELECT DATABASE() as db`;
+      >`SELECT current_database() as db`;
       dbName = dbRes[0]?.db ?? null;
     } catch (e) {
       console.error("[Debug Testimonials] Failed to read DB name:", e);

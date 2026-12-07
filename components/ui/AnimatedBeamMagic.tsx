@@ -41,7 +41,7 @@ export default function AnimatedBeamMagic(props: Props) {
 
   if (MagicComp) {
     // Render package component — cast to unknown to bypass strict typing (we can't type the external lib reliably)
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+     
     return React.createElement(MagicComp as any, props as any);
   }
 

@@ -9,7 +9,6 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 
@@ -21,7 +20,7 @@ export function EmailProviderWizard() {
     try {
       await navigator.clipboard.writeText(text);
       toast.success(message);
-    } catch (e) {
+    } catch {
       toast.error("Failed to copy to clipboard");
     }
   };

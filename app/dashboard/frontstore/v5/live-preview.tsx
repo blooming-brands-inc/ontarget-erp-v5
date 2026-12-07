@@ -78,7 +78,7 @@ export default function LivePreviewPanel({
   }
 
   return (
-    <div className="p-4 bg-white rounded shadow flex flex-col h-full">
+    <div className="p-4 bg-card text-card-foreground rounded shadow flex flex-col h-full">
       <div className="flex items-start justify-between mb-4">
         <div>
           <h3 className="text-lg font-semibold">Live Preview</h3>
@@ -110,7 +110,7 @@ export default function LivePreviewPanel({
         </div>
       </div>
 
-      <div className="relative flex-1 overflow-auto p-2 bg-slate-50 rounded">
+      <div className="relative flex-1 overflow-auto p-2 bg-muted/30 rounded">
         {!activePageId && (
           <div className="absolute inset-0 flex items-center justify-center text-sm dark:text-gray-200 bg-white/70 rounded">
             Select or create a page to start assembling sections.
@@ -132,7 +132,7 @@ export default function LivePreviewPanel({
               {queue.map((s, idx) => (
                 <div
                   key={s.variantId || idx}
-                  className="p-4 border rounded bg-white"
+                  className="p-4 border rounded bg-card text-card-foreground"
                 >
                   <div
                     onDragOver={(e) => e.preventDefault()}

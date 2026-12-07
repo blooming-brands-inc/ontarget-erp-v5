@@ -43,6 +43,118 @@ interface RootCompany {
   website: string | null;
 }
 
+/**
+ * Logos are often multi-megapixel photos. The in-browser segmentation model is
+ * much slower (and can run out of memory) on those, so scale down first.
+ */
+async function downscaleForRemoval(file: File, maxDimension: number): Promise<Blob> {
+  if (typeof createImageBitmap !== "function") return file;
+  const bitmap = await createImageBitmap(file);
+  const largestSide = Math.max(bitmap.width, bitmap.height);
+
+  if (largestSide <= maxDimension) {
+    bitmap.close();
+    return file;
+  }
+
+  const scale = maxDimension / largestSide;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const context = canvas.getContext("2d");
+
+  if (!context) {
+    bitmap.close();
+    return file;
+  }
+
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+
+  const blob = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob(resolve, "image/png")
+  );
+  return blob ?? file;
+}
+
+/**
+ * Background removal leaves fully transparent padding around the artwork, which
+ * makes the logo render small and off-centre. Crop to the visible pixels.
+ */
+async function trimTransparentEdges(blob: Blob): Promise<Blob> {
+  if (typeof createImageBitmap !== "function") return blob;
+  const bitmap = await createImageBitmap(blob);
+  const canvas = document.createElement("canvas");
+  canvas.width = bitmap.width;
+  canvas.height = bitmap.height;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+
+  if (!context) {
+    bitmap.close();
+    return blob;
+  }
+
+  context.drawImage(bitmap, 0, 0);
+  const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+  const { width, height } = canvas;
+  bitmap.close();
+
+  let minX = width;
+  let minY = height;
+  let maxX = -1;
+  let maxY = -1;
+
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (data[(y * width + x) * 4 + 3] > 8) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+
+  // Nothing opaque (or no transparency at all): leave the image as it is.
+  if (maxX < 0 || (minX === 0 && minY === 0 && maxX === width - 1 && maxY === height - 1)) {
+    return blob;
+  }
+
+  const padding = Math.round(Math.min(width, height) * 0.02);
+  const left = Math.max(0, minX - padding);
+  const top = Math.max(0, minY - padding);
+  const cropWidth = Math.min(width - left, maxX - minX + 1 + padding * 2);
+  const cropHeight = Math.min(height - top, maxY - minY + 1 + padding * 2);
+
+  const output = document.createElement("canvas");
+  output.width = cropWidth;
+  output.height = cropHeight;
+  const outputContext = output.getContext("2d");
+
+  if (!outputContext) return blob;
+
+  outputContext.drawImage(
+    canvas,
+    left,
+    top,
+    cropWidth,
+    cropHeight,
+    0,
+    0,
+    cropWidth,
+    cropHeight
+  );
+
+  const trimmed = await new Promise<Blob | null>((resolve) =>
+    output.toBlob(resolve, "image/png")
+  );
+  return trimmed ?? blob;
+}
+
+function describeError(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 export function RootCompanyBrandingCard() {
   const [loading, setLoading] = useState(true);
   const [rootCompany, setRootCompany] = useState<RootCompany | null>(null);
@@ -51,7 +163,7 @@ export function RootCompanyBrandingCard() {
   const [uploadingLogos, setUploadingLogos] = useState(false);
   const [uploadedLogos, setUploadedLogos] = useState<UploadedLogo[]>([]);
   const [draggedLogo, setDraggedLogo] = useState<string | null>(null);
-  const [removeBackgroundEnabled, setRemoveBackgroundEnabled] = useState(false);
+  const [removeBackgroundEnabled, setRemoveBackgroundEnabled] = useState(true);
 
   // Track temporary logo assignments before saving
   const [tempLogoLight, setTempLogoLight] = useState<string | null>(null);
@@ -150,18 +262,34 @@ export function RootCompanyBrandingCard() {
 
         if (removeBackgroundEnabled) {
           try {
-            toast.info(`Removing background from ${file.name}...`, {
-              id: `processing-${i}`,
-            });
+            toast.info(
+              `Preparing ${file.name}… background removal runs in this browser and can take 20–90s`,
+              { id: `processing-${i}`, duration: 120000 }
+            );
 
-            // Read file as blob
-            const imageBlob = await removeBackground(file, {
-              output: { format: "image/png", quality: 1 },
-            });
+            // Oversized photos make the in-browser model slow and memory hungry.
+            const prepared = await downscaleForRemoval(file, 1600);
 
-            // Convert blob to file
+            const imageBlob = await Promise.race([
+              removeBackground(prepared, {
+                output: { format: "image/png", quality: 1 },
+              }),
+              new Promise<never>((_, reject) =>
+                setTimeout(
+                  () =>
+                    reject(
+                      new Error("background removal timed out after 120 seconds")
+                    ),
+                  120000
+                )
+              ),
+            ]);
+
+            // Crop the transparent margins so the logo is not padded with dead space.
+            const trimmed = await trimTransparentEdges(imageBlob);
+
             const processedFile = new File(
-              [imageBlob],
+              [trimmed],
               file.name.replace(/\.[^/.]+$/, "") + "-nobg.png",
               { type: "image/png" }
             );
@@ -176,8 +304,8 @@ export function RootCompanyBrandingCard() {
               error
             );
             toast.error(
-              `Failed to remove background from ${file.name}, uploading original`,
-              { id: `processing-${i}` }
+              `Background removal failed (${describeError(error)}). Your original image was uploaded unchanged, so it still has its background.`,
+              { id: `processing-${i}`, duration: 10000 }
             );
             processedFiles.push(file);
           }
@@ -277,6 +405,8 @@ export function RootCompanyBrandingCard() {
 
     console.log("[UI] handleDeleteLogo called for:", logoUrl);
 
+    toast.loading("Deleting logo…", { id: "logo-delete" });
+
     try {
       // Send the logo URL in the request body (safer for long base64 data URIs)
       const response = await fetch(`/api/company/${rootCompany.id}/logos`, {
@@ -294,16 +424,31 @@ export function RootCompanyBrandingCard() {
         throw new Error(serverMsg);
       }
 
-      toast.success("Logo deleted successfully");
-      fetchUploadedLogos(rootCompany.id);
+      toast.success("Logo deleted", {
+        id: "logo-delete",
+        description:
+          "The file was removed from storage and cannot be recovered.",
+      });
 
-      // Update root company if this was assigned
-      if (
-        rootCompany.logoLight === logoUrl ||
-        rootCompany.logoDark === logoUrl
-      ) {
-        fetchRootCompany();
-      }
+      // Drop it locally instead of refetching the whole company: a refetch
+      // would reset the form fields being edited. This also has to clear any
+      // *staged* assignment, otherwise the theme card kept rendering the
+      // deleted file (broken image) and looked like the delete had failed.
+      setUploadedLogos((prev) => prev.filter((logo) => logo.url !== logoUrl));
+      setTempLogoLight((prev) => (prev === logoUrl ? null : prev));
+      setTempLogoDark((prev) => (prev === logoUrl ? null : prev));
+      setRootCompany((prev) =>
+        prev
+          ? {
+              ...prev,
+              logo: prev.logo === logoUrl ? null : prev.logo,
+              logoLight: prev.logoLight === logoUrl ? null : prev.logoLight,
+              logoDark: prev.logoDark === logoUrl ? null : prev.logoDark,
+            }
+          : prev
+      );
+
+      await fetchUploadedLogos(rootCompany.id);
     } catch (error) {
       console.error("Failed to delete logo:", error);
       let errorMessage =
@@ -313,8 +458,28 @@ export function RootCompanyBrandingCard() {
         errorMessage =
           "Network error: Could not reach the server. Check your server and storage configuration.";
       }
-      toast.error(errorMessage);
+      toast.error(errorMessage, { id: "logo-delete" });
     }
+  };
+
+  /**
+   * Deleting a logo removes the file from storage and cannot be undone, so every
+   * delete entry point has to go through this confirmation toast instead of
+   * calling handleDeleteLogo directly.
+   */
+  const confirmDeleteLogo = (logoUrl: string, label?: string) => {
+    if (!logoUrl) return;
+
+    toast.warning("Delete this logo permanently?", {
+      description: `${label ? `${label}. ` : ""}The file is removed from storage and cannot be recovered. Any theme assignment using it is cleared.`,
+      duration: 15000,
+      closeButton: true,
+      action: {
+        label: "Delete",
+        onClick: () => void handleDeleteLogo(logoUrl),
+      },
+      cancel: { label: "Cancel", onClick: () => {} },
+    });
   };
 
   const handleSave = async () => {
@@ -323,16 +488,18 @@ export function RootCompanyBrandingCard() {
     setIsSaving(true);
 
     try {
-      // Prepare update data with form fields and logo assignments
+      // Prepare update data with form fields and logo assignments.
+      // The theme fields are always sent, including null: tempLogoLight/Dark
+      // are initialised from the saved values on entering edit mode, so null
+      // now genuinely means "unassigned". Omitting nulls (the previous
+      // behaviour) made dragging a logo out of a theme a silent no-op.
       const updateData = {
         ...formData,
-        ...(tempLogoLight !== null && { logoLight: tempLogoLight }),
-        ...(tempLogoDark !== null && { logoDark: tempLogoDark }),
-        // Set fallback logo if not already set
-        ...(!rootCompany.logo &&
-          (tempLogoLight || tempLogoDark) && {
-            logo: tempLogoLight || tempLogoDark,
-          }),
+        logoLight: tempLogoLight,
+        logoDark: tempLogoDark,
+        // Generic logo follows the theme assignment so the sidebar fallback
+        // never keeps pointing at a logo the user just removed.
+        logo: tempLogoLight ?? tempLogoDark ?? null,
       };
 
       const response = await fetch(`/api/company/${rootCompany.id}`, {
@@ -368,23 +535,51 @@ export function RootCompanyBrandingCard() {
 
   const handleUnassignThemeLogo = async (theme: "light" | "dark") => {
     if (!rootCompany) return;
+
+    const currentUrl =
+      theme === "light"
+        ? tempLogoLight || rootCompany.logoLight
+        : tempLogoDark || rootCompany.logoDark;
+
+    // Detaching a theme logo only removes the assignment. The artwork goes back
+    // into the library so it stays available to drag onto the other theme.
+    const library =
+      currentUrl && !uploadedLogos.some((logo) => logo.url === currentUrl)
+        ? [
+            ...uploadedLogos,
+            {
+              url: currentUrl,
+              filename: currentUrl.split("/").pop() ?? "logo",
+            },
+          ]
+        : uploadedLogos;
+
     try {
-      const field =
-        theme === "light" ? { logoLight: null } : { logoDark: null };
-      console.log("[UI] Unassign theme logo", theme, field);
+      console.log("[UI] Unassign theme logo", theme);
       const response = await fetch(`/api/company/${rootCompany.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(field),
+        body: JSON.stringify({
+          [theme === "light" ? "logoLight" : "logoDark"]: null,
+          uploadedLogos: library,
+        }),
       });
 
       const data = await response.json();
       if (!response.ok)
         throw new Error(data.error || "Failed to unassign theme logo");
 
-      // Refresh local data
-      fetchRootCompany();
-      toast.success("Theme logo unassigned");
+      setUploadedLogos(library);
+      if (theme === "light") {
+        setTempLogoLight(null);
+      } else {
+        setTempLogoDark(null);
+      }
+
+      await fetchRootCompany();
+      toast.success(`Removed from the ${theme} theme`, {
+        description: "The logo is still available in your logos.",
+      });
     } catch (error) {
       console.error("[UI] Failed to unassign theme logo:", error);
       toast.error(
@@ -515,14 +710,14 @@ export function RootCompanyBrandingCard() {
               </div>
 
               {/* Dark Theme */}
-              <div className="border-2 rounded-lg p-4 bg-linear-to-br from-purple-50 to-indigo-50 dark:from-purple-950/20 dark:to-indigo-950/20">
+              <div className="border-2 rounded-lg p-4 bg-linear-to-br from-accent to-indigo-50 dark:from-accent/20 dark:to-indigo-950/20">
                 <div className="flex items-center gap-2 mb-3">
-                  <Moon className="h-4 w-4 text-purple-600" />
+                  <Moon className="h-4 w-4 text-primary" />
                   <h3 className="font-medium text-sm">Dark Theme Logo</h3>
                 </div>
                 {rootCompany.logoDark ? (
                   <div className="relative group">
-                    <div className="h-32 w-full relative rounded-lg overflow-hidden border-2 border-purple-200 bg-gray-900 p-3">
+                    <div className="h-32 w-full relative rounded-lg overflow-hidden border-2 border-primary/25 bg-gray-900 p-3">
                       <Image
                         src={rootCompany.logoDark}
                         alt="Dark theme logo"
@@ -532,7 +727,7 @@ export function RootCompanyBrandingCard() {
                     </div>
                   </div>
                 ) : (
-                  <div className="h-32 flex items-center justify-center border-2 border-dashed border-purple-300 rounded-lg bg-gray-900/50">
+                  <div className="h-32 flex items-center justify-center border-2 border-dashed border-primary/25 rounded-lg bg-gray-900/50">
                     <p className="text-xs dark:text-gray-200">
                       No logo assigned
                     </p>
@@ -591,7 +786,7 @@ export function RootCompanyBrandingCard() {
             </div>
 
             {/* Background Removal Option */}
-            <div className="flex items-center space-x-2 p-3 bg-purple-100 dark:bg-purple-950/50 border border-purple-300 dark:border-purple-700 rounded-lg">
+            <div className="flex items-center space-x-2 p-3 bg-accent dark:bg-accent/50 border border-primary/25 dark:border-primary/25 rounded-lg">
               <Checkbox
                 id="remove-bg"
                 checked={removeBackgroundEnabled}
@@ -605,7 +800,7 @@ export function RootCompanyBrandingCard() {
                   htmlFor="remove-bg"
                   className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer flex items-center gap-2"
                 >
-                  <Sparkles className="h-4 w-4 text-purple-600 dark:text-purple-400" />
+                  <Sparkles className="h-4 w-4 text-primary dark:text-primary" />
                   Auto-remove background from uploaded images
                 </label>
                 <p className="text-xs dark:text-gray-200 mt-1">
@@ -761,14 +956,7 @@ export function RootCompanyBrandingCard() {
                             "[UI] Delete button clicked for logo:",
                             logo.url
                           );
-                          // Use sonner toast to confirm deletion with action
-                          toast("Are you sure you want to delete this logo?", {
-                            action: {
-                              label: "Delete",
-                              onClick: () => handleDeleteLogo(logo.url),
-                            },
-                            cancel: { label: "Cancel", onClick: () => {} },
-                          });
+                          confirmDeleteLogo(logo.url, logo.filename);
                         }}
                         onMouseDown={(e) => e.stopPropagation()}
                         aria-label={`Delete logo ${logo.filename}`}
@@ -825,46 +1013,19 @@ export function RootCompanyBrandingCard() {
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
-                            toast(
-                              "Are you sure you want to delete this logo? This will remove it from uploaded logos too.",
-                              {
-                                action: {
-                                  label: "Delete",
-                                  onClick: () =>
-                                    handleDeleteLogo(
-                                      tempLogoLight ||
-                                        rootCompany.logoLight ||
-                                        ""
-                                    ),
-                                },
-                                cancel: { label: "Cancel", onClick: () => {} },
-                              }
-                            );
-                          }}
-                          onMouseDown={(e) => e.stopPropagation()}
-                          className="absolute top-2 right-2 p-2 bg-red-600 hover:bg-red-700 text-white rounded-full shadow-lg opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all z-20 hover:scale-110"
-                          title="Delete logo"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toast(
-                              "Unassign this theme logo? (Keep the uploaded logo in your library)",
-                              {
-                                action: {
-                                  label: "Unassign",
-                                  onClick: () =>
-                                    handleUnassignThemeLogo("light"),
-                                },
-                                cancel: { label: "Cancel", onClick: () => {} },
-                              }
-                            );
+                            toast("Remove this logo from the light theme?", {
+                              description:
+                                "The logo stays in your logos so you can assign it again — nothing is deleted.",
+                              action: {
+                                label: "Remove from theme",
+                                onClick: () => handleUnassignThemeLogo("light"),
+                              },
+                              cancel: { label: "Cancel", onClick: () => {} },
+                            });
                           }}
                           onMouseDown={(e) => e.stopPropagation()}
                           className="absolute top-2 left-2 p-2 bg-amber-600 hover:bg-amber-700 text-white rounded-full shadow-lg opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all z-20 hover:scale-110"
-                          title="Unassign logo from light theme"
+                          title="Remove from light theme (keeps the logo)"
                         >
                           <X className="h-4 w-4" />
                         </button>
@@ -897,12 +1058,12 @@ export function RootCompanyBrandingCard() {
                   onDrop={(e) => handleDropOnTheme(e, "dark")}
                   className={`border-3 border-dashed rounded-xl p-4 transition-all ${
                     draggedLogo
-                      ? "border-purple-500 bg-purple-100 dark:bg-purple-950/50 shadow-lg scale-105"
-                      : "border-purple-300 dark:border-purple-700 bg-linear-to-br from-purple-50 to-indigo-50 dark:from-purple-950/20 dark:to-indigo-950/20"
+                      ? "border-primary/25 bg-accent dark:bg-accent/50 shadow-lg scale-105"
+                      : "border-primary/25 dark:border-primary/25 bg-linear-to-br from-accent to-indigo-50 dark:from-accent/20 dark:to-indigo-950/20"
                   }`}
                 >
                   <div className="flex items-center gap-2 mb-3">
-                    <Moon className="h-5 w-5 text-purple-600" />
+                    <Moon className="h-5 w-5 text-primary" />
                     <h3 className="font-semibold text-sm">Dark Theme Logo</h3>
                   </div>
                   {tempLogoDark || rootCompany.logoDark ? (
@@ -918,7 +1079,7 @@ export function RootCompanyBrandingCard() {
                       }}
                       onDragEnd={() => setDraggedLogo(null)}
                     >
-                      <div className="h-32 w-full relative rounded-lg overflow-hidden border-2 border-purple-300 bg-gray-900 p-3">
+                      <div className="h-32 w-full relative rounded-lg overflow-hidden border-2 border-primary/25 bg-gray-900 p-3">
                         <Image
                           src={tempLogoDark || rootCompany.logoDark || ""}
                           alt="Dark theme logo"
@@ -928,44 +1089,19 @@ export function RootCompanyBrandingCard() {
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
-                            toast(
-                              "Are you sure you want to delete this logo? This will remove it from uploaded logos too.",
-                              {
-                                action: {
-                                  label: "Delete",
-                                  onClick: () =>
-                                    handleDeleteLogo(
-                                      tempLogoDark || rootCompany.logoDark || ""
-                                    ),
-                                },
-                                cancel: { label: "Cancel", onClick: () => {} },
-                              }
-                            );
-                          }}
-                          onMouseDown={(e) => e.stopPropagation()}
-                          className="absolute top-2 right-2 p-2 bg-red-600 hover:bg-red-700 text-white rounded-full shadow-lg opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all z-20 hover:scale-110"
-                          title="Delete logo"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toast(
-                              "Unassign this theme logo? (Keep the uploaded logo in your library)",
-                              {
-                                action: {
-                                  label: "Unassign",
-                                  onClick: () =>
-                                    handleUnassignThemeLogo("dark"),
-                                },
-                                cancel: { label: "Cancel", onClick: () => {} },
-                              }
-                            );
+                                                        toast("Remove this logo from the dark theme?", {
+                              description:
+                                "The logo stays in your logos so you can assign it again — nothing is deleted.",
+                              action: {
+                                label: "Remove from theme",
+                                onClick: () => handleUnassignThemeLogo("dark"),
+                              },
+                              cancel: { label: "Cancel", onClick: () => {} },
+                            });
                           }}
                           onMouseDown={(e) => e.stopPropagation()}
                           className="absolute top-2 left-2 p-2 bg-amber-600 hover:bg-amber-700 text-white rounded-full shadow-lg opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all z-20 hover:scale-110"
-                          title="Unassign logo from dark theme"
+                          title="Remove from dark theme (keeps the logo)"
                         >
                           <X className="h-4 w-4" />
                         </button>
@@ -982,8 +1118,8 @@ export function RootCompanyBrandingCard() {
                       )}
                     </div>
                   ) : (
-                    <div className="h-32 flex items-center justify-center border-2 border-dashed border-purple-400 rounded-lg bg-gray-900/50">
-                      <div className="text-center text-purple-400">
+                    <div className="h-32 flex items-center justify-center border-2 border-dashed border-primary/25 rounded-lg bg-gray-900/50">
+                      <div className="text-center text-primary">
                         <ImageIcon className="h-8 w-8 mx-auto mb-2 opacity-70" />
                         <p className="text-sm font-medium">Drop logo here</p>
                         <p className="text-xs mt-1">For dark theme</p>

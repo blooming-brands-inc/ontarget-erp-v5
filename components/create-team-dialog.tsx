@@ -179,7 +179,7 @@
 //   const getRoleColor = (role: string) => {
 //     switch (role) {
 //       case "ADMIN":
-//         return "bg-purple-500/10 text-purple-700 border-purple-200";
+//         return "bg-primary/10 text-primary border-primary/25";
 //       case "MANAGER":
 //         return "bg-blue-500/10 text-blue-700 border-blue-200";
 //       case "STAFF":
@@ -782,7 +782,7 @@ export function CreateTeamDialog({
   const getRoleColor = (role: string) => {
     switch (role) {
       case "ADMIN":
-        return "bg-purple-500/10 text-purple-700 border-purple-200";
+        return "bg-primary/10 text-primary border-primary/25";
       case "MANAGER":
         return "bg-blue-500/10 text-blue-700 border-blue-200";
       case "STAFF":

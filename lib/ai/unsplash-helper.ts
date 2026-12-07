@@ -34,46 +34,6 @@ interface ImageValidationResult {
 }
 
 /**
- * Get industry-specific search terms for Unsplash
- * These keywords help the AI select contextually relevant images
- */
-function getIndustryKeywords(industry: string): string[] {
-  const keywords: Record<string, string[]> = {
-    "Web Design & Development": [
-      "web design",
-      "coding",
-      "developer workspace",
-      "design studio",
-    ],
-    "Software & Technology": [
-      "technology",
-      "software development",
-      "innovation",
-      "digital",
-    ],
-    "E-Commerce": ["online shopping", "retail", "ecommerce", "delivery"],
-    "Real Estate": ["modern architecture", "real estate", "property", "house"],
-    "Healthcare & Medical": ["healthcare", "medical", "doctor", "hospital"],
-    "Fitness & Wellness": ["fitness", "gym", "wellness", "yoga"],
-    "Restaurant & Food": ["restaurant", "food", "dining", "culinary"],
-    "Education & Training": ["education", "learning", "classroom", "students"],
-    "Marketing & Advertising": [
-      "marketing",
-      "advertising",
-      "creative",
-      "branding",
-    ],
-    "Legal Services": ["law", "legal", "office", "justice"],
-    "Financial Services": ["finance", "banking", "investment", "business"],
-    Construction: ["construction", "building", "architecture", "contractor"],
-    Automotive: ["automotive", "cars", "vehicle", "garage"],
-    "Professional Services": ["business", "professional", "office", "meeting"],
-  };
-
-  return keywords[industry] || ["business", "professional", "office"];
-}
-
-/**
  * Get section-specific search terms
  */
 function getSectionKeywords(sectionType: string): string[] {

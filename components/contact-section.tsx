@@ -222,7 +222,7 @@ export function ContactSection() {
       <div className="container mx-auto max-w-7xl">
         <div className="text-center mb-16 flex flex-col items-center">
           <h2 className="max-w-3xl mx-auto text-5xl md:text-6xl font-display font-black tracking-tight mb-6 dark:dark:text-gray-200 text-center">
-            <span className="text-purple-500 dark:text-[#2bee79] mr-4">
+            <span className="text-primary dark:text-primary mr-4">
               Stay in-touch
             </span>
             We&apos;d Love to Hear From You
@@ -241,7 +241,7 @@ export function ContactSection() {
               <div className="rounded-lg border bg-card p-6 hover:shadow-lg transition-shadow">
                 <div className="flex items-start gap-4">
                   <div className="rounded-lg bg-primary/10 p-3">
-                    <Building2 className="h-6 w-6 dark:text-[#2bee79]" />
+                    <Building2 className="h-6 w-6 dark:text-primary" />
                   </div>
                   <div className="flex-1">
                     <h4 className="font-semibold mb-1">Nodes Unlimited LLC</h4>
@@ -261,7 +261,7 @@ export function ContactSection() {
                   className="flex items-center gap-4 p-4 rounded-lg border bg-card hover:bg-accent hover:border-primary/50 transition-all group"
                 >
                   <div className="rounded-lg bg-[#0A66C2]/10 p-3 group-hover:bg-[#0A66C2]/20 transition-colors">
-                    <Linkedin className="h-5 w-5 tdark:text-[#2bee79]" />
+                    <Linkedin className="h-5 w-5 dark:text-primary" />
                   </div>
                   <div className="flex-1">
                     <div className="font-semibold">LinkedIn</div>
@@ -272,18 +272,18 @@ export function ContactSection() {
                 </Link>
 
                 <Link
-                  href="https://github.com/mhafez1978"
+                  href="https://github.com/alexarslan"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-4 p-4 rounded-lg border bg-card hover:bg-accent hover:border-primary/50 transition-all group"
                 >
                   <div className="rounded-lg bg-foreground/10 p-3 group-hover:bg-foreground/20 transition-colors">
-                    <Github className="h-5 w-5 dark:text-[#2bee79]" />
+                    <Github className="h-5 w-5 dark:text-primary" />
                   </div>
                   <div className="flex-1">
                     <div className="font-semibold">GitHub</div>
                     <div className="text-sm dark:text-gray-200">
-                      @mhafez1978 • 75+ repositories
+                      @alexarslan • 75+ repositories
                     </div>
                   </div>
                 </Link>
@@ -295,7 +295,7 @@ export function ContactSection() {
                   className="flex items-center gap-4 p-4 rounded-lg border bg-card hover:bg-accent hover:border-primary/50 transition-all group"
                 >
                   <div className="rounded-lg bg-[#1DA1F2]/10 p-3 group-hover:bg-[#1DA1F2]/20 transition-colors">
-                    <Twitter className="h-5 w-5 dark:text-[#2bee79]" />
+                    <Twitter className="h-5 w-5 dark:text-primary" />
                   </div>
                   <div className="flex-1">
                     <div className="font-semibold">Twitter / X</div>
@@ -463,7 +463,7 @@ export function ContactSection() {
 
                 <Button
                   type="submit"
-                  className="w-full group bg-purple-500 text-white hover:bg-purple-600  dark:bg-[#2bee79] dark:text-black dark:hover:bg-green-300"
+                  className="w-full group bg-primary text-primary-foreground hover:bg-primary  dark:bg-primary dark:text-black dark:hover:bg-green-300"
                   size="lg"
                   disabled={isSubmitting}
                 >

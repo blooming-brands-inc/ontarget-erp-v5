@@ -340,7 +340,7 @@ async function getStoreData(slug?: string) {
       where: {
         companyId: company.id,
         status: "PUBLISHED",
-        OR: [{ category: "FAQ" }, { tags: { contains: "faq" } }],
+        OR: [{ category: "FAQ" }, { tags: { contains: "faq", mode: "insensitive" } }],
       },
       select: {
         id: true,
@@ -599,11 +599,7 @@ export default async function StorefrontPage({ params }: PageProps) {
       let headerLinksToPass: Array<{ label: string; href: string }> | null =
         null;
       try {
-        const postsCount = await db.storefrontPost.count({
-          where: { companyId: companyCheck.id, status: "PUBLISHED" },
-        });
-
-        headerLinksToPass = computeHeaderLinks(slug, postsCount);
+        headerLinksToPass = computeHeaderLinks(slug);
       } catch (e) {
         console.error("Failed to compute storefront header links", e);
         headerLinksToPass = null;

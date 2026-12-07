@@ -59,7 +59,7 @@ export function WebhookManager({ companyId }: { companyId: string }) {
         try {
           const parsed = text ? JSON.parse(text) : null;
           msg = parsed?.error || parsed?.message || msg;
-        } catch (e) {
+        } catch {
           /* ignore */
         }
         console.error("Failed to load webhooks:", res.status, msg);

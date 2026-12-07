@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import Image from "next/image";
 import { toast } from "sonner";
 import * as Dialog from "@radix-ui/react-dialog";
 
@@ -55,17 +56,6 @@ export default function ViewEditModal({
     // For now, create local object URL (in real app, upload to cold storage)
     const url = URL.createObjectURL(file);
     setImageUrl(url);
-  }
-
-  async function handleGenerateVideo() {
-    // Placeholder: simulate video generation and set sample video URL
-    setProcessingVideo(true);
-    setTimeout(() => {
-      setProcessingVideo(false);
-      setVideoUrl(
-        "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
-      );
-    }, 1500);
   }
 
   function handleSave() {
@@ -177,9 +167,12 @@ export default function ViewEditModal({
                       }}
                     >
                       {imageUrl ? (
-                        <img
+                        <Image
                           src={imageUrl}
                           alt="preview"
+                          width={220}
+                          height={124}
+                          unoptimized
                           style={{
                             width: "100%",
                             height: "100%",
@@ -335,7 +328,7 @@ export default function ViewEditModal({
                             );
                             if (!res.ok)
                               throw new Error("Failed to enqueue video");
-                            const j = await res.json();
+                            await res.json();
                             toast.success("Video job enqueued");
                           } catch (err) {
                             console.error(err);
@@ -388,9 +381,12 @@ export default function ViewEditModal({
                     </div>
                     {imageUrl && (
                       <div style={{ marginTop: 12 }}>
-                        <img
+                        <Image
                           src={imageUrl}
                           alt="preview"
+                          width={280}
+                          height={160}
+                          unoptimized
                           style={{
                             width: 280,
                             height: 160,

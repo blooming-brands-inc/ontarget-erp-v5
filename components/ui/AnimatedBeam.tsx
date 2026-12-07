@@ -13,7 +13,7 @@ type BeamProps = {
   delay?: number;
   pathWidth?: number;
   pathOpacity?: number;
-  gradientStartColor?: string; // light: purple-500
+  gradientStartColor?: string; // light: primary
   gradientStopColor?: string; // dark: var(--text-primary)
   bidirectional?: boolean;
 };

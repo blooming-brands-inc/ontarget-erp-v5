@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "mysql"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -75,7 +75,7 @@ model User {
   name                  String?
   email                 String?          @unique
   emailVerified         DateTime?
-  image                 String?          @db.LongText
+  image                 String?          @db.Text
   password              String? // For credentials login
   authMethod            String           @default("credentials") // 'credentials', 'oauth', 'both' - tracks how user can authenticate
   role                  UserRole         @default(ERP_CUSTOMER) // Default to ERP_CUSTOMER for new signups
@@ -84,6 +84,9 @@ model User {
   trialEndsAt           DateTime? // 30-day trial period end date
   isActive              Boolean          @default(true) // Account status (can be disabled by super admin)
   canSetupPersonalEmail Boolean          @default(false) // Allow user to connect personal email provider (Office365, Gmail)
+
+  // Per-user dashboard layout (widget order, etc.); null until they customise it
+  dashboardPreferences Json?
 
   // Email verification fields
   verificationToken        String?   @unique
@@ -222,9 +225,9 @@ model Company {
   slogan        String?
   description   String? @db.Text
   industry      CompanyIndustry? // Company industry/vertical classification
-  logo          String? @db.LongText // Can store file path or base64 data URL
-  logoLight     String? @db.LongText // Logo for light theme (path or base64)
-  logoDark      String? @db.LongText // Logo for dark theme (path or base64)
+  logo          String? @db.Text // Can store file path or base64 data URL
+  logoLight     String? @db.Text // Logo for light theme (path or base64)
+  logoDark      String? @db.Text // Logo for dark theme (path or base64)
   uploadedLogos Json?   @db.Json // Temporary storage for uploaded base64 logos before assignment
   website       String?
   phone         String?
@@ -811,10 +814,10 @@ model SupportArticle {
   tags     String? @db.Text
 
   // --- ADD THIS LINE ---
-  featuredImage String? @db.LongText
+  featuredImage String? @db.Text
   // ---------------------
 
-  content String @db.LongText
+  content String @db.Text
 
   isGlobal        Boolean @default(false)
   readTimeMinutes Int     @default(5)
@@ -839,7 +842,7 @@ model Testimonial {
   customerName  String
   customerEmail String
   customerTitle String? // e.g., "CEO at TechCorp"
-  customerPhoto String? @db.LongText // Optional photo URL (base64 or long URL)
+  customerPhoto String? @db.Text // Optional photo URL (base64 or long URL)
 
   // Testimonial content
   rating      Int    @default(5) // 1-5 stars
@@ -1211,6 +1214,9 @@ model OAuthProviderSetting {
   enabled      Boolean  @default(false)
   clientId     String?
   clientSecret String?
+  // Microsoft Entra directory used for sign-in: "common" (any directory) or a
+  // tenant GUID for a single-tenant app registration.
+  tenantId     String?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -1226,6 +1232,9 @@ model CompanyOAuthSetting {
   enabled      Boolean  @default(false)
   clientId     String?
   clientSecret String?
+  // Microsoft Entra directory used for sign-in: "common" (any directory) or a
+  // tenant GUID for a single-tenant app registration.
+  tenantId     String?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -1313,7 +1322,7 @@ model Product {
 // Product Image Model
 model ProductImage {
   id         String  @id @default(cuid())
-  url        String  @db.LongText // Support base64 data URLs and file paths
+  url        String  @db.Text // Support base64 data URLs and file paths
   isFeatured Boolean @default(false)
   order      Int     @default(0)
 
@@ -1378,7 +1387,7 @@ model Service {
 // Service Image Model
 model ServiceImage {
   id         String  @id @default(cuid())
-  url        String  @db.LongText // Support base64 data URLs and file paths
+  url        String  @db.Text // Support base64 data URLs and file paths
   isFeatured Boolean @default(false)
   order      Int     @default(0)
 
@@ -2617,7 +2626,7 @@ model Project {
   currency        String          @default("USD")
   estimatedCost   Decimal?        @db.Decimal(13, 2)
   estimatedMarkup Decimal?        @db.Decimal(13, 2)
-  featuredImage   String?         @db.LongText
+  featuredImage   String?         @db.Text
 
   // Sort order for kanban board (within each status lane)
   sortOrder Int @default(0)
@@ -2732,7 +2741,7 @@ model ProjectDocument {
   project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   fileName        String
-  url             String        @db.LongText
+  url             String        @db.Text
   storageProvider String
   documentType    DocumentType?
   notes           String?       @db.Text
@@ -2766,7 +2775,7 @@ model ProjectFinancialEntry {
   currency      String   @default("USD")
 
   occurrenceDate DateTime @default(now())
-  receiptUrl     String?  @db.LongText
+  receiptUrl     String?  @db.Text
   notes          String?  @db.Text
 
   createdById String?

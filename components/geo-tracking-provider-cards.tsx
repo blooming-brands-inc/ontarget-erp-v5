@@ -4,6 +4,7 @@ import { Globe, CheckCircle2, Loader2 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -57,11 +58,14 @@ const PROVIDERS: GeoProviderConfig[] = [
     description: "30,000 requests/month with API key",
     icon: "🗺️",
     type: "IPGEOLOCATION",
-    color: "from-purple-500 to-pink-500",
+    color: "from-primary to-chart-3",
     requiresApiKey: true,
     limits: "30k/month free",
   },
 ];
+
+// The API only ever returns this placeholder for a stored key, never the key.
+const MASKED_API_KEY = "••••••••";
 
 export function GeoTrackingProviderCards() {
   const [isEnabled, setIsEnabled] = useState(false);
@@ -71,9 +75,11 @@ export function GeoTrackingProviderCards() {
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [isTesting, setIsTesting] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isToggling, setIsToggling] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasStoredKey, setHasStoredKey] = useState(false);
 
-  // Form state
+  // Form state - only ever holds a key the admin just typed, never the mask
   const [apiKey, setApiKey] = useState("");
 
   useEffect(() => {
@@ -88,7 +94,10 @@ export function GeoTrackingProviderCards() {
       if (response.ok) {
         setIsEnabled(data.enabled || false);
         setActiveProvider(data.provider || null);
-        setApiKey(data.apiKey || "");
+        // Keep the input empty so a saved key is never round-tripped back to
+        // the API as a value (which would overwrite it with the mask).
+        setHasStoredKey(data.apiKey === MASKED_API_KEY);
+        setApiKey("");
       }
     } catch (error) {
       console.error("Error fetching geo tracking settings:", error);
@@ -102,10 +111,10 @@ export function GeoTrackingProviderCards() {
     setIsSheetOpen(true);
 
     // Load existing config if this is the active provider
-    if (provider.type === activeProvider) {
-      // API key already loaded
-    } else {
+    // Only the active provider can have a stored key on file.
+    if (provider.type !== activeProvider) {
       setApiKey("");
+      setHasStoredKey(false);
     }
   };
 
@@ -119,7 +128,9 @@ export function GeoTrackingProviderCards() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           provider: selectedProvider.type,
-          apiKey: selectedProvider.requiresApiKey ? apiKey : undefined,
+          apiKey: selectedProvider.requiresApiKey
+            ? apiKey.trim() || undefined
+            : undefined,
         }),
       });
 
@@ -143,7 +154,7 @@ export function GeoTrackingProviderCards() {
   const handleSave = async () => {
     if (!selectedProvider) return;
 
-    if (selectedProvider.requiresApiKey && !apiKey.trim()) {
+    if (selectedProvider.requiresApiKey && !apiKey.trim() && !hasStoredKey) {
       toast.error("API key is required for this provider");
       return;
     }
@@ -156,7 +167,9 @@ export function GeoTrackingProviderCards() {
         body: JSON.stringify({
           enabled: true,
           provider: selectedProvider.type,
-          apiKey: selectedProvider.requiresApiKey ? apiKey : undefined,
+          apiKey: selectedProvider.requiresApiKey
+            ? apiKey.trim() || undefined
+            : undefined,
         }),
       });
 
@@ -165,6 +178,7 @@ export function GeoTrackingProviderCards() {
         setActiveProvider(selectedProvider.type);
         setIsEnabled(true);
         setIsSheetOpen(false);
+        setApiKey("");
         fetchSettings();
       } else {
         const data = await response.json();
@@ -179,6 +193,9 @@ export function GeoTrackingProviderCards() {
   };
 
   const handleToggle = async (enabled: boolean) => {
+    if (isToggling) return;
+
+    setIsToggling(true);
     try {
       const response = await fetch("/api/settings/geo-tracking", {
         method: "POST",
@@ -186,7 +203,9 @@ export function GeoTrackingProviderCards() {
         body: JSON.stringify({
           enabled,
           provider: activeProvider,
-          apiKey,
+          // Send a key only when one was just typed, so flipping the switch
+          // can never replace the stored key with the masked placeholder.
+          apiKey: apiKey.trim() || undefined,
         }),
       });
 
@@ -199,10 +218,16 @@ export function GeoTrackingProviderCards() {
         toast.error("Failed to update settings");
       }
     } catch (error) {
-      console.log(error);
+      console.error(error);
       toast.error("Failed to update settings");
+    } finally {
+      setIsToggling(false);
     }
   };
+
+  const activeProviderLabel = PROVIDERS.find(
+    (provider) => provider.type === activeProvider
+  )?.name;
 
   if (isLoading) {
     return (
@@ -215,33 +240,25 @@ export function GeoTrackingProviderCards() {
   return (
     <div className="space-y-6">
       {/* Enable/Disable Toggle */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h3 className="text-lg font-semibold">Geo Tracking</h3>
-          <p className="text-sm dark:text-gray-200">
+          <p className="text-sm text-muted-foreground">
             Track user locations for security and analytics
+            {isEnabled && activeProviderLabel
+              ? ` · using ${activeProviderLabel}`
+              : ""}
           </p>
         </div>
-        <Button
-          className={
-            isEnabled
-              ? "bg-green-500 hover:bg-slate-500 hover:text-white"
-              : "bg-slate-500 text-white hover:bg-green-500 hover:text-slate-900"
-          }
-          onClick={() => handleToggle(!isEnabled)}
-        >
-          {isEnabled ? "Enabled" : "Enable"}
-        </Button>
+        <div className="flex items-center gap-3">
+          <Switch
+            checked={isEnabled}
+            onCheckedChange={handleToggle}
+            disabled={isToggling}
+            aria-label="Enable geo tracking"
+          />
+        </div>
       </div>
-
-      {!activeProvider && (
-        <Alert>
-          <Globe className="h-4 w-4" />
-          <AlertDescription>
-            Select a provider below to enable geo tracking
-          </AlertDescription>
-        </Alert>
-      )}
 
       {/* Provider Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 px-4">
@@ -251,11 +268,21 @@ export function GeoTrackingProviderCards() {
           return (
             <Card
               key={provider.id}
+              role="button"
+              tabIndex={0}
+              aria-pressed={isActive}
+              aria-label={`Configure ${provider.name}`}
               className={cn(
-                "relative cursor-pointer transition-all hover:shadow-lg",
+                "relative cursor-pointer transition-all hover:shadow-lg focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                 isActive && "ring-2 ring-primary"
               )}
               onClick={() => handleCardClick(provider)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  handleCardClick(provider);
+                }
+              }}
             >
               {isActive && (
                 <>
@@ -305,7 +332,7 @@ export function GeoTrackingProviderCards() {
 
       {/* Configuration Sheet */}
       <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
-        <SheetContent className="overflow-y-auto">
+        <SheetContent className="overflow-y-auto bg-card shadow-2xl">
           <SheetHeader>
             <SheetTitle>Configure {selectedProvider?.name}</SheetTitle>
             <SheetDescription>{selectedProvider?.description}</SheetDescription>
@@ -315,12 +342,20 @@ export function GeoTrackingProviderCards() {
             {selectedProvider?.requiresApiKey && (
               <div className="space-y-2">
                 <Label htmlFor="apiKey">API Key *</Label>
+                {hasStoredKey && (
+                  <p className="text-xs text-muted-foreground">
+                    A key is already saved. Leave this blank to keep it.
+                  </p>
+                )}
                 <Input
                   id="apiKey"
                   type="password"
+                  autoComplete="off"
                   value={apiKey}
                   onChange={(e) => setApiKey(e.target.value)}
-                  placeholder="Enter your API key"
+                  placeholder={
+                    hasStoredKey ? "•••••••• (saved)" : "Enter your API key"
+                  }
                 />
                 <p className="text-xs dark:text-gray-200">
                   Get your free API key from{" "}
@@ -364,7 +399,9 @@ export function GeoTrackingProviderCards() {
                 variant="outline"
                 disabled={
                   isTesting ||
-                  (selectedProvider?.requiresApiKey && !apiKey.trim())
+                  (selectedProvider?.requiresApiKey &&
+                    !apiKey.trim() &&
+                    !hasStoredKey)
                 }
                 className="flex-1"
               >
@@ -382,7 +419,9 @@ export function GeoTrackingProviderCards() {
                 onClick={handleSave}
                 disabled={
                   isSaving ||
-                  (selectedProvider?.requiresApiKey && !apiKey.trim())
+                  (selectedProvider?.requiresApiKey &&
+                    !apiKey.trim() &&
+                    !hasStoredKey)
                 }
                 className="flex-1"
               >

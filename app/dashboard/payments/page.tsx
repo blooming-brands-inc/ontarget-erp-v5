@@ -1,16 +1,6 @@
 "use client";
 
-import {
-  CreditCard,
-  Building2,
-  Activity,
-  FileText,
-  CheckCircle2,
-  XCircle,
-  Loader2,
-  Eye,
-  EyeOff,
-} from "lucide-react";
+import { Building2, Activity, FileText, Loader2 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { DashboardLayout } from "@/components/dashboard-layout";
@@ -30,20 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
-
-interface PaymentGateway {
-  id: string;
-  provider: string;
-  isEnabled: boolean;
-  isTestMode: boolean;
-  publicKey?: string;
-  lastTestedAt?: string;
-  lastTestResult?: string;
-}
 
 interface PlaidAccount {
   id: string;
@@ -79,19 +56,6 @@ export default function PaymentsPage() {
   const [companies, setCompanies] = useState<Company[]>([]);
   const [selectedCompanyId, setSelectedCompanyId] = useState<string>("");
 
-  // Payment Gateways
-  const [gateways, setGateways] = useState<PaymentGateway[]>([]);
-  const [selectedProvider, setSelectedProvider] = useState<string>("stripe");
-  const [gatewayConfig, setGatewayConfig] = useState({
-    publicKey: "",
-    secretKey: "",
-    webhookSecret: "",
-    isTestMode: true,
-  });
-  const [showSecretKey, setShowSecretKey] = useState(false);
-  const [showWebhookSecret, setShowWebhookSecret] = useState(false);
-  const [testingConnection, setTestingConnection] = useState(false);
-
   // Plaid Accounts
   const [plaidAccounts, setPlaidAccounts] = useState<PlaidAccount[]>([]);
   const [linkingAccount, setLinkingAccount] = useState(false);
@@ -101,11 +65,23 @@ export default function PaymentsPage() {
   }, []);
 
   useEffect(() => {
-    if (selectedCompanyId) {
-      loadPaymentGateways();
-      loadPlaidAccounts();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (!selectedCompanyId) return;
+
+    const loadPlaidAccounts = async () => {
+      try {
+        const response = await fetch(
+          `/api/company/plaid-accounts?companyId=${selectedCompanyId}`
+        );
+        if (response.ok) {
+          const data = await response.json();
+          setPlaidAccounts(data);
+        }
+      } catch (error) {
+        console.error("Failed to load Plaid accounts:", error);
+      }
+    };
+
+    loadPlaidAccounts();
   }, [selectedCompanyId]);
 
   const loadUserAndCompanies = async () => {
@@ -143,136 +119,6 @@ export default function PaymentsPage() {
       console.error("Failed to load user data:", error);
       toast.error("Failed to load user data");
       setLoading(false);
-    }
-  };
-
-  const loadPaymentGateways = async () => {
-    try {
-      const response = await fetch(
-        `/api/company/payment-gateways?companyId=${selectedCompanyId}`
-      );
-      if (response.ok) {
-        const data = await response.json();
-        setGateways(data);
-
-        // Load config for first enabled gateway. Credentials come back masked
-        // and are write-only, so nothing secret is put into state; an empty
-        // field means "keep the stored value" on save and on test.
-        if (data.length > 0) {
-          setSelectedProvider(data[0].provider);
-          setGatewayConfig({
-            publicKey: data[0].publicKey || "",
-            secretKey: "",
-            webhookSecret: "",
-            isTestMode: data[0].isTestMode,
-          });
-        }
-      }
-    } catch (error) {
-      console.error("Failed to load payment gateways:", error);
-    }
-  };
-
-  const loadPlaidAccounts = async () => {
-    try {
-      const response = await fetch(
-        `/api/company/plaid-accounts?companyId=${selectedCompanyId}`
-      );
-      if (response.ok) {
-        const data = await response.json();
-        setPlaidAccounts(data);
-      }
-    } catch (error) {
-      console.error("Failed to load Plaid accounts:", error);
-    }
-  };
-
-  const handleSaveGateway = async () => {
-    if (!selectedCompanyId) {
-      toast.error("Please select a company");
-      return;
-    }
-
-    try {
-      const response = await fetch("/api/company/payment-gateways", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          companyId: selectedCompanyId,
-          provider: selectedProvider,
-          ...gatewayConfig,
-        }),
-      });
-
-      if (response.ok) {
-        toast.success("Payment gateway saved successfully");
-        loadPaymentGateways();
-      } else {
-        const error = await response.json();
-        toast.error(error.message || "Failed to save payment gateway");
-      }
-    } catch (error) {
-      console.error("Failed to save payment gateway:", error);
-      toast.error("Failed to save payment gateway");
-    }
-  };
-
-  const handleTestConnection = async () => {
-    if (!selectedCompanyId) {
-      toast.error("Please select a company");
-      return;
-    }
-
-    setTestingConnection(true);
-    try {
-      const response = await fetch(
-        `/api/company/payment-gateways/${selectedProvider}/test`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            companyId: selectedCompanyId,
-            ...gatewayConfig,
-          }),
-        }
-      );
-
-      const result = await response.json();
-      if (result.success) {
-        toast.success(result.message || "Connection successful!");
-      } else {
-        toast.error(result.message || "Connection failed");
-      }
-
-      loadPaymentGateways(); // Refresh to show test result
-    } catch (error) {
-      console.error("Failed to test connection:", error);
-      toast.error("Failed to test connection");
-    } finally {
-      setTestingConnection(false);
-    }
-  };
-
-  const handleToggleGateway = async (gatewayId: string, isEnabled: boolean) => {
-    try {
-      const response = await fetch(
-        `/api/company/payment-gateways/${gatewayId}`,
-        {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ isEnabled }),
-        }
-      );
-
-      if (response.ok) {
-        toast.success(isEnabled ? "Gateway enabled" : "Gateway disabled");
-        loadPaymentGateways();
-      } else {
-        toast.error("Failed to update gateway");
-      }
-    } catch (error) {
-      console.error("Failed to update gateway:", error);
-      toast.error("Failed to update gateway");
     }
   };
 

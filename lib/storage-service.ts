@@ -1,7 +1,10 @@
 import { db } from "@/lib/db";
-import { promises as fs } from "fs";
-import path from "path";
 import { getMimeTypeFromExtension } from "@/lib/file-utils";
+import {
+  createStorageAdapter,
+  resolveLocalBase,
+} from "@/lib/storage/adapters";
+import type { StorageProviderType as PrismaStorageProvider } from "@prisma/client";
 
 // ============================================================================
 // HYBRID STORAGE SERVICE - Subscription-Based Architecture
@@ -288,57 +291,46 @@ export function buildStoragePath(
 }
 
 /**
- * LOCAL storage implementation
+ * Uploads one object to the configured provider and returns the path callers
+ * should persist. LOCAL keeps an absolute path (existing rows already store
+ * those); remote providers store the relative key.
  */
-async function uploadToLocal(
-  filePath: string,
-  buffer: Buffer
+async function uploadToProvider(
+  provider: string,
+  config: Record<string, unknown>,
+  key: string,
+  buffer: Buffer,
+  mimeType: string
 ): Promise<string> {
-  // Ensure directory exists
-  const dir = path.dirname(filePath);
-  await fs.mkdir(dir, { recursive: true });
-
-  // Write file
-  await fs.writeFile(filePath, buffer);
-
-  return filePath;
-}
-
-async function listFromLocal(
-  basePath: string
-): Promise<Array<{ name: string; size: number; mtime: Date }>> {
-  try {
-    const files = await fs.readdir(basePath, {
-      recursive: true,
-      withFileTypes: true,
-    });
-    const fileDetails = [];
-
-    for (const file of files) {
-      if (file.isFile()) {
-        const fullPath = path.join(basePath, file.name);
-        const stats = await fs.stat(fullPath);
-        fileDetails.push({
-          name: file.name,
-          size: stats.size,
-          mtime: stats.mtime,
-        });
-      }
-    }
-
-    return fileDetails;
-  } catch (error) {
-    console.error("Error listing local files:", error);
-    return [];
+  const adapter = createStorageAdapter(provider, config);
+  await adapter.upload(key, buffer, mimeType);
+  if (provider.toUpperCase() === "LOCAL") {
+    const base = resolveLocalBase(
+      typeof config.path === "string" ? config.path : ""
+    );
+    return `${base}/${key}`;
   }
+  return key;
 }
 
-async function downloadFromLocal(filePath: string): Promise<Buffer> {
-  return await fs.readFile(filePath);
-}
-
-async function deleteFromLocal(filePath: string): Promise<void> {
-  await fs.unlink(filePath);
+/**
+ * Finds the active provider row for a provider name, used by download/delete
+ * callers that only know the provider name stored on the file record.
+ */
+async function findProviderConfig(
+  provider: string
+): Promise<Record<string, unknown>> {
+  const row = await db.storageProvider.findFirst({
+    where: {
+      provider: provider.toUpperCase() as PrismaStorageProvider,
+      isActive: true,
+    },
+    orderBy: { updatedAt: "desc" },
+  });
+  if (!row) {
+    throw new Error(`No active ${provider} storage provider is configured`);
+  }
+  return JSON.parse(row.config || "{}");
 }
 
 /**
@@ -378,43 +370,26 @@ export async function uploadDocument(
   let backupPath: string | undefined;
 
   // Upload to primary storage
-  if (storage.primary.provider === "LOCAL") {
-    const basePath =
-      (storage.primary.config.path as string) || "../var/storage/cold";
-    const fullPath = `${basePath}/${primaryPath}`;
-    await uploadToLocal(fullPath, fileBuffer);
-  }
-  // TODO: Add S3, Google Drive, OneDrive, DigitalOcean implementations
+  const primaryFullPath = await uploadToProvider(
+    storage.primary.provider,
+    storage.primary.config,
+    primaryPath,
+    fileBuffer,
+    detectedMimeType
+  );
 
   // Upload to backup storage if configured (Growth plan with backup enabled)
+  let backupFullPath: string | undefined;
   if (storage.backup) {
     backupPath = buildStoragePath(company.name, category, fileName);
-
-    if (storage.backup.provider === "LOCAL") {
-      const backupBasePath =
-        (storage.backup.config.path as string) || "../var/storage/cold";
-      const fullPath = `${backupBasePath}/${backupPath}`;
-      await uploadToLocal(fullPath, fileBuffer);
-    }
-    // TODO: Add other provider backups
+    backupFullPath = await uploadToProvider(
+      storage.backup.provider,
+      storage.backup.config,
+      backupPath,
+      fileBuffer,
+      detectedMimeType
+    );
   }
-
-  // Return full paths
-  const primaryFullPath =
-    storage.primary.provider === "LOCAL"
-      ? `${
-          (storage.primary.config.path as string) || "../var/storage/cold"
-        }/${primaryPath}`
-      : primaryPath;
-
-  const backupFullPath =
-    backupPath && storage.backup
-      ? storage.backup.provider === "LOCAL"
-        ? `${
-            (storage.backup.config.path as string) || "../var/storage/cold"
-          }/${backupPath}`
-        : backupPath
-      : undefined;
 
   return {
     primaryPath: primaryFullPath,
@@ -431,12 +406,16 @@ export async function downloadDocument(
   filePath: string,
   provider: string
 ): Promise<Buffer> {
-  if (provider === "LOCAL") {
-    return await downloadFromLocal(filePath);
+  if (provider.toUpperCase() === "LOCAL") {
+    const { promises: fs } = await import("fs");
+    // LOCAL paths are persisted as absolute paths; anything else falls through
+    // to the configured ative directory below.
+    if (filePath.startsWith("/")) return fs.readFile(filePath);
   }
-  // TODO: Add other providers
 
-  throw new Error(`Provider ${provider} not implemented`);
+  const config = await findProviderConfig(provider);
+  const adapter = createStorageAdapter(provider, config);
+  return adapter.download(filePath);
 }
 
 /**
@@ -446,10 +425,15 @@ export async function deleteDocument(
   filePath: string,
   provider: string
 ): Promise<void> {
-  if (provider === "LOCAL") {
-    await deleteFromLocal(filePath);
+  if (provider.toUpperCase() === "LOCAL") {
+    const { promises: fs } = await import("fs");
+    await fs.unlink(filePath);
+    return;
   }
-  // TODO: Add other providers
+
+  const config = await findProviderConfig(provider);
+  const adapter = createStorageAdapter(provider, config);
+  await adapter.remove(filePath);
 }
 
 /**
@@ -478,29 +462,36 @@ export async function listCompanyFiles(
     return [];
   }
 
-  const basePath =
+  const localBase =
     storage.primary.provider === "LOCAL"
-      ? `../var/storage/cold/${company.name}`
-      : storage.primary.path;
+      ? resolveLocalBase(
+          typeof storage.primary.config.path === "string"
+            ? storage.primary.config.path
+            : ""
+        )
+      : null;
 
-  if (storage.primary.provider === "LOCAL") {
-    const files = await listFromLocal(basePath);
-    // Filter files by category if not "All"
-    const filteredFiles = files.filter((file) => {
-      if (category === "All") return true;
-      // Check if file path includes the category folder
-      return file.name.startsWith(`${category}/`);
-    });
-    return filteredFiles.map((file) => ({
+  const adapter = createStorageAdapter(
+    storage.primary.provider,
+    storage.primary.config
+  );
+  // LOCAL stores absolute paths, so list from the company's folder on disk;
+  // remote providers use the relative prefix.
+  const prefix =
+    storage.primary.provider === "LOCAL" ? company.name : storage.primary.path;
+
+  const files = await adapter.list(prefix);
+
+  return files
+    .filter((file) =>
+      category === "All" ? true : file.name.startsWith(`${category}/`)
+    )
+    .map((file) => ({
       name: file.name,
       size: file.size,
       type: getMimeTypeFromExtension(file.name),
-      path: `${basePath}/${file.name}`,
+      path: localBase !== null ? `${localBase}/${file.name}` : file.name,
       uploadedAt: file.mtime,
-      category: category === "All" ? "Other" : category, // TODO: Detect from path
+      category: category === "All" ? "Other" : category,
     }));
-  }
-
-  // TODO: Add other providers
-  return [];
 }

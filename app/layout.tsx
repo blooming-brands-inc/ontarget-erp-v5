@@ -100,8 +100,8 @@ export const metadata: Metadata = {
     },
   },
   icons: {
-    icon: "/favicon.ico",
-    apple: "/apple-touch-icon.png",
+    icon: "/brand/ontarget-mark.png",
+    apple: "/brand/ontarget-mark.png",
   },
   alternates: {
     canonical: "/",
@@ -159,6 +159,14 @@ export default function RootLayout({
         />
         <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
         <meta name="theme-color" content="#0066CC" />
+        {/* Applies the saved marketing theme before first paint. Kept on
+            <html> (which already suppresses hydration warnings) and separate
+            from the `dark` class next-themes owns. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{if(localStorage.getItem("ontarget-marketing-theme")==="dark"){document.documentElement.setAttribute("data-ot-theme","dark")}}catch(e){}})();`,
+          }}
+        />
         <meta
           name="viewport"
           content="width=device-width, initial-scale=1, maximum-scale=5"

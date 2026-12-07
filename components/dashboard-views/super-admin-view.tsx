@@ -8,6 +8,7 @@ import { EmailSettingsWarningBanner } from "@/components/email-settings-warning-
 import { StaffStatusWidget } from "@/components/staff-status-widget";
 import { ClockInOutWidget } from "@/components/clock-in-out-widget";
 import { StaffStatsWidget } from "@/components/staff-stats-widget";
+import { DashboardWidgetBoard } from "@/components/dashboard-widget-board";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -17,6 +18,15 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+
+const WIDGET_COLOR_VARIANTS = [
+  "red",
+  "purple",
+  "indigo",
+  "teal",
+  "amber",
+  "pink",
+] as const;
 
 interface SuperAdminViewProps {
   userName?: string | null;
@@ -81,6 +91,8 @@ export function SuperAdminView({ userName, companyId }: SuperAdminViewProps) {
     return () => clearInterval(interval);
   }, []);
 
+  const activeCompanyId = companyId || companies[0]?.id;
+
   return (
     <div className="space-y-2">
       <h1 className="text-3xl font-bold tracking-tight">
@@ -97,7 +109,7 @@ export function SuperAdminView({ userName, companyId }: SuperAdminViewProps) {
             <CardTitle className="text-sm font-medium">
               Active Logged-In Users
             </CardTitle>
-            <Users className="h-4 w-4 text-purple-500 dark:text-green-500" />
+            <Users className="h-4 w-4 text-primary dark:text-green-500" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold dark:text-green-500">
@@ -112,7 +124,7 @@ export function SuperAdminView({ userName, companyId }: SuperAdminViewProps) {
             <CardTitle className="text-sm font-medium">
               Total Visitors (All time)
             </CardTitle>
-            <Globe className="h-4 w-4 text-purple-500 dark:text-green-500" />
+            <Globe className="h-4 w-4 text-primary dark:text-green-500" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold dark:text-green-500">
@@ -129,26 +141,42 @@ export function SuperAdminView({ userName, companyId }: SuperAdminViewProps) {
 
       {!loadingCompanies && companies.length > 0 && (
         <div className="space-y-4">
-          <h2 className="text-xl font-semibold">Staff Status by Company</h2>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-            <ClockInOutWidget companyId={companyId || companies[0]?.id} />
-            <StaffStatsWidget companyId={companyId || companies[0]?.id} />
-            {companies.map((company, index) => {
-              const colors: Array<
-                "red" | "purple" | "indigo" | "teal" | "amber" | "pink"
-              > = ["red", "purple", "indigo", "teal", "amber", "pink"];
-              const colorVariant = colors[index % colors.length];
-
-              return (
-                <StaffStatusWidget
-                  key={index}
-                  companyId={company.id}
-                  companyName={company.name}
-                  colorVariant={colorVariant}
-                />
-              );
-            })}
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-xl font-semibold">Staff Status by Company</h2>
+            <p className="text-xs text-muted-foreground">
+              Drag a card by its handle to rearrange it — your layout is saved
+              to your account.
+            </p>
           </div>
+          <DashboardWidgetBoard
+            widgets={[
+              {
+                id: "clock-in-out",
+                label: "Time Clock",
+                node: <ClockInOutWidget companyId={activeCompanyId} />,
+              },
+              {
+                id: "staff-stats",
+                label: "Weekly Stats",
+                node: <StaffStatsWidget companyId={activeCompanyId} />,
+              },
+              ...companies.map((company, index) => ({
+                id: `staff-status:${company.id}`,
+                label: `Staff status for ${company.name}`,
+                node: (
+                  <StaffStatusWidget
+                    companyId={company.id}
+                    companyName={company.name}
+                    colorVariant={
+                      WIDGET_COLOR_VARIANTS[
+                        index % WIDGET_COLOR_VARIANTS.length
+                      ]
+                    }
+                  />
+                ),
+              })),
+            ]}
+          />
         </div>
       )}
 

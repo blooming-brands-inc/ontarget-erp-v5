@@ -114,7 +114,7 @@ export default async function HomePage() {
     return (
       <div className="flex flex-col min-h-screen">
         <AiStorefrontRenderer
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+           
           spec={rootCompany.aiStorefrontSpec as any}
           slug={rootCompany.slug || ""}
           companyName={rootCompany.name}

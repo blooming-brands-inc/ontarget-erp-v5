@@ -158,11 +158,14 @@ export const PaymentForm = forwardRef<PaymentFormHandle, PaymentFormProps>(
     const [displayExpiry, setDisplayExpiry] = useState("");
     const [displayCvv, setDisplayCvv] = useState("");
 
-    // Update cardHolder when initialCardHolder changes
+    // Sync the externally provided card holder name into local state.
+    // The functional update keeps `cardHolder` out of the effect closure so the
+    // effect only re-runs when the prop itself changes (typing is never reset).
     useEffect(() => {
-      if (initialCardHolder && initialCardHolder !== cardHolder) {
-        setCardHolder(initialCardHolder);
-      }
+      if (!initialCardHolder) return;
+      setCardHolder((current) =>
+        current === initialCardHolder ? current : initialCardHolder
+      );
     }, [initialCardHolder]);
 
     // Handle card holder name change

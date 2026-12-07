@@ -83,7 +83,7 @@ export default function ChatPanel({
   }
 
   return (
-    <div className="p-4 bg-white rounded shadow">
+    <div className="p-4 bg-card text-card-foreground rounded shadow">
       <div className="mt-2">
         <label className="block text-sm">Page name</label>
         <input
@@ -155,7 +155,7 @@ export default function ChatPanel({
         </button>
         <button
           onClick={generate}
-          className="inline-flex items-center gap-2 rounded-lg bg-purple-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-purple-500  focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-600 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-primary  focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50 disabled:cursor-not-allowed"
           disabled={generating}
         >
           {generating ? "Generating…" : "Generate 4 Variants"}

@@ -380,7 +380,7 @@ export async function callStorefrontModel<T>(
               "[AI Storefront] Successfully parsed after continuation"
             );
             return attemptParsed;
-          } catch (e) {
+          } catch {
             // keep looping to try another continuation
             console.log(
               "[AI Storefront] Continuation parse still failed, trying again..."

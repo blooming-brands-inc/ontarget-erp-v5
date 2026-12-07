@@ -42,7 +42,7 @@ interface StaffStatusWidgetProps {
 export function StaffStatusWidget({
   companyId,
   companyName,
-  colorVariant = "red",
+  colorVariant = "purple",
 }: StaffStatusWidgetProps) {
   const [loading, setLoading] = useState(true);
   const [staffMembers, setStaffMembers] = useState<StaffMember[]>([]);
@@ -112,37 +112,32 @@ export function StaffStatusWidget({
     }
   }, [companyId, lastUpdate]);
 
-  const getColorClasses = () => {
-    const colors = {
-      red: "bg-gradient-to-br from-red-400 to-amber-400",
-      purple: "bg-gradient-to-br from-purple-100 to-purple-500",
-      indigo: "bg-gradient-to-br from-indigo-500 to-indigo-700",
-      teal: "bg-gradient-to-br from-teal-500 to-teal-700",
-      amber: "bg-gradient-to-br from-amber-500 to-amber-700",
-      pink: "bg-gradient-to-br from-pink-500 to-pink-700",
-    };
-    return colors[colorVariant];
-  };
+  // Every company card shares the brand surface; the alternating tone keeps
+  // side-by-side cards from blending together without leaving the palette.
+  const getColorClasses = () =>
+    colorVariant === "red" || colorVariant === "pink"
+      ? "bg-primary/90 text-primary-foreground"
+      : "bg-primary text-primary-foreground";
 
   const getStatusColor = (member: StaffMember) => {
-    // Green: Logged in AND clocked in (ideal working state)
+    // Logged in AND clocked in (ideal working state)
     if (member.status === "CLOCKED_IN") {
-      return "bg-green-500";
+      return "bg-chart-1";
     }
-    // Orange: On break
+    // On break
     if (member.status === "ON_BREAK") {
-      return "bg-orange-500";
+      return "bg-chart-5";
     }
-    // Light blue: Logged in but not clocked in
+    // Logged in but not clocked in
     if (member.status === "LOGGED_IN_CLOCKED_OUT") {
-      return "bg-blue-400";
+      return "bg-chart-2";
     }
-    // Red: Clocked in but logged out (problem state!)
+    // Clocked in but logged out (problem state!)
     if (member.status === "LOGGED_OUT_CLOCKED_IN") {
-      return "bg-red-500";
+      return "bg-destructive";
     }
-    // Yellow (dark) / Gray (light): Offline
-    return "bg-yellow-500 dark:bg-yellow-500 light:bg-gray-400";
+    // Offline
+    return "bg-muted-foreground";
   };
 
   const getStatusLabel = (member: StaffMember) => {
@@ -186,12 +181,7 @@ export function StaffStatusWidget({
   return (
     <Card className="overflow-hidden border-2 shadow-lg">
       {/* Gradient Header */}
-      <div className={`relative px-6 py-8 text-white ${getColorClasses()}`}>
-        {/* Background decoration */}
-        <div className="absolute inset-0 bg-white/10 backdrop-blur-3xl" />
-        <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -mr-16 -mt-16" />
-        <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/5 rounded-full -ml-12 -mb-12" />
-
+      <div className={`relative px-6 py-8 ${getColorClasses()}`}>
         {/* Content */}
         <div className="relative text-center space-y-3">
           <div className="flex flex-col items-center justify-center gap-1">
@@ -208,31 +198,31 @@ export function StaffStatusWidget({
           {/* Status Summary */}
           <div className="flex items-center justify-center gap-3 text-xs flex-wrap">
             <div className="flex items-center gap-1.5">
-              <div className="w-2 h-2 rounded-full bg-green-400 shadow-lg shadow-green-400/50" />
+              <div className="w-2 h-2 rounded-full bg-primary-foreground/70 shadow-lg" />
               <span className="font-semibold">
                 {activeCounts.working} Working
               </span>
             </div>
             <div className="flex items-center gap-1.5">
-              <div className="w-2 h-2 rounded-full bg-orange-400 shadow-lg shadow-orange-400/50" />
+              <div className="w-2 h-2 rounded-full bg-primary-foreground/70 shadow-lg" />
               <span className="font-semibold">{activeCounts.break} Break</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <div className="w-2 h-2 rounded-full bg-blue-400 shadow-lg shadow-blue-400/50" />
+              <div className="w-2 h-2 rounded-full bg-primary-foreground/70 shadow-lg" />
               <span className="font-semibold">
                 {activeCounts.online} Online
               </span>
             </div>
             {activeCounts.error > 0 && (
               <div className="flex items-center gap-1.5">
-                <div className="w-2 h-2 rounded-full bg-red-400 shadow-lg shadow-red-400/50" />
+                <div className="w-2 h-2 rounded-full bg-destructive shadow-lg" />
                 <span className="font-semibold">
                   {activeCounts.error} Error
                 </span>
               </div>
             )}
             <div className="flex items-center gap-1.5">
-              <div className="w-2 h-2 rounded-full bg-yellow-400 shadow-lg shadow-yellow-400/50" />
+              <div className="w-2 h-2 rounded-full bg-primary-foreground/70 shadow-lg" />
               <span className="font-semibold">
                 {activeCounts.offline} Offline
               </span>
@@ -300,14 +290,14 @@ export function StaffStatusWidget({
                     <div
                       className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${
                         member.status === "CLOCKED_IN"
-                          ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
+                          ? "bg-chart-1/10 text-chart-1"
                           : member.status === "ON_BREAK"
-                          ? "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400"
+                          ? "bg-chart-5/15 text-chart-5"
                           : member.status === "LOGGED_IN_CLOCKED_OUT"
-                          ? "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"
+                          ? "bg-chart-2/15 text-chart-2"
                           : member.status === "LOGGED_OUT_CLOCKED_IN"
-                          ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
-                          : "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400"
+                          ? "bg-destructive/10 text-destructive"
+                          : "bg-muted text-muted-foreground"
                       }`}
                     >
                       {getStatusLabel(member)}

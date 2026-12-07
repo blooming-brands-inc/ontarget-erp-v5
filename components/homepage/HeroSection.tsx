@@ -32,7 +32,7 @@ export function HeroSection() {
 
       <div className="container relative z-10 mx-auto text-center">
         <div className="inline-flex items-center rounded-full border border-primary/20 bg-primary/10 px-4 py-1.5 text-sm font-medium mb-8 backdrop-blur-sm">
-          <Sparkles className="mr-2 h-6 w-6 text-purple-500" />
+          <Sparkles className="mr-2 h-6 w-6 text-primary" />
           <span className="font-semibold text-lg">
             Introducing OnTarget Ai Driven Business ERP
           </span>

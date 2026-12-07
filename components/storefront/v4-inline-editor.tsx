@@ -297,7 +297,7 @@ export function EditableSection({
     >
       {children}
       {isEditMode && (
-        <div className="absolute top-2 right-2 bg-primary text-white px-2 py-1 rounded text-xs font-medium pointer-events-none">
+        <div className="absolute top-2 right-2 bg-primary text-primary-foreground px-2 py-1 rounded text-xs font-medium pointer-events-none">
           <Edit2 className="h-3 w-3 inline mr-1" />
           Click to edit
         </div>

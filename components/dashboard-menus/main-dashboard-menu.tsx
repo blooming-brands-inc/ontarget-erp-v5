@@ -22,8 +22,7 @@ export interface MenuItem {
 // Role-based menu renderer
 export function getRoleMenuItems(
   role: string,
-  companyCount: number = 0,
-  userPlan?: string | null
+  companyCount: number = 0
 ): MenuItem[] {
   let menuItems: MenuItem[] = [];
 

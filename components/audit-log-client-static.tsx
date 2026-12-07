@@ -61,12 +61,12 @@ import type { AuditLog, User, Company } from "@prisma/client";
 //     path: string
 //   ): React.ReactNode => {
 //     if (value === null) {
-//       return <span className="text-purple-600 dark:text-purple-400">null</span>;
+//       return <span className="text-primary dark:text-primary">null</span>;
 //     }
 
 //     if (value === undefined) {
 //       return (
-//         <span className="text-purple-600 dark:text-purple-400">undefined</span>
+//         <span className="text-primary dark:text-primary">undefined</span>
 //       );
 //     }
 
@@ -353,7 +353,7 @@ const actionMeta: Record<
   },
   FILE_UPLOADED: {
     label: "File Uploaded",
-    color: "bg-purple-100 text-purple-700 border-purple-200",
+    color: "bg-accent text-primary border-primary/25",
     icon: Upload,
   },
   FILE_DOWNLOADED: {

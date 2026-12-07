@@ -1,11 +1,8 @@
 import type { NextRequest } from "next/server";
-import { NextResponse } from "next/server";
 import type {
-  GenerateRequest,
   Variant,
   Asset,
   ConductorEventPayloads,
-  SessionUser,
   GeneratedSection,
   GenerationJob,
 } from "../../../../../../lib/frontstore/v5-types";

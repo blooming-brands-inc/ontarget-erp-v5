@@ -84,7 +84,7 @@ export async function GET(request: Request) {
     }
 
     // Update company with connected account info
-    const company = await db.company.update({
+    await db.company.update({
       where: { id: state.companyId },
       data: {
         stripeConnectedAccountId: connectedAccountId,

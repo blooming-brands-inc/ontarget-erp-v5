@@ -102,7 +102,7 @@ export default function StorefrontLayout({
       {showFeedbackCTA && (
         <a
           href={feedbackHref || `/store/${slug}/contact#testimonial`}
-          className="fixed z-50 right-4 bottom-24 bg-primary text-white px-4 py-3 rounded-full shadow-lg hover:scale-105 transition-transform"
+          className="fixed z-50 right-4 bottom-24 bg-primary text-primary-foreground px-4 py-3 rounded-full shadow-lg hover:scale-105 transition-transform"
           style={{ backgroundColor: "var(--color-primary, #9333EA)" }}
         >
           Leave Feedback

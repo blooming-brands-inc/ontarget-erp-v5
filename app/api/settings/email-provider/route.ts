@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { z } from "zod";
-import { encrypt, decrypt } from "@/lib/encryption";
+import { encrypt } from "@/lib/encryption";
 import { validateSessionForAPI } from "@/lib/validate-session";
 
 const emailProviderSchema = z.object({
@@ -169,7 +169,7 @@ export async function POST(req: NextRequest) {
         const json = (() => {
           try {
             return JSON.parse(txt);
-          } catch (_) {
+          } catch {
             return null;
           }
         })();

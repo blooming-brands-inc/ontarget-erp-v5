@@ -1,10 +1,12 @@
 import React from "react";
 import ViewEditModal from "../components/view-edit-modal";
 
-export default {
+const meta = {
   title: "FrontstoreV6/ViewEditModal",
   component: ViewEditModal,
 };
+
+export default meta;
 
 export const Open = () => (
   <div>

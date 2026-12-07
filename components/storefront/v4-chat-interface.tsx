@@ -190,7 +190,7 @@ export function V4ChatInterface({
       <div className="flex items-center justify-center h-[600px]">
         <Card className="max-w-md w-full">
           <CardContent className="pt-6 text-center space-y-4">
-            <div className="mx-auto w-16 h-16 bg-linear-to-br from-purple-500 to-pink-500 rounded-2xl flex items-center justify-center">
+            <div className="mx-auto w-16 h-16 bg-linear-to-br from-primary to-pink-500 rounded-2xl flex items-center justify-center">
               <Sparkles className="h-8 w-8 text-white" />
             </div>
             <div>
@@ -249,7 +249,7 @@ export function V4ChatInterface({
       <div className="border-b p-4 bg-muted/50">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-linear-to-br from-purple-500 to-pink-500 rounded-lg flex items-center justify-center">
+            <div className="w-10 h-10 bg-linear-to-br from-primary to-pink-500 rounded-lg flex items-center justify-center">
               <Sparkles className="h-5 w-5 text-white" />
             </div>
             <div>

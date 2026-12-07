@@ -6,13 +6,6 @@
  */
 
 import { db } from "@/lib/db";
-import type {
-  Company,
-  Product,
-  Service,
-  Testimonial,
-  CompanyStaff,
-} from "@prisma/client";
 
 // ============================================================================
 // TYPES

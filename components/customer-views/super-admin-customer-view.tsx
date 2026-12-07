@@ -169,7 +169,7 @@ export function SuperAdminCustomerView({
   const getPlanBadgeColor = (plan: string) => {
     switch (plan) {
       case "ESSENTIAL":
-        return "bg-purple-100 text-purple-800";
+        return "bg-accent text-primary";
       case "GROWTH":
         return "bg-indigo-100 text-indigo-800";
       case "ENTERPRISE":

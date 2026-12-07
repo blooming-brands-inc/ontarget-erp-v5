@@ -22,7 +22,7 @@ export function IndustryShowcase() {
       icon: Store,
       name: "Retail & E-Commerce",
       description: "Product catalogs, orders, and customer management",
-      color: "from-purple-500 to-pink-600",
+      color: "from-primary to-pink-600",
     },
     {
       icon: Heart,
@@ -40,7 +40,7 @@ export function IndustryShowcase() {
       icon: Laptop,
       name: "Tech & Services",
       description: "Project management, time tracking, and invoicing",
-      color: "from-indigo-500 to-purple-600",
+      color: "from-indigo-500 to-primary",
     },
   ];
 
@@ -48,7 +48,7 @@ export function IndustryShowcase() {
     <section className="py-24 bg-white dark:bg-slate-900">
       <div className="max-w-7xl mx-auto px-6">
         <div className="text-center mb-16">
-          <h2 className="text-4xl sm:text-5xl font-bold mb-4 bg-gradient-to-r from-purple-600 to-indigo-600 bg-clip-text text-transparent">
+          <h2 className="text-4xl sm:text-5xl font-bold mb-4 bg-gradient-to-r from-primary to-indigo-600 bg-clip-text text-transparent">
             Built for Your Industry
           </h2>
           <p className="text-xl text-gray-600 dark:text-gray-400 max-w-4xl mx-auto">

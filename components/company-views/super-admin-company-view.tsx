@@ -11,7 +11,6 @@ import {
   Trash2,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -154,7 +153,7 @@ export function SuperAdminCompanyView({
       case "GROWTH":
         return "bg-green-100 text-green-800 hover:bg-green-100";
       case "ENTERPRISE":
-        return "bg-purple-100 text-purple-800 hover:bg-purple-100";
+        return "bg-accent text-primary hover:bg-accent";
       default:
         return "bg-gray-100 text-gray-800 hover:bg-gray-100";
     }
@@ -314,7 +313,7 @@ export function SuperAdminCompanyView({
                   <Badge variant="secondary" className="bg-green-100">
                     G: {subscriberStats.byPlan.GROWTH}
                   </Badge>
-                  <Badge variant="secondary" className="bg-purple-100">
+                  <Badge variant="secondary" className="bg-accent">
                     Ent: {subscriberStats.byPlan.ENTERPRISE}
                   </Badge>
                 </div>

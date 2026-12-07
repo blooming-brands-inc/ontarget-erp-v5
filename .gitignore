@@ -1,5 +1,7 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
+.env.local
+.env
+.env*
 # dependencies
 /node_modules
 /.pnp
@@ -9,7 +11,7 @@
 !.yarn/plugins
 !.yarn/releases
 !.yarn/versions
-
+/hedera-agent-app
 /.backups/*
 /backup
 /coverage

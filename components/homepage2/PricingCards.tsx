@@ -45,7 +45,7 @@ export function PricingCards({ pricingMap }: PricingCardsProps) {
     <section className="py-24 bg-white dark:bg-slate-900">
       <div className="max-w-7xl mx-auto px-6">
         <div className="text-center mb-16">
-          <h2 className="text-4xl sm:text-5xl font-bold mb-4 bg-linear-to-r from-purple-600 to-indigo-600 bg-clip-text text-transparent">
+          <h2 className="text-4xl sm:text-5xl font-bold mb-4 bg-linear-to-r from-primary to-indigo-600 bg-clip-text text-transparent">
             Simple, Transparent Pricing
           </h2>
           <p className="text-xl text-gray-600 dark:text-gray-400">
@@ -63,13 +63,13 @@ export function PricingCards({ pricingMap }: PricingCardsProps) {
                 key={plan.key}
                 className={`relative border-2 ${
                   plan.popular
-                    ? "border-purple-500 shadow-2xl shadow-purple-500/20 scale-105"
+                    ? "border-primary/25 shadow-2xl shadow-primary/20 scale-105"
                     : ""
                 }`}
               >
                 {plan.popular && (
                   <div className="absolute -top-4 left-1/2 -translate-x-1/2">
-                    <span className="bg-gradient-to-r from-purple-500 to-indigo-600 text-white px-4 py-1 rounded-full text-sm font-semibold">
+                    <span className="bg-gradient-to-r from-primary to-indigo-600 text-white px-4 py-1 rounded-full text-sm font-semibold">
                       Most Popular
                     </span>
                   </div>
@@ -97,7 +97,7 @@ export function PricingCards({ pricingMap }: PricingCardsProps) {
                   <ul className="space-y-3">
                     {plan.features.map((feature, i) => (
                       <li key={i} className="flex items-start gap-3">
-                        <div className="mt-1 flex-shrink-0 w-5 h-5 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-full flex items-center justify-center">
+                        <div className="mt-1 flex-shrink-0 w-5 h-5 bg-gradient-to-br from-primary to-indigo-600 rounded-full flex items-center justify-center">
                           <Check className="h-3 w-3 text-white" />
                         </div>
                         <span className="text-gray-700 dark:text-gray-300">
@@ -111,7 +111,7 @@ export function PricingCards({ pricingMap }: PricingCardsProps) {
                     size="lg"
                     className={`w-full ${
                       plan.popular
-                        ? "bg-linear-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700"
+                        ? "bg-linear-to-r from-primary to-indigo-600 hover:from-primary hover:to-indigo-700"
                         : ""
                     }`}
                   >

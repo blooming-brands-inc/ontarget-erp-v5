@@ -1,0 +1,50 @@
+# Netlify build configuration.
+#
+# Why this file exists at all: `.npmrc` sets ignore-scripts=true, so the
+# `postinstall: prisma generate` hook no longer runs during Netlify's install
+# step. That hook is what produces the Prisma client the build imports, so it
+# has to be called explicitly here or the deploy fails at build time.
+#
+# This is a direct dependency between two files: if someone removes the
+# prisma generate step below, or removes .npmrc, change both together.
+# `db:setup-schema` regenerates lib/setup-schema.generated.ts (the DDL and
+# migration checksums /setup uses to provision an empty database) from the
+# current prisma/schema.prisma, so the deployed wizard always matches this
+# commit's schema. The git diff after it only reports whether the committed
+# copy was refreshed too; it never fails the build, because a stale committed
+# copy cannot affect this deployment.
+[build]
+  command = "npx prisma generate && npm run db:setup-schema && (git diff --stat -- lib/setup-schema.generated.ts || true) && npm run build"
+
+[build.environment]
+  NEXT_TELEMETRY_DISABLED = "1"
+  # Every deploy since 2026-12-07 04:47 UTC failed with "Build script returned
+  # non-zero exit code: 2" *after* the build, functions and edge functions had
+  # all succeeded. The deploy log names the real cause:
+  #
+  #   Secrets scanning detected secrets in files during build.
+  #   Secret env var "NEXTAUTH_URL"'s value detected
+  #   Secret env var "NEXT_PUBLIC_APP_URL"'s value detected
+  #   Secret env var "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY"'s value detected
+  #   Secret env var "STRIPE_TEST_PUBLISHABLE"'s value detected
+  #
+  # All four are marked "Contains secret values" in the site settings, but none
+  # of them is a secret: the site URL is public, and the other three are
+  # publishable keys and NEXT_PUBLIC_* variables that Next.js inlines into the
+  # browser bundle by definition — so the scanner finds them on every build and
+  # fails it. That is why the failures began the moment the real production URL
+  # replaced the localhost value.
+  #
+  # SECRETS_SCAN_OMIT_KEYS stops the scan from matching *these four values*
+  # only. Scanning stays on for everything else, so a real secret
+  # (NEXTAUTH_SECRET, STRIPE_SECRET_KEY, DATABASE_URL, HEDERA_DER_ENCODED_PRIVATE_KEY)
+  # that leaks into build output still fails the build the way it should.
+  SECRETS_SCAN_OMIT_KEYS = "NEXTAUTH_URL,NEXT_PUBLIC_APP_URL,NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,STRIPE_TEST_PUBLISHABLE"
+  # `next build` typechecks this whole tree inside Node. On Netlify's default
+  # ~2 GB heap that check dies with "FATAL ERROR: Ineffective mark-compacts near
+  # heap limit", which Next then reports as the misleading "Failed to type
+  # check." -- so a deploy can look like a type error when nothing is wrong with
+  # the types. A cold `tsc --noEmit` here peaks around 3.5 GB RSS, so give the
+  # build 4 GB. If a future build fails the same way, raise this rather than
+  # hunting for a type error that is not there.
+  NODE_OPTIONS = "--max-old-space-size=4096"

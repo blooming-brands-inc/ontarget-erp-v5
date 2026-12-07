@@ -158,7 +158,7 @@ export function StorefrontReadinessWidget({
               </ul>
               <p className="mt-2 text-sm text-white font-semibold">
                 Please go to the
-                <span className="text-purple-900 ml-2 mr-2 font-bold text-md">
+                <span className="text-primary ml-2 mr-2 font-bold text-md">
                   <Link href="/dashboard/catalog">Catalog Page</Link>
                 </span>{" "}
                 and add products and/or services to improve your store

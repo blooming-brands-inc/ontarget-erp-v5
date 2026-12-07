@@ -43,7 +43,7 @@ export function CreditCardDisplay({
         {/* Main Card */}
         <div className="relative w-full h-56 rounded-2xl overflow-hidden shadow-2xl">
           {/* Glassmorphic gradient background */}
-          <div className="absolute inset-0 bg-linear-to-br from-purple-600/90 via-pink-600/90 to-blue-600/90 backdrop-blur-xl">
+          <div className="absolute inset-0 bg-linear-to-br from-primary/90 via-pink-600/90 to-blue-600/90 backdrop-blur-xl">
             {/* Shine effect */}
             <div className="absolute inset-0 bg-gradient-to-tr from-white/0 via-white/20 to-white/0 opacity-50" />
 
@@ -109,7 +109,7 @@ export function CreditCardDisplay({
         </div>
 
         {/* Card Shadow */}
-        <div className="absolute inset-0 -z-10 translate-y-2 rounded-2xl bg-linear-to-br from-purple-600/20 via-pink-600/20 to-blue-600/20 blur-xl" />
+        <div className="absolute inset-0 -z-10 translate-y-2 rounded-2xl bg-linear-to-br from-primary/20 via-pink-600/20 to-blue-600/20 blur-xl" />
       </div>
 
       {/* CVV Display (back of card preview) */}

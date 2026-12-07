@@ -1,7 +1,6 @@
 import Stripe from "stripe";
 import { db } from "@/lib/db";
 import { calculatePlatformFee } from "@/lib/platform-fees";
-import { getGatewayForCompany, getRootGateway } from "@/lib/payments/service";
 
 function getStripeClient() {
   return new Stripe(process.env.STRIPE_SECRET_KEY!, {
@@ -41,7 +40,6 @@ export async function createStorefrontPaymentIntent(params: {
     orderId,
     orderNumber,
     customerEmail,
-    customerName,
     metadata = {},
   } = params;
 

@@ -1,7 +1,7 @@
 "use client";
 
-import { CreditCard, Wallet, Loader2, CheckCircle2 } from "lucide-react";
-import { useState, useEffect } from "react";
+import { Loader2, CheckCircle2 } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -76,7 +76,7 @@ export default function PaymentProviderCards({
   }, [userRole]);
 
   // Check active providers function (extracted for reuse)
-  const checkActiveProviders = async () => {
+  const checkActiveProviders = useCallback(async () => {
     const providers = ["stripe", "paypal"];
     const results: { stripe: boolean; paypal: boolean } = {
       stripe: false,
@@ -108,12 +108,12 @@ export default function PaymentProviderCards({
 
     console.log("Final activeProviders:", results);
     setActiveProviders(results);
-  };
+  }, [selectedCompanyId]);
 
   // Check active providers on mount and when scope changes
   useEffect(() => {
     checkActiveProviders();
-  }, [selectedCompanyId]);
+  }, [selectedCompanyId, checkActiveProviders]);
 
   const openFor = async (provider: string) => {
     setSelectedProvider(provider);

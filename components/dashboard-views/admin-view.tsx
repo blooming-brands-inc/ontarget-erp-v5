@@ -118,6 +118,7 @@ import {
 import { ClockInOutWidget } from "@/components/clock-in-out-widget";
 import { StaffStatsWidget } from "@/components/staff-stats-widget";
 import { StaffStatusWidget } from "@/components/staff-status-widget";
+import { DashboardWidgetBoard } from "@/components/dashboard-widget-board";
 import { useEffect, useState } from "react";
 
 interface AdminViewProps {
@@ -174,29 +175,43 @@ export function AdminView({ userName, companyId }: AdminViewProps) {
         {`Welcome ${userName || "Howdy, Stranger !"}`}
       </h1>
 
-      {/* Show widgets for primary company */}
+      {/* Show widgets for primary company — drag to reorder, order is saved */}
       {companyId && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <ClockInOutWidget companyId={companyId} />
-          <StaffStatsWidget companyId={companyId} />
-
-          {/* FIXED: Removed extra curly braces and added Fragment support */}
-          {!loading && companies.length > 0 && (
-            <>
-              {companies.map((company, index) => {
-                const colorVariant = statusColors[index % statusColors.length];
-
-                return (
-                  <StaffStatusWidget
-                    key={company.id}
-                    companyId={company.id}
-                    companyName={company.name}
-                    colorVariant={colorVariant}
-                  />
-                );
-              })}
-            </>
-          )}
+        <div className="space-y-4">
+          <p className="text-xs text-muted-foreground">
+            Drag a card by its handle to rearrange it — your layout is saved to
+            your account.
+          </p>
+          <DashboardWidgetBoard
+            className="md:grid-cols-3"
+            widgets={[
+              {
+                id: "clock-in-out",
+                label: "Time Clock",
+                node: <ClockInOutWidget companyId={companyId} />,
+              },
+              {
+                id: "staff-stats",
+                label: "Weekly Stats",
+                node: <StaffStatsWidget companyId={companyId} />,
+              },
+              ...(loading
+                ? []
+                : companies.map((company, index) => ({
+                    id: `staff-status:${company.id}`,
+                    label: `Users online for ${company.name}`,
+                    node: (
+                      <StaffStatusWidget
+                        companyId={company.id}
+                        companyName={company.name}
+                        colorVariant={
+                          statusColors[index % statusColors.length]
+                        }
+                      />
+                    ),
+                  }))),
+            ]}
+          />
         </div>
       )}
 

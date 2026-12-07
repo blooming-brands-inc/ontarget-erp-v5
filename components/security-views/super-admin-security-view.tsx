@@ -359,7 +359,7 @@ export function SuperAdminSecurityView({
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Top Country</CardTitle>
-            <Globe className="h-4 w-4 text-purple-500" />
+            <Globe className="h-4 w-4 text-primary" />
           </CardHeader>
           <CardContent>
             {isLoadingStats ? (
@@ -587,7 +587,7 @@ export function SuperAdminSecurityView({
                           ) : (
                             <Badge
                               variant="outline"
-                              className="bg-purple-500/10 text-purple-500"
+                              className="bg-primary/10 text-primary"
                             >
                               Manual
                             </Badge>
@@ -648,7 +648,9 @@ export function SuperAdminSecurityView({
                     <YAxis />
                     <Tooltip
                       labelFormatter={(value) => {
-                        const date = new Date(value);
+                        // recharts types the label as ReactNode; String() keeps
+                        // the ISO hour string parseable without a type cast.
+                        const date = new Date(String(value));
                         return date.toLocaleString("en-US", {
                           month: "short",
                           day: "numeric",

@@ -1,7 +1,24 @@
+import path from "node:path";
 import type { NextConfig } from "next";
+
+/**
+ * Turbopack picks a workspace root by walking up until it finds a lockfile. This
+ * app lives inside `code repo`, which has its own stray `package.json` /
+ * `package-lock.json` (an old scratch `npm install express`) and no `.git`, so
+ * Turbopack inferred a root outside the repository, refused to use it, and
+ * warned on every dev start and build — while still resolving modules against a
+ * folder that Netlify never checks out.
+ *
+ * Pinning the root to this app keeps local resolution, file tracing and the
+ * build identical to CI and Netlify.
+ */
+const projectRoot = path.resolve(__dirname);
 
 const nextConfig: NextConfig = {
   /* config options here */
+  turbopack: {
+    root: projectRoot,
+  },
   serverExternalPackages: ["@hashgraph/sdk"],
   output: "standalone", // Temporarily disabled for Lighthouse testing
   reactCompiler: true,

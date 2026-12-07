@@ -253,9 +253,6 @@ const dateForInput = (value?: string | null) => {
   return value.split("T")[0];
 };
 
-const tabValueForType = (type: FinancialEntryType) =>
-  type === "EXPENSE" ? "expenses" : "purchases";
-
 const labelForType = (type: FinancialEntryType) =>
   type === "EXPENSE" ? "Expense" : "Purchase";
 
@@ -425,12 +422,7 @@ export default function ProjectDetailPage() {
     }
 
     loadFinancialEntries(currentFinanceType);
-  }, [
-    FINANCE_FEATURE_FLAG,
-    currentFinanceType,
-    financeRefreshTrigger,
-    loadFinancialEntries,
-  ]);
+  }, [currentFinanceType, financeRefreshTrigger, loadFinancialEntries]);
 
   const handleFinanceDialogOpen = (
     type: FinancialEntryType,
