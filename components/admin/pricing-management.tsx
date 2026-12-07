@@ -15,6 +15,14 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 
 import { Switch } from "@/components/ui/switch";
+import {
+  PROVIDER_FEE_DEFAULTS,
+  annualDiscountPercent,
+  annualMonthlyEquivalent,
+  computeFeeCents,
+  effectiveRatePercent,
+  roundMoney,
+} from "@/lib/fees";
 
 interface PlanPricing {
   id: string;
@@ -101,6 +109,99 @@ export function PricingManagement() {
       [field]: value,
     };
     setPricing(updated);
+  };
+
+  /**
+   * Live total for one plan card: what a tenant pays, what the provider keeps,
+   * what the platform keeps. Recomputed on every keystroke because it reads
+   * from `pricing` state, which the inputs update directly.
+   */
+  const renderTotals = (plan: PlanPricing) => {
+    const annualMonthly = annualMonthlyEquivalent(plan.annualPrice);
+    const yearAtMonthly = roundMoney(plan.monthlyPrice * 12);
+    const annualSaving = roundMoney(yearAtMonthly - plan.annualPrice);
+    const annualSavingPct = annualDiscountPercent(
+      plan.monthlyPrice,
+      plan.annualPrice
+    );
+    const promoPercent =
+      plan.monthlyPromoPrice && plan.monthlyPrice
+        ? roundMoney((1 - plan.monthlyPromoPrice / plan.monthlyPrice) * 100)
+        : 0;
+
+    const sampleCents = 10000; // a $100.00 order
+    const platformCents = computeFeeCents(
+      sampleCents,
+      plan.transactionFeePercent,
+      plan.transactionFeeFixed
+    );
+    const providerCents = computeFeeCents(
+      sampleCents,
+      PROVIDER_FEE_DEFAULTS.percent,
+      PROVIDER_FEE_DEFAULTS.fixed
+    );
+    const withheldCents = platformCents + providerCents;
+
+    const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+
+    return (
+      <div className="space-y-1.5 rounded-md border bg-muted/40 p-3 text-sm">
+        <p className="font-medium">Live totals</p>
+
+        {plan.monthlyPromoPrice ? (
+          <div className="flex justify-between gap-2">
+            <span className="text-muted-foreground">
+              Promo price ({promoPercent}% off monthly)
+            </span>
+            <span>${plan.monthlyPromoPrice.toFixed(2)}/mo</span>
+          </div>
+        ) : null}
+
+        <div className="flex justify-between gap-2">
+          <span className="text-muted-foreground">Annual, per month</span>
+          <span>${annualMonthly.toFixed(2)}</span>
+        </div>
+
+        <div className="flex justify-between gap-2">
+          <span className="text-muted-foreground">
+            Annual saving vs 12 months
+          </span>
+          <span>
+            ${annualSaving.toFixed(2)} ({annualSavingPct}%)
+          </span>
+        </div>
+
+        <div className="my-1 border-t" />
+
+        <div className="flex justify-between gap-2">
+          <span className="text-muted-foreground">
+            Platform fee ({plan.transactionFeePercent}% + $
+            {plan.transactionFeeFixed.toFixed(2)})
+          </span>
+          <span>{money(platformCents)}</span>
+        </div>
+
+        <div className="flex justify-between gap-2">
+          <span className="text-muted-foreground">
+            Provider fee ({PROVIDER_FEE_DEFAULTS.provider})
+          </span>
+          <span>{money(providerCents)}</span>
+        </div>
+
+        <div className="flex justify-between gap-2 font-medium">
+          <span>Total withheld on $100.00</span>
+          <span>
+            {money(withheldCents)} (
+            {effectiveRatePercent(withheldCents, sampleCents)}%)
+          </span>
+        </div>
+
+        <div className="flex justify-between gap-2">
+          <span className="text-muted-foreground">Tenant receives</span>
+          <span>{money(sampleCents - withheldCents)}</span>
+        </div>
+      </div>
+    );
   };
 
   const handleSeedPricing = async () => {
@@ -213,7 +314,10 @@ export function PricingManagement() {
                       monthlyPrice: plan.monthlyPrice,
                       monthlyPromoPrice: plan.monthlyPromoPrice,
                       annualPrice: plan.annualPrice,
-                      annualPriceMonthly: plan.annualPriceMonthly,
+                      // Derived, never typed: annual ÷ 12.
+                      annualPriceMonthly: annualMonthlyEquivalent(
+                        plan.annualPrice
+                      ),
                       transactionFeePercent: plan.transactionFeePercent,
                       transactionFeeFixed: plan.transactionFeeFixed,
                       baseStorageGB: plan.baseStorageGB,
@@ -277,6 +381,7 @@ export function PricingManagement() {
                 <Input
                   type="number"
                   step="0.01"
+                  min="0"
                   value={plan.annualPrice}
                   onChange={(e) =>
                     updateField(
@@ -286,30 +391,34 @@ export function PricingManagement() {
                     )
                   }
                 />
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Charged once a year. The monthly figure below is derived from
+                  this number.
+                </p>
               </div>
 
               <div>
                 <Label>Annual Monthly Equivalent ($)</Label>
                 <Input
-                  type="number"
-                  step="0.01"
-                  value={plan.annualPriceMonthly}
-                  onChange={(e) =>
-                    updateField(
-                      index,
-                      "annualPriceMonthly",
-                      parseFloat(e.target.value) || 0
-                    )
-                  }
+                  readOnly
+                  disabled
+                  value={annualMonthlyEquivalent(plan.annualPrice).toFixed(
+                    2
+                  )}
                 />
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Annual price ÷ 12, calculated automatically.
+                </p>
               </div>
 
               {/* Transaction Fees */}
-              <div>
-                <Label>Transaction Fee (%)</Label>
+              <div className="pt-2">
+                <Label>Platform fee (%)</Label>
                 <Input
                   type="number"
                   step="0.1"
+                  min="0"
+                  max="100"
                   value={plan.transactionFeePercent}
                   onChange={(e) =>
                     updateField(
@@ -322,10 +431,11 @@ export function PricingManagement() {
               </div>
 
               <div>
-                <Label>Transaction Fee Fixed ($)</Label>
+                <Label>Platform fee fixed ($)</Label>
                 <Input
                   type="number"
                   step="0.01"
+                  min="0"
                   value={plan.transactionFeeFixed}
                   onChange={(e) =>
                     updateField(
@@ -384,6 +494,8 @@ export function PricingManagement() {
                   }
                 />
               </div>
+
+              {renderTotals(plan)}
 
               {/* Popular Badge */}
               <div className="flex items-center justify-between pt-2">

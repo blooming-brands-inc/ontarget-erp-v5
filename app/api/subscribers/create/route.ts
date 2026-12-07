@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { createAuditLog, AUDIT_ACTIONS } from "@/lib/audit-log";
 import { validateSessionForAPI } from "@/lib/validate-session";
+import { TRIAL_PERIOD_DAYS } from "@/lib/plan-limits";
 
 const subscriberCreateSchema = z
   .object({
@@ -36,10 +37,16 @@ const subscriberCreateSchema = z
     status: z.enum(["TRIAL", "ACTIVE", "PAST_DUE", "SUSPENDED", "CANCELLED"], {
       message: "Status is required",
     }),
+    // The platform offers one trial length. A super admin choosing a longer
+    // trial would hand out a contract the pricing page does not describe, so the
+    // server refuses it rather than silently shortening it.
     trialDays: z
       .number()
       .min(0, "Trial days must be at least 0")
-      .max(365, "Trial days cannot exceed 365"),
+      .max(
+        TRIAL_PERIOD_DAYS,
+        `Trial cannot exceed ${TRIAL_PERIOD_DAYS} days`
+      ),
     address: z
       .object({
         addressLine1: z.string().optional(),
