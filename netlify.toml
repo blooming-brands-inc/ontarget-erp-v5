@@ -24,6 +24,23 @@
 # context overrides below.
 [build]
   command = "npx prisma generate && npx prisma migrate deploy && npm run db:setup-schema && (git diff --stat -- lib/setup-schema.generated.ts || true) && npm run build"
+  # Skip deploy-preview builds. Netlify runs `ignore` before the build and
+  # cancels it when the command exits 0, so a pull request costs no build
+  # minutes. `$CONTEXT` is set by Netlify for every deploy (production,
+  # deploy-preview, branch-deploy); anything that is not a preview keeps
+  # building, so this cannot disable a production deploy by accident.
+  #
+  # Why: every push to a pull request used to mint a preview build. On
+  # 2026-12-07 the site recorded 89 deploys (46 previews, 43 production
+  # attempts) and exhausted the account's build allowance, after which every
+  # production deploy was skipped with "Skipped due to account credit usage
+  # exceeded" and merged work stopped reaching the site.
+  #
+  # Work is built locally (`npm run build`) and pushed once, when it is ready.
+  # To get a preview for one pull request, change this line in that branch to
+  # `ignore = "exit 1"` -- it spends a build, so only when a preview is really
+  # needed. Delete the line entirely to bring previews back for good.
+  ignore = 'test "$CONTEXT" = "deploy-preview" && exit 0 || exit 1'
 
 [build.environment]
   NEXT_TELEMETRY_DISABLED = "1"
@@ -63,6 +80,9 @@
 # an unmerged pull request's schema changes to production, and a rejected PR
 # would leave them behind with no code to match. Previews therefore build
 # without the migration step; production applies them on merge.
+#
+# Preview builds are skipped by the `ignore` command in [build] above; the
+# command here still describes what a preview would run if it were enabled.
 [context.deploy-preview]
   command = "npx prisma generate && npm run db:setup-schema && (git diff --stat -- lib/setup-schema.generated.ts || true) && npm run build"
 
