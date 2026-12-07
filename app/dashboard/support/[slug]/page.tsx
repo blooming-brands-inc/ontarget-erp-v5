@@ -1351,15 +1351,6 @@
 // import { Label } from "@/components/ui/label";
 // import { Textarea } from "@/components/ui/textarea";
 
-// // Import Quill Styles
-// import "react-quill-new/dist/quill.snow.css";
-
-// // Dynamically import ReactQuill to prevent SSR errors
-// const ReactQuill = dynamic(() => import("react-quill-new"), {
-//   ssr: false,
-//   loading: () => <div className="h-64 bg-muted animate-pulse rounded-md" />,
-// });
-
 // // --- Types ---
 // interface SupportArticle {
 //   id: string;
@@ -1764,19 +1755,6 @@
 //                 </div>
 //               </div>
 
-//               {/* Quill Editor */}
-//               <div className="grid gap-2">
-//                 <Label>Content</Label>
-//                 <div className="bg-background">
-//                   <ReactQuill
-//                     theme="snow"
-//                     value={editorContent}
-//                     onChange={setEditorContent}
-//                     modules={modules}
-//                     className="h-[400px] mb-12" // mb-12 handles the toolbar height offset
-//                   />
-//                 </div>
-//               </div>
 //             </div>
 //           ) : (
 //             <div
