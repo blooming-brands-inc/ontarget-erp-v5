@@ -126,7 +126,7 @@
     "react-quill-new": "^3.6.0",
     "recharts": "^3.4.1",
     "sharp": "^0.35.6",
-    "sinon": "^21.0.0",
+    "sinon": "^21.1.2",
     "sonner": "^2.0.7",
     "speakeasy": "^2.0.0",
     "stripe": "^19.3.1",
