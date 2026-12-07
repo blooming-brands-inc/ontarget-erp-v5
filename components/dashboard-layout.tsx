@@ -55,12 +55,14 @@ const DEFAULT_BRANDING: DashboardBranding = {
 
 let brandingCache: DashboardBranding | null = null;
 let companyCountCache: number | null = null;
+let companyRoleCache: string | null = null;
 let sidebarCollapsed = false;
 
 /** Cleared on sign-out so the next user never sees the previous session's menu. */
 function resetDashboardShellCache() {
   brandingCache = null;
   companyCountCache = null;
+  companyRoleCache = null;
   sidebarCollapsed = false;
 }
 
@@ -204,7 +206,42 @@ export function DashboardLayout({
   }, [user?.role, fetchCompanyCount]);
 
   // Get menu items based on user role, company count, and plan
-  const menuItems = getRoleMenuItems(user?.role || "GUEST", companyCount);
+  // Managers invited before the user role followed the company membership are
+  // still STAFF on their user record, which hides Workforce, Orders and
+  // Testimonials. Ask for the membership role once and show the manager menu.
+  const [companyRole, setCompanyRole] = React.useState<string | null>(
+    companyRoleCache
+  );
+
+  React.useEffect(() => {
+    if (companyRoleCache !== null) return;
+    const role = user?.role;
+    if (role !== "STAFF" && role !== "CONTRACTOR") return;
+
+    let cancelled = false;
+    fetch("/api/auth/me")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        const membershipRole = data?.user?.companyRole;
+        if (cancelled || typeof membershipRole !== "string") return;
+        companyRoleCache = membershipRole;
+        setCompanyRole(membershipRole);
+      })
+      .catch(() => {
+        // Falling back to the staff menu is safe.
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.role]);
+
+  const menuRole =
+    user?.role === "STAFF" && companyRole === "MANAGER"
+      ? "MANAGER"
+      : user?.role || "GUEST";
+
+  const menuItems = getRoleMenuItems(menuRole, companyCount);
 
   const handleSignOut = async () => {
     try {

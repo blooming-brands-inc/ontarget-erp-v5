@@ -252,7 +252,10 @@ export async function POST(request: NextRequest): Promise<Response> {
             name,
             email,
             password: hashedPassword,
-            role: "STAFF", // Staff members get STAFF role (not ERP_CUSTOMER)
+            // Menus, page guards and /api/auth/me all resolve company features
+            // from the user role, so a manager invited as STAFF only ever saw
+            // the staff menu (no Workforce, Orders or Testimonials).
+            role: role === "MANAGER" ? "MANAGER" : "STAFF",
             plan: "COMPANY_STAFF", // Staff are on company staff subscription plan
             emailVerified: new Date(), // Auto-verify staff members created by admins
             addressLine1: addressLine1 || undefined,
