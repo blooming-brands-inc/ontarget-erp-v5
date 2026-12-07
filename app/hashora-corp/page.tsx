@@ -557,8 +557,8 @@ export default function SetupPage() {
 
       <footer className="border-t border-ot-line bg-ot-surface-1 py-4">
         <p className="mx-auto max-w-7xl px-6 font-ot-display text-ot-label-sm text-ot-fg-muted">
-          © {new Date().getFullYear()} OnTarget ERP System. Lowell,
-          Massachusetts.
+          © {new Date().getFullYear()} Blooming Brands Inc · OnTarget ERP.
+          Boston, Massachusetts.
         </p>
       </footer>
     </div>

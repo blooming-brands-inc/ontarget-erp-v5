@@ -109,9 +109,10 @@ export async function GET(request: NextRequest) {
   });
 
   const body = renderFeed({
-    title: "OnTarget Brands",
+    title: "Blooming Brands Inc · OnTarget ERP",
     link: root,
-    description: "Product updates and articles from OnTarget Brands.",
+    description:
+      "Product updates and articles for OnTarget ERP, published by Blooming Brands Inc.",
     selfLink: new URL(FEED_PATH, root).toString(),
     lastBuildDate: newestUpdate ?? new Date(),
     items,
