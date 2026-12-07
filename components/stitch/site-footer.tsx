@@ -1,52 +1,156 @@
 import Link from "next/link";
+import { Mail, Phone } from "lucide-react";
 
 import { BrandLogo } from "./brand-logo";
 
-const FOOTER_LINKS = [
-  { label: "Trust Chain", href: "#trust-chain" },
-  { label: "Capabilities", href: "#capabilities" },
-  { label: "Live Proof", href: "#ledger-log" },
-  { label: "Pricing", href: "#pricing" },
-  { label: "Sign In", href: "/login" },
+type FooterLink = { label: string; href: string; external?: boolean };
+
+type FooterColumn = { title: string; links: FooterLink[] };
+
+/**
+ * Only links that actually resolve: the marketing pages added with this footer
+ * (platform, about, careers, press, terms, privacy) and the landing-page
+ * sections. Add a route before adding a link — a footer that ships 404s is
+ * worse than one that omits them.
+ */
+const COLUMNS: FooterColumn[] = [
+  {
+    title: "Platform",
+    links: [
+      { label: "Overview", href: "/platform" },
+      { label: "Capabilities", href: "/#capabilities" },
+      { label: "Trust Chain", href: "/#trust-chain" },
+      { label: "Live Proof", href: "/#ledger-log" },
+      { label: "Security model", href: "/platform#security" },
+    ],
+  },
+  {
+    title: "Company",
+    links: [
+      { label: "About", href: "/about" },
+      { label: "Careers", href: "/careers" },
+      { label: "Press", href: "/press" },
+      { label: "Pricing", href: "/#pricing" },
+    ],
+  },
+  {
+    title: "Get started",
+    links: [
+      { label: "Start free trial", href: "/register" },
+      { label: "Sign in", href: "/login" },
+      { label: "Talk to sales", href: "mailto:sales@blooming-brands.com" },
+      { label: "Support", href: "mailto:support@blooming-brands.com" },
+    ],
+  },
 ];
+
+const LINK_CLASS =
+  "font-ot-body text-ot-body text-ot-fg-muted transition-colors duration-[120ms] hover:text-ot-fg";
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-ot-line bg-ot-surface-1 py-8">
-      <div className="mx-auto flex max-w-7xl flex-col justify-between gap-6 px-6 md:flex-row md:items-center">
-        <div className="flex flex-col gap-2">
-          <BrandLogo className="h-8" />
-          <p className="max-w-xl font-ot-body text-ot-body text-ot-fg-muted">
-            Immutable business records powered by Hedera Consensus Service. Created
-            by Blooming Brands Inc.
-          </p>
+    <footer className="border-t border-ot-line bg-ot-surface-1 pt-16 pb-8">
+      <div className="mx-auto max-w-7xl px-6">
+        <div className="grid grid-cols-1 gap-12 border-b border-ot-line pb-12 lg:grid-cols-12">
+          <div className="flex flex-col gap-5 lg:col-span-4">
+            <BrandLogo className="h-9" />
+            <p className="max-w-sm font-ot-body text-ot-body text-ot-fg-muted">
+              Multi-company ERP with an immutable audit ledger. Inventory,
+              workforce, projects, subscriptions and storefronts in one system,
+              with every significant event notarized through Hedera Consensus
+              Service.
+            </p>
+
+            <ul className="flex flex-col gap-2">
+              <li>
+                <a
+                  href="tel:+18888988008"
+                  className="inline-flex items-center gap-2 font-ot-body text-ot-body text-ot-fg-muted transition-colors duration-[120ms] hover:text-ot-fg"
+                >
+                  <Phone aria-hidden="true" className="h-4 w-4" />
+                  1 888 898 8008
+                </a>
+              </li>
+              <li>
+                <a
+                  href="mailto:hello@blooming-brands.com"
+                  className="inline-flex items-center gap-2 font-ot-body text-ot-body text-ot-fg-muted transition-colors duration-[120ms] hover:text-ot-fg"
+                >
+                  <Mail aria-hidden="true" className="h-4 w-4" />
+                  hello@blooming-brands.com
+                </a>
+              </li>
+            </ul>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-2 rounded-full bg-ot-accent-soft px-3 py-1 font-ot-display text-ot-label-sm text-ot-accent-soft-fg">
+                <span
+                  aria-hidden="true"
+                  className="inline-block h-2 w-2 rounded-full bg-ot-accent"
+                />
+                HEDERA VERIFIED
+              </span>
+              <span className="inline-flex items-center rounded-full border border-ot-line px-3 py-1 font-ot-display text-ot-label-sm text-ot-fg-muted">
+                BUILT BY BLOOMING BRANDS INC
+              </span>
+            </div>
+          </div>
+
+          <nav
+            aria-label="Footer"
+            className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-8"
+          >
+            {COLUMNS.map((column) => (
+              <div key={column.title} className="flex flex-col gap-4">
+                <h2 className="font-ot-display text-ot-label-sm text-ot-fg">
+                  {column.title.toUpperCase()}
+                </h2>
+                <ul className="flex flex-col gap-2.5">
+                  {column.links.map((link) => (
+                    <li key={`${column.title}-${link.label}`}>
+                      {link.href.startsWith("/") ? (
+                        <Link href={link.href} className={LINK_CLASS}>
+                          {link.label}
+                        </Link>
+                      ) : (
+                        <a href={link.href} className={LINK_CLASS}>
+                          {link.label}
+                        </a>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </nav>
         </div>
 
-        <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          {FOOTER_LINKS.map((link) =>
-            link.href.startsWith("#") ? (
-              <a
-                key={link.href}
-                href={link.href}
-                className="font-ot-display text-ot-label text-ot-fg-muted transition-colors duration-[120ms] hover:text-ot-fg"
-              >
-                {link.label}
-              </a>
-            ) : (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="font-ot-display text-ot-label text-ot-fg-muted transition-colors duration-[120ms] hover:text-ot-fg"
-              >
-                {link.label}
+        <div className="flex flex-col gap-4 pt-6 md:flex-row md:items-center md:justify-between">
+          <p className="font-ot-display text-ot-label-sm text-ot-fg-muted">
+            © {new Date().getFullYear()} OnTarget ERP System · Blooming Brands
+            Inc. Lowell, Massachusetts.
+          </p>
+          <ul className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <li>
+              <Link href="/terms" className={LINK_CLASS}>
+                Terms of Service
               </Link>
-            )
-          )}
-        </nav>
-
-        <p className="font-ot-display text-ot-label-sm text-ot-fg-muted">
-          © {new Date().getFullYear()} OnTarget ERP System. Lowell, Massachusetts.
-        </p>
+            </li>
+            <li>
+              <Link href="/privacy" className={LINK_CLASS}>
+                Privacy Policy
+              </Link>
+            </li>
+            <li>
+              <a href="mailto:abuse@blooming-brands.com" className={LINK_CLASS}>
+                Report abuse
+              </a>
+            </li>
+          </ul>
+          <p className="font-ot-display text-ot-label-sm text-ot-fg-muted">
+            Immutable business records powered by Hedera Consensus Service.
+          </p>
+        </div>
       </div>
     </footer>
   );

@@ -249,33 +249,44 @@ function RegisterForm() {
   const planDetails = {
     ESSENTIAL: {
       name: "Essential",
-      monthlyPrice: "$49.99",
-      annualPrice: "$42.49",
-      annualTotal: "$509.88",
-      features: ["Up to 10 users", "5GB storage", "Email support"],
+      monthlyPrice: "$999",
+      annualPrice: "$832.50",
+      annualTotal: "$9,990",
+      features: [
+        "1 company, 10 total users",
+        "HR, accounting & project management",
+        "Web hosting, CMS & AI site builder",
+        "Immutable audit ledger",
+        "50 GB storage",
+        "Email support",
+      ],
     },
     GROWTH: {
       name: "Growth",
-      monthlyPrice: "$149.99",
-      annualPrice: "$127.49",
-      annualTotal: "$1,529.88",
+      monthlyPrice: "$3,499",
+      annualPrice: "$2,915.83",
+      annualTotal: "$34,990",
       features: [
-        "Up to 50 users",
-        "50GB storage",
+        "Up to 3 companies, 50 total users",
+        "Everything in Essential",
+        "Plug-and-play ecommerce storefront",
+        "Multi-entity books",
+        "Custom branding & 250 GB storage",
         "Priority support",
-        "Advanced analytics",
       ],
     },
     ENTERPRISE: {
       name: "Enterprise",
-      monthlyPrice: "$349.99",
-      annualPrice: "$297.49",
-      annualTotal: "$3,569.88",
+      monthlyPrice: "$12,500",
+      annualPrice: "$10,416.67",
+      annualTotal: "$125,000",
       features: [
-        "Unlimited users",
-        "Unlimited storage",
+        "Unlimited companies, 25 users included",
+        "Extra seats $120/user, $95 to 250, $75 beyond",
+        "Everything in Growth",
+        "Dedicated ledger topic isolation",
+        "Custom integrations & 1 TB storage",
         "24/7 phone support",
-        "Custom integrations",
         "Dedicated account manager",
       ],
     },
@@ -417,7 +428,7 @@ function RegisterForm() {
         </h3>
         <p className="dark:text-gray-200 text-sm">
           {isTrial
-            ? "Start with a 14-day free trial • No credit card required"
+            ? "Start with a 30-day free trial • No credit card required"
             : "Start with a 30-day free trial • Cancel anytime"}
         </p>
       </div>

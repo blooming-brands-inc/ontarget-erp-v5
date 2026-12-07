@@ -3165,36 +3165,43 @@ export default function SettingsPage() {
                             Super Admin instructions
                           </h4>
                           <p className="mt-2 text-sm dark:text-gray-200">
-                            Configure the Hedera integration for your platform.
-                            Required steps:
+                            The order below is the shortest path that works —
+                            Create Topic signs a transaction with the credentials
+                            already stored, so it cannot run before the first
+                            save. The card underneath walks through the same
+                            steps next to the fields.
                           </p>
                           <ol className="mt-2 ml-4 list-decimal text-sm text-muted-foreground">
                             <li>
-                              Provide a Hedera <strong>Account ID</strong> and{" "}
-                              <strong>Private Key</strong>. These are encrypted
-                              at rest.
+                              Create an account and an ECDSA key at{" "}
+                              portal.hedera.com, starting on Testnet.
                             </li>
                             <li>
-                              Create a Hedera <strong>Topic</strong> on the
-                              network and enter its <strong>Topic ID</strong>.
+                              Enter the <strong>Account ID</strong> and{" "}
+                              <strong>HEX private key</strong>, then{" "}
+                              <strong>Save Configuration</strong>. Credentials are
+                              encrypted at rest.
                             </li>
                             <li>
-                              Use the <strong>Use Testnet</strong> toggle to
-                              switch environments while testing.
+                              <strong>Test Connection</strong> — proves the key
+                              belongs to the account and shows its HBAR balance.
                             </li>
                             <li>
-                              Set <strong>Enable Globally</strong> to activate
-                              the integration system-wide.
+                              <strong>Create Topic</strong> — creates a topic on
+                              the selected network and saves the ID for you.
+                            </li>
+                            <li>
+                              Turn on <strong>Enable Hedera anchoring</strong>{" "}
+                              and save again. Anchoring stays off until this is
+                              on.
                             </li>
                           </ol>
 
                           <p className="mt-3 text-sm dark:text-gray-200">
-                            You can also configure via the admin API:
-                            <code className="block mt-2 rounded px-2 py-1 bg-muted/20 text-xs">
-                              POST /api/admin/hedera-settings
-                            </code>
-                            JSON body:{" "}
-                            <code className="block mt-1 rounded px-2 py-1 bg-muted/20 text-xs">{`{ accountId, privateKey, topicId, useTestnet, isActive }`}</code>
+                            Unsure where you are? The status card at the top of
+                            the form shows Configured / Active / Network, and
+                            reports what is still missing when you try to enable
+                            too early.
                           </p>
 
                           <div className="mt-4 flex items-center gap-2">

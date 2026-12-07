@@ -208,20 +208,18 @@ export function EditProjectDialog({
 
       setCustomersLoading(true);
       try {
-        const response = await fetch("/api/customers/my-companies");
+        // Company-scoped list. A company with no customers is normal — the
+        // project is simply internal — so a failure here is not worth a toast.
+        const response = await fetch(
+          `/api/customers/company?companyId=${project.companyId}`
+        );
         const data = await response.json();
 
-        if (response.ok && data.customers) {
-          const filtered = (data.customers as CompanyCustomer[]).filter(
-            (c) => c.companyId === project.companyId
-          );
-          setCustomers(filtered);
-        } else {
-          toast.error("Failed to load customers");
+        if (response.ok && Array.isArray(data.customers)) {
+          setCustomers(data.customers as CompanyCustomer[]);
         }
       } catch (error) {
         console.error("Error fetching customers:", error);
-        toast.error("Failed to load customers");
       } finally {
         setCustomersLoading(false);
       }

@@ -356,6 +356,7 @@ export async function POST(req: NextRequest) {
       startDate,
       endDate,
       customerId,
+      projectType,
     } = body;
 
     if (!name || !teamId || !companyId) {
@@ -458,6 +459,26 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    // A project is either client work (a company customer) or internal
+    // corporate work. Internal projects have no customer, which is why the
+    // customer field must never be required to create one.
+    const resolvedProjectType: "INTERNAL" | "COMPANY_CUSTOMER" =
+      projectType === "COMPANY_CUSTOMER" || projectType === "INTERNAL"
+        ? projectType
+        : customerId
+          ? "COMPANY_CUSTOMER"
+          : "INTERNAL";
+
+    if (resolvedProjectType === "COMPANY_CUSTOMER" && !customerId) {
+      return NextResponse.json(
+        {
+          error:
+            "A customer project needs a customer. Create it as an internal project instead.",
+        },
+        { status: 400 }
+      );
+    }
+
     // Verify customer is a COMPANY_CUSTOMER of this company if provided
     if (customerId) {
       const customer = await db.companyMember.findFirst({
@@ -494,7 +515,8 @@ export async function POST(req: NextRequest) {
         companyId,
         projectManagerId,
         teamLeadId,
-        customerId: customerId || null,
+        customerId: resolvedProjectType === "INTERNAL" ? null : customerId,
+        projectType: resolvedProjectType,
         status,
         startDate: startDate ? new Date(startDate) : null,
         endDate: endDate ? new Date(endDate) : null,
@@ -589,15 +611,20 @@ export async function POST(req: NextRequest) {
       console.warn("[Project Folder] Failed to ensure project folder:", e);
     }
 
-    // Create audit log
-    await createAuditLog({
-      userId,
-      companyId,
-      action: "PROJECT_CREATED",
-      entityType: "Project",
-      entityId: project.id,
-      description: `Created project: ${name} in team ${team.name}`,
-    });
+    // Create audit log. A failed write here must not report the whole create as
+    // failed — the project row already exists.
+    try {
+      await createAuditLog({
+        userId,
+        companyId,
+        action: "PROJECT_CREATED",
+        entityType: "Project",
+        entityId: project.id,
+        description: `Created project: ${name} in team ${team.name}`,
+      });
+    } catch (auditError) {
+      console.error("Audit log failed for project creation:", auditError);
+    }
 
     return NextResponse.json({
       success: true,

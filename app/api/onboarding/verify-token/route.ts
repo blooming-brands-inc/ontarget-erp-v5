@@ -17,34 +17,12 @@ export async function GET(request: Request) {
       where: { token },
       include: {
         staff: {
-          include: {
-            company: {
-              select: {
-                id: true,
-                name: true,
-                logo: true,
-                logoLight: true,
-                logoDark: true,
-              },
-            },
-            user: {
-              select: {
-                id: true,
-                name: true,
-                email: true,
-              },
-            },
-            employmentDocuments: {
-              select: {
-                id: true,
-                docType: true,
-                fileName: true,
-                status: true,
-                uploadedAt: true,
-              },
-            },
-          },
-          // Fetch country and countryCode for country-specific requirements
+          // One `select` only. This query used to carry both an `include` and a
+          // `select` for `staff`, which Prisma rejects outright ("Please either
+          // use include or select, but not both at the same time"), so every
+          // verification returned 500 and every onboarding link rendered as
+          // "Invalid Link".
+          // Fetches country and countryCode for country-specific requirements.
           select: {
             id: true,
             userId: true,

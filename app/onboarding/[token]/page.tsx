@@ -69,6 +69,8 @@ export default function OnboardingPage() {
   const token = params.token as string;
 
   const [loading, setLoading] = useState(true);
+  // Why verification failed, so a server error is not reported as a dead link.
+  const [failure, setFailure] = useState<string | null>(null);
   const [onboardingData, setOnboardingData] = useState<OnboardingData | null>(
     null
   );
@@ -86,13 +88,24 @@ export default function OnboardingPage() {
 
       if (!response.ok) {
         if (data.expired) {
+          setFailure(
+            "This link expired before your onboarding was finished. Ask your administrator to reactivate your onboarding for a new 48-hour link."
+          );
           toast.error(
             "Your onboarding link has expired. Please contact your administrator."
           );
         } else if (data.alreadyCompleted) {
           toast.success("Onboarding already completed!");
           setTimeout(() => router.push("/dashboard"), 2000);
+        } else if (response.status >= 500) {
+          setFailure(
+            "We could not verify this link just now. Please try again in a moment."
+          );
+          toast.error("Could not verify the onboarding link");
         } else {
+          setFailure(
+            data.error || "This onboarding link is invalid or has expired."
+          );
           toast.error(data.error || "Invalid onboarding link");
         }
         return;
@@ -101,6 +114,9 @@ export default function OnboardingPage() {
       setOnboardingData(data);
     } catch (error) {
       console.error("Token verification error:", error);
+      setFailure(
+        "We could not reach the server to verify this link. Please try again."
+      );
       toast.error("Failed to verify onboarding link");
     } finally {
       setLoading(false);
@@ -246,7 +262,7 @@ export default function OnboardingPage() {
           <CardHeader>
             <CardTitle>Invalid Link</CardTitle>
             <CardDescription>
-              This onboarding link is invalid or has expired.
+              {failure ?? "This onboarding link is invalid or has expired."}
             </CardDescription>
           </CardHeader>
           <CardContent>

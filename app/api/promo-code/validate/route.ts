@@ -52,7 +52,9 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Return valid promo code details
+    // Return valid promo code details. `appliesTo` tells the plan picker
+    // whether the discount is for the first month or every month, and
+    // `amountOff` carries a flat rate discount.
     return NextResponse.json({
       valid: true,
       promoCode: {
@@ -60,8 +62,10 @@ export async function POST(req: NextRequest) {
         code: promoCode.code,
         description: promoCode.description,
         discountType: promoCode.discountType,
-        flatFeeAmount: promoCode.flatFeeAmount?.toNumber(),
+        flatFeeAmount: promoCode.flatFeeAmount?.toNumber() ?? null,
         percentageOff: promoCode.percentageOff,
+        amountOff: promoCode.amountOff?.toNumber() ?? null,
+        appliesTo: promoCode.appliesTo,
         freeTrialDays: promoCode.freeTrialDays,
       },
     });

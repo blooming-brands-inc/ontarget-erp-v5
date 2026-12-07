@@ -155,58 +155,68 @@ export async function POST(request: NextRequest) {
     // Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // Create the customer user
-    const customer = await db.user.create({
-      data: {
-        name: name,
-        email: email,
-        password: hashedPassword,
-        role: "COMPANY_CUSTOMER",
-        plan: "COMPANY_CUSTOMER", // Company customers don't have subscription plans
-        emailVerified: new Date(), // Auto-verify customers created by company admins
-        addressLine1: address?.addressLine1,
-        addressLine2: address?.addressLine2,
-        city: address?.city,
-        state: address?.state,
-        country: address?.country,
-        countryCode: address?.countryCode,
-        postalCode: address?.postalCode,
-        latitude: address?.latitude,
-        longitude: address?.longitude,
-      },
-    });
+    // A customer is a user plus its company membership. Writing them one at a
+    // time left an orphan account whenever the membership insert failed: the
+    // login existed, but every customer list reads memberships, so the customer
+    // was invisible and the admin saw a failure on top of it.
+    const customer = await db.$transaction(async (tx) => {
+      const createdUser = await tx.user.create({
+        data: {
+          name: name,
+          email: email,
+          password: hashedPassword,
+          role: "COMPANY_CUSTOMER",
+          plan: "COMPANY_CUSTOMER", // Company customers don't have subscription plans
+          emailVerified: new Date(), // Auto-verify customers created by company admins
+          addressLine1: address?.addressLine1,
+          addressLine2: address?.addressLine2,
+          city: address?.city,
+          state: address?.state,
+          country: address?.country,
+          countryCode: address?.countryCode,
+          postalCode: address?.postalCode,
+          latitude: address?.latitude,
+          longitude: address?.longitude,
+        },
+      });
 
-    // Create company membership for the customer
-    await db.companyMember.create({
-      data: {
-        userId: customer.id,
-        companyId: companyId,
-        role: "STAFF", // Default company role for customers
-      },
-    });
-
-    // Create audit log entry
-    await db.auditLog.create({
-      data: {
-        userId: user.id,
-        action: "CREATE_CUSTOMER",
-        entityType: "User",
-        entityId: customer.id,
-        description: `Created customer: ${customer.name} (${customer.email})`,
-        metadata: JSON.stringify({
-          customerName: customer.name,
-          customerEmail: customer.email,
-          customerId: customer.id,
+      await tx.companyMember.create({
+        data: {
+          userId: createdUser.id,
           companyId: companyId,
-          companyName: company.name,
-        }),
-        companyId: companyId,
-        ipAddress:
-          request.headers.get("x-forwarded-for") ||
-          request.headers.get("x-real-ip") ||
-          "unknown",
-      },
+          role: "STAFF", // Default company role for customers
+        },
+      });
+
+      return createdUser;
     });
+
+    // An audit write is not allowed to turn a successful create into an error.
+    try {
+      await db.auditLog.create({
+        data: {
+          userId: user.id,
+          action: "CREATE_CUSTOMER",
+          entityType: "User",
+          entityId: customer.id,
+          description: `Created customer: ${customer.name} (${customer.email})`,
+          metadata: JSON.stringify({
+            customerName: customer.name,
+            customerEmail: customer.email,
+            customerId: customer.id,
+            companyId: companyId,
+            companyName: company.name,
+          }),
+          companyId: companyId,
+          ipAddress:
+            request.headers.get("x-forwarded-for") ||
+            request.headers.get("x-real-ip") ||
+            "unknown",
+        },
+      });
+    } catch (auditError) {
+      console.error("Failed to write CREATE_CUSTOMER audit log:", auditError);
+    }
 
     return NextResponse.json({
       success: true,

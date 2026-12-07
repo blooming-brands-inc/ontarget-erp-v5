@@ -24,6 +24,30 @@ async function safeFetch(url: string, options: RequestInit = {}) {
   }
 }
 
+// Pages that stay online before an install is finished: the marketing site, the
+// public storefronts it links to, and the brand assets the press page downloads.
+// The setup gate exists to funnel a fresh install to /setup — not to take the
+// sales site offline because the database has no super admin yet.
+const PUBLIC_PATHS = new Set([
+  "/",
+  "/about",
+  "/careers",
+  "/press",
+  "/platform",
+  "/terms",
+  "/privacy",
+  "/life-proof",
+  // The read-only demo is part of the sales site: a visitor follows it from the
+  // landing CTA before they have an account, so the setup gate must not send
+  // them to /setup.
+  "/demo",
+]);
+const PUBLIC_PREFIXES = ["/store", "/brand"];
+
+const isPublicPath = (pathname: string) =>
+  PUBLIC_PATHS.has(pathname) ||
+  PUBLIC_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const response = NextResponse.next();
@@ -73,15 +97,21 @@ export async function proxy(request: NextRequest) {
   response.headers.set("Cross-Origin-Resource-Policy", "same-origin");
 
   // Content Security Policy
+  // Every third-party origin a feature needs has to be listed here: this policy
+  // is what blocked the in-browser background removal (it downloads its model
+  // from staticimgly.com) and Google Tag Manager (its loader host), and a
+  // blocked request surfaces in the app only as "Failed to fetch".
   const csp = [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://js.stripe.com https://maps.googleapis.com https://photon.komoot.io",
+    "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://js.stripe.com https://maps.googleapis.com https://photon.komoot.io https://www.googletagmanager.com",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' data: https://fonts.gstatic.com",
     "img-src 'self' data: blob: https: http:",
     "media-src 'self' blob:",
-    "connect-src 'self' https://api.stripe.com https://photon.komoot.io https://maps.googleapis.com https://accounts.google.com https://github.com https://login.microsoftonline.com https://api.line.me https://www.linkedin.com https://open.weixin.qq.com https://login.yahoo.com https://oauth.yandex.com wss: ws:",
-    "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://accounts.google.com https://github.com https://login.microsoftonline.com",
+    // onnxruntime-web (background removal) starts its worker from a blob URL.
+    "worker-src 'self' blob:",
+    "connect-src 'self' https://api.stripe.com https://photon.komoot.io https://maps.googleapis.com https://accounts.google.com https://github.com https://login.microsoftonline.com https://api.line.me https://www.linkedin.com https://open.weixin.qq.com https://login.yahoo.com https://oauth.yandex.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://staticimgly.com wss: ws:",
+    "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://accounts.google.com https://github.com https://login.microsoftonline.com https://www.googletagmanager.com",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self' https://accounts.google.com https://github.com https://login.microsoftonline.com https://access.line.me https://www.linkedin.com https://api.login.yahoo.com https://oauth.yandex.com",
@@ -108,12 +138,17 @@ export async function proxy(request: NextRequest) {
     "</fonts/geist-sans.woff2>; rel=preload; as=font; crossorigin=anonymous"
   );
 
-  // Skip setup check for API routes, static files, and setup page itself
+  // Skip setup check for API routes, static files, the setup page itself, and
+  // the public marketing site. The marketing site is skipped deliberately: it
+  // must render whether or not an admin exists, so it cannot depend on the
+  // internal setup check being reachable (which differs per host - on Netlify
+  // the loopback fetch fails and the gate silently lets everything through).
   if (
     pathname.startsWith("/api") ||
     pathname.startsWith("/_next") ||
     pathname.startsWith("/setup") ||
     pathname.startsWith("/onboarding") ||
+    isPublicPath(pathname) ||
     pathname.includes(".")
   ) {
     return response;

@@ -31,22 +31,56 @@ interface DashboardLayoutProps {
   containerClassName?: string;
 }
 
+// Shell state that has to outlive a navigation.
+//
+// Every dashboard page renders <DashboardLayout> itself, so a client-side
+// navigation unmounts and remounts this component. Without a cache the sidebar
+// resets its collapsed state and refetches branding and the company count on
+// every click, which shows up as the whole menu refreshing.
+type DashboardBranding = {
+  name: string;
+  slogan: string;
+  logo: string | null;
+  logoLight: string | null;
+  logoDark: string | null;
+};
+
+const DEFAULT_BRANDING: DashboardBranding = {
+  name: "OnTarget ERP",
+  slogan: "People Driven & AI Insight",
+  logo: null,
+  logoLight: null,
+  logoDark: null,
+};
+
+let brandingCache: DashboardBranding | null = null;
+let companyCountCache: number | null = null;
+let companyRoleCache: string | null = null;
+let sidebarCollapsed = false;
+
+/** Cleared on sign-out so the next user never sees the previous session's menu. */
+function resetDashboardShellCache() {
+  brandingCache = null;
+  companyCountCache = null;
+  companyRoleCache = null;
+  sidebarCollapsed = false;
+}
+
 export function DashboardLayout({
   children,
   user,
   containerClassName,
 }: DashboardLayoutProps) {
-  const [isCollapsed, setIsCollapsed] = React.useState(false);
+  const [isCollapsed, setIsCollapsed] = React.useState(sidebarCollapsed);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = React.useState(false);
-  const [companyCount, setCompanyCount] = React.useState(0);
+  // Seeded from the previous mount, so a navigation cannot blank the badge.
+  const [companyCount, setCompanyCount] = React.useState(
+    () => companyCountCache ?? 0
+  );
   const [userImage, setUserImage] = React.useState(user?.image);
-  const [branding, setBranding] = React.useState({
-    name: "OnTarget ERP",
-    slogan: "People Driven & AI Insight",
-    logo: null as string | null,
-    logoLight: null as string | null,
-    logoDark: null as string | null,
-  });
+  // Seeded from the previous mount, so the logo does not pop in again.
+  const [branding, setBranding] =
+    React.useState<DashboardBranding>(() => brandingCache ?? DEFAULT_BRANDING);
   const pathname = usePathname();
   const router = useRouter();
   const { theme, resolvedTheme } = useTheme();
@@ -96,7 +130,9 @@ export function DashboardLayout({
       const response = await fetch("/api/company/my-companies");
       if (response.ok) {
         const data = await response.json();
-        setCompanyCount(data.count || 0);
+        const nextCount: number = data.count || 0;
+        companyCountCache = nextCount;
+        setCompanyCount(nextCount);
       }
     } catch (error) {
       console.error("Failed to fetch company count:", error);
@@ -108,7 +144,8 @@ export function DashboardLayout({
       const response = await fetch("/api/branding?context=dashboard");
       if (response.ok) {
         const data = await response.json();
-        setBranding(data);
+        brandingCache = data as DashboardBranding;
+        setBranding(brandingCache);
       }
     } catch (error) {
       console.error("Failed to fetch branding:", error);
@@ -153,14 +190,8 @@ export function DashboardLayout({
 
   // Update local user image when prop changes
   React.useEffect(() => {
-    console.log("👤 User image changed:", user?.image);
     setUserImage(user?.image);
   }, [user?.image]);
-
-  // Debug userImage state changes
-  React.useEffect(() => {
-    console.log("🖼️ UserImage state updated:", userImage);
-  }, [userImage]);
 
   // Fetch company count for menu
   React.useEffect(() => {
@@ -175,7 +206,42 @@ export function DashboardLayout({
   }, [user?.role, fetchCompanyCount]);
 
   // Get menu items based on user role, company count, and plan
-  const menuItems = getRoleMenuItems(user?.role || "GUEST", companyCount);
+  // Managers invited before the user role followed the company membership are
+  // still STAFF on their user record, which hides Workforce, Orders and
+  // Testimonials. Ask for the membership role once and show the manager menu.
+  const [companyRole, setCompanyRole] = React.useState<string | null>(
+    companyRoleCache
+  );
+
+  React.useEffect(() => {
+    if (companyRoleCache !== null) return;
+    const role = user?.role;
+    if (role !== "STAFF" && role !== "CONTRACTOR") return;
+
+    let cancelled = false;
+    fetch("/api/auth/me")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        const membershipRole = data?.user?.companyRole;
+        if (cancelled || typeof membershipRole !== "string") return;
+        companyRoleCache = membershipRole;
+        setCompanyRole(membershipRole);
+      })
+      .catch(() => {
+        // Falling back to the staff menu is safe.
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.role]);
+
+  const menuRole =
+    user?.role === "STAFF" && companyRole === "MANAGER"
+      ? "MANAGER"
+      : user?.role || "GUEST";
+
+  const menuItems = getRoleMenuItems(menuRole, companyCount);
 
   const handleSignOut = async () => {
     try {
@@ -185,6 +251,7 @@ export function DashboardLayout({
 
       if (response.ok) {
         // Redirect to home page after logout
+        resetDashboardShellCache();
         router.push("/");
         router.refresh();
       }
@@ -433,7 +500,10 @@ export function DashboardLayout({
             variant="outline"
             size="sm"
             className="w-full hover:bg-accent"
-            onClick={() => setIsCollapsed(!isCollapsed)}
+            onClick={() => {
+              sidebarCollapsed = !isCollapsed;
+              setIsCollapsed(sidebarCollapsed);
+            }}
             title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
             {isCollapsed ? (

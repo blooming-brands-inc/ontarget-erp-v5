@@ -345,7 +345,7 @@ export async function POST(
         name: "Minimalist Table",
         schema: {
           headline: "Pricing Plans",
-          subheadline: `All plans include 14-day free trial`,
+          subheadline: `All plans include 30-day free trial`,
           tiers: pricingTiers,
           showBillingToggle: false,
           showAnnualDiscount: false,

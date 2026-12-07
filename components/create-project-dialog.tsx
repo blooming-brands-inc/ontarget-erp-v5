@@ -128,6 +128,11 @@ export function CreateProjectDialog({
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [customerId, setCustomerId] = useState("none");
+  // Internal by default: corporate/platform work needs no customer record.
+  const [projectType, setProjectType] = useState<"INTERNAL" | "COMPANY_CUSTOMER">(
+    "INTERNAL"
+  );
+  const [customersLoadFailed, setCustomersLoadFailed] = useState(false);
 
   // Fetch teams when dialog opens
   useEffect(() => {
@@ -183,27 +188,32 @@ export function CreateProjectDialog({
     fetchStaff();
   }, [open, companyId]);
 
-  // Fetch company customers (COMPANY_CUSTOMER role) when dialog opens
+  // Fetch this company's customers when the dialog opens.
+  //
+  // The list is optional — a project with no customer is an internal corporate
+  // project, which is the default. So a company with zero customers, or a
+  // failed lookup, must not surface as a blocking "Failed to load customers"
+  // error: that made creating internal work impossible to reason about.
   useEffect(() => {
     const fetchCustomers = async () => {
       if (!open || !companyId) return;
 
       setCustomersLoading(true);
+      setCustomersLoadFailed(false);
       try {
-        const response = await fetch("/api/customers/my-companies");
+        const response = await fetch(
+          `/api/customers/company?companyId=${companyId}`
+        );
         const data = await response.json();
 
-        if (response.ok && data.customers) {
-          const filtered = (data.customers as CompanyCustomer[]).filter(
-            (c) => c.companyId === companyId
-          );
-          setCustomers(filtered);
+        if (response.ok && Array.isArray(data.customers)) {
+          setCustomers(data.customers as CompanyCustomer[]);
         } else {
-          toast.error("Failed to load customers");
+          setCustomersLoadFailed(true);
         }
       } catch (error) {
         console.error("Error fetching customers:", error);
-        toast.error("Failed to load customers");
+        setCustomersLoadFailed(true);
       } finally {
         setCustomersLoading(false);
       }
@@ -252,6 +262,11 @@ export function CreateProjectDialog({
       return;
     }
 
+    if (projectType === "COMPANY_CUSTOMER" && customerId === "none") {
+      toast.error("Select a customer, or set the project type to Internal");
+      return;
+    }
+
     setLoading(true);
     try {
       const response = await fetch("/api/projects", {
@@ -268,7 +283,8 @@ export function CreateProjectDialog({
           teamLeadId: teamLeadId === "none" ? null : teamLeadId,
           startDate: startDate || null,
           endDate: endDate || null,
-          customerId: customerId === "none" ? null : customerId,
+          projectType,
+          customerId: projectType === "INTERNAL" ? null : customerId,
         }),
       });
 
@@ -302,6 +318,7 @@ export function CreateProjectDialog({
       setStartDate("");
       setEndDate("");
       setCustomerId("none");
+      setProjectType("INTERNAL");
       onOpenChange(false);
     }
   };
@@ -505,38 +522,77 @@ export function CreateProjectDialog({
             )}
           </div>
 
-          {/* Customer (Company Customer) */}
+          {/* Project type — decides whether a customer is needed at all */}
           <div className="space-y-2">
-            <Label htmlFor="customer">
-              Customer{" "}
-              <span className="dark:text-gray-200 text-xs font-normal">
-                (Company customer, optional)
-              </span>
+            <Label htmlFor="projectType">
+              Project Type <span className="text-destructive">*</span>
             </Label>
-            {customersLoading ? (
-              <div className="flex items-center justify-center py-4 border rounded-lg">
-                <Loader2 className="h-5 w-5 animate-spin dark:text-gray-200" />
-              </div>
-            ) : (
-              <Select value={customerId} onValueChange={setCustomerId}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select customer" />
-                </SelectTrigger>
-                <SelectContent className="bg-gray-50">
-                  <SelectItem value="none">None</SelectItem>
-                  {customers.map((customer) => (
-                    <SelectItem key={customer.id} value={customer.id}>
-                      <div className="flex items-center gap-2">
-                        <span>
-                          {customer.name || customer.email || "Customer"}
-                        </span>
-                      </div>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
+            <Select
+              value={projectType}
+              onValueChange={(value) => {
+                const next = value as "INTERNAL" | "COMPANY_CUSTOMER";
+                setProjectType(next);
+                if (next === "INTERNAL") setCustomerId("none");
+              }}
+            >
+              <SelectTrigger id="projectType">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="bg-gray-50">
+                <SelectItem value="INTERNAL">
+                  Internal — corporate work, no customer
+                </SelectItem>
+                <SelectItem value="COMPANY_CUSTOMER">
+                  Customer — billable work for a customer
+                </SelectItem>
+              </SelectContent>
+            </Select>
+            <p className="text-xs dark:text-gray-200">
+              {projectType === "INTERNAL"
+                ? "Internal projects belong to the company itself — platform and corporate work. No customer record is required."
+                : "Customer projects are billed to a company customer and show under that customer's account."}
+            </p>
           </div>
+
+          {/* Customer (Company Customer) — only for customer projects */}
+          {projectType === "COMPANY_CUSTOMER" && (
+            <div className="space-y-2">
+              <Label htmlFor="customer">
+                Customer <span className="text-destructive">*</span>
+              </Label>
+              {customersLoading ? (
+                <div className="flex items-center justify-center py-4 border rounded-lg">
+                  <Loader2 className="h-5 w-5 animate-spin dark:text-gray-200" />
+                </div>
+              ) : customers.length === 0 ? (
+                <Alert>
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription>
+                    {customersLoadFailed
+                      ? "Could not load this company's customers. Set the project type to Internal to create corporate work without one."
+                      : "This company has no customers yet. Add a customer first, or set the project type to Internal for corporate work."}
+                  </AlertDescription>
+                </Alert>
+              ) : (
+                <Select value={customerId} onValueChange={setCustomerId}>
+                  <SelectTrigger id="customer">
+                    <SelectValue placeholder="Select customer" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-gray-50">
+                    {customers.map((customer) => (
+                      <SelectItem key={customer.id} value={customer.id}>
+                        <div className="flex items-center gap-2">
+                          <span>
+                            {customer.name || customer.email || "Customer"}
+                          </span>
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </div>
+          )}
 
           {/* Team Lead */}
           <div className="space-y-2">

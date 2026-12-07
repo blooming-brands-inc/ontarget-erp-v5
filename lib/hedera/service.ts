@@ -80,7 +80,7 @@ const MIRROR_NODES: Record<string, string> = {
   PREVIEWNET: "https://previewnet.mirrornode.hedera.com",
 };
 
-function mirrorNodeBase(network: string | null): string {
+export function mirrorNodeBase(network: string | null): string {
   return (
     MIRROR_NODES[(network || "TESTNET").toUpperCase()] ??
     MIRROR_NODES.TESTNET
@@ -128,7 +128,7 @@ function safeMirrorPath(segments: string[]): string | null {
   return encoded.join("/");
 }
 
-async function readMirrorNode<T>(
+export async function readMirrorNode<T>(
   network: string | null,
   path: string
 ): Promise<T | null> {

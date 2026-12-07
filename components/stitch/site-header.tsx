@@ -7,11 +7,16 @@ import { Menu, X } from "lucide-react";
 import { BrandLogo } from "./brand-logo";
 import { StitchThemeToggle } from "./theme-toggle";
 
+/**
+ * Absolute paths for the landing-page sections: the header is rendered on the
+ * marketing pages too, where a bare `#trust-chain` would go nowhere.
+ */
 const NAV_ITEMS = [
-  { label: "Trust Chain", href: "#trust-chain" },
-  { label: "Capabilities", href: "#capabilities" },
-  { label: "Live Proof", href: "#ledger-log" },
-  { label: "Pricing", href: "#pricing" },
+  { label: "Platform", href: "/platform" },
+  { label: "Trust Chain", href: "/#trust-chain" },
+  { label: "Capabilities", href: "/#capabilities" },
+  { label: "Pricing", href: "/#pricing" },
+  { label: "About", href: "/about" },
 ];
 
 const PRIMARY_LINK =

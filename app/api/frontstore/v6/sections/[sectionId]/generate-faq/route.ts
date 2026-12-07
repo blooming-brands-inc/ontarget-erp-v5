@@ -35,7 +35,7 @@ function generateFallbackFAQs(
       {
         id: "1",
         question: "How does the free trial work?",
-        answer: `You get full access to all features for 14 days. No credit card required. After the trial, choose a plan that fits your needs or downgrade to our free tier.`,
+        answer: `You get full access to all features for 30 days. No credit card required. After the trial, choose a plan that fits your needs or downgrade to our free tier.`,
         category: "Getting Started",
       },
       {
@@ -166,7 +166,7 @@ function generateFallbackFAQs(
       {
         id: "3",
         question: "How much does it cost?",
-        answer: `We offer flexible pricing starting at $29/month. Check our pricing page for detailed plan comparisons. We also offer a 14-day free trial with no credit card required.`,
+        answer: `We offer flexible pricing starting at $29/month. Check our pricing page for detailed plan comparisons. We also offer a 30-day free trial with no credit card required.`,
         category: "Pricing",
       },
       {

@@ -6,35 +6,65 @@ import { validateSessionForAPI } from "@/lib/validate-session";
 import { decryptStorageSecrets } from "@/lib/storage/adapters";
 
 /**
- * Kicks off the Google Drive authorization. The client id/secret must already
- * be saved on the active GOOGLE_DRIVE provider row, because Google returns the
- * refresh token only after a real consent round trip.
+ * Kicks off Google Drive authorization.
+ *
+ * `?scope=GLOBAL` connects the platform's shared drive and needs the client
+ * id/secret saved on the global provider row. `?scope=<companyId>` connects a
+ * company's own drive: it reuses the platform OAuth client the super admin
+ * configured, verifies the caller owns or administers that company, and never
+ * asks the customer for a client id or secret.
  */
 export async function GET(request: NextRequest) {
   const settingsUrl = new URL("/dashboard/settings", request.url);
+  const scope = request.nextUrl.searchParams.get("scope") || "GLOBAL";
+  const isGlobal = scope === "GLOBAL";
 
   const validation = await validateSessionForAPI(request);
   if (!validation.valid) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
 
-  if (!["SUPER_ADMIN", "ADMIN"].includes(validation.user.role)) {
-    settingsUrl.searchParams.set("storageError", "forbidden");
-    return NextResponse.redirect(settingsUrl);
+  if (isGlobal) {
+    if (!["SUPER_ADMIN", "ADMIN"].includes(validation.user.role)) {
+      settingsUrl.searchParams.set("storageError", "forbidden");
+      return NextResponse.redirect(settingsUrl);
+    }
+  } else if (validation.user.role !== "SUPER_ADMIN") {
+    // Company connection: the owner of the workspace, or an admin of it. That
+    // covers an ERP customer connecting their own drive with one click.
+    const company = await db.company.findFirst({
+      where: {
+        id: scope,
+        OR: [
+          { ownerId: validation.user.id },
+          { members: { some: { userId: validation.user.id, role: "ADMIN" } } },
+        ],
+      },
+      select: { id: true },
+    });
+
+    if (!company) {
+      settingsUrl.searchParams.set("storageError", "forbidden");
+      return NextResponse.redirect(settingsUrl);
+    }
   }
 
-  const provider = await db.storageProvider.findFirst({
-    where: { provider: "GOOGLE_DRIVE", isActive: true },
+  // Client credentials come from the platform configuration in both cases; a
+  // company row only ever stores its own refresh token.
+  const credentialProvider = await db.storageProvider.findFirst({
+    where: isGlobal
+      ? { provider: "GOOGLE_DRIVE", isActive: true }
+      : { provider: "GOOGLE_DRIVE", scope: "GLOBAL", isActive: true },
     orderBy: { updatedAt: "desc" },
   });
 
-  if (!provider) {
+  if (!credentialProvider) {
     settingsUrl.searchParams.set("storageError", "save_credentials_first");
     return NextResponse.redirect(settingsUrl);
   }
 
   const config = decryptStorageSecrets(
-    JSON.parse(provider.config || "{}") as Record<string, unknown>
+    JSON.parse(credentialProvider.config || "{}") as Record<string, unknown>
   );
   const clientId = typeof config.clientId === "string" ? config.clientId : "";
   if (!clientId) {
@@ -45,6 +75,14 @@ export async function GET(request: NextRequest) {
   const state = randomUUID();
   const cookieStore = await cookies();
   cookieStore.set("gd_oauth_state", state, {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 600,
+    secure: process.env.NODE_ENV === "production",
+  });
+  // Which provider row the returned token belongs to.
+  cookieStore.set("gd_oauth_scope", scope, {
     httpOnly: true,
     sameSite: "lax",
     path: "/",

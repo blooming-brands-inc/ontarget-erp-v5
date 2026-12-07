@@ -4,7 +4,8 @@ import nodemailer from "nodemailer";
 import { Client } from "@microsoft/microsoft-graph-client";
 import { ClientSecretCredential } from "@azure/identity";
 import { validateSessionForAPI } from "@/lib/validate-session";
-import { decrypt } from "@/lib/encryption";
+import { tryDecrypt } from "@/lib/encryption";
+import { deriveSesSmtpPassword } from "@/lib/email/ses-smtp";
 
 const testSchema = z.object({
   provider: z.enum([
@@ -37,6 +38,7 @@ const testSchema = z.object({
   office365ClientId: z.string().optional(),
   office365ClientSecret: z.string().optional(),
   office365FromEmail: z.string().optional(),
+  resendApiKey: z.string().optional(),
   fromEmail: z.string(),
 });
 
@@ -155,10 +157,11 @@ export async function POST(req: NextRequest) {
 
           // Create a client credential and Graph client for app-only send
           try {
-            // Decrypt the client secret (it's encrypted in the database)
-            const decryptedSecret = data.office365ClientSecret
-              ? decrypt(String(data.office365ClientSecret))
-              : "";
+            // The form posts the secret the operator just typed (plaintext); a
+            // value read back from the database is encrypted. Accept both.
+            const decryptedSecret = tryDecrypt(
+              String(data.office365ClientSecret || "")
+            );
 
             // Trim whitespace to reduce paste errors
             const credential = new ClientSecretCredential(
@@ -357,13 +360,14 @@ export async function POST(req: NextRequest) {
               { status: 400 }
             );
           }
+          // SES refuses the raw IAM secret as an SMTP password; derive it.
           transporter = nodemailer.createTransport({
             host: `email-smtp.${data.awsRegion}.amazonaws.com`,
             port: 587,
             secure: false,
             auth: {
               user: data.awsAccessKey,
-              pass: data.awsSecretKey,
+              pass: deriveSesSmtpPassword(data.awsSecretKey, data.awsRegion),
             },
             connectionTimeout: 10000,
             socketTimeout: 10000,
@@ -371,10 +375,78 @@ export async function POST(req: NextRequest) {
           break;
 
         case "RESEND":
-          return NextResponse.json(
-            { error: "Resend provider not yet implemented" },
-            { status: 501 }
-          );
+          if (!data.resendApiKey) {
+            return NextResponse.json(
+              { error: "Resend API key is required" },
+              { status: 400 }
+            );
+          }
+          if (!data.fromEmail) {
+            return NextResponse.json(
+              {
+                error:
+                  "A From Email is required. Resend only sends from a domain you verified in Resend — while testing you can use onboarding@resend.dev.",
+              },
+              { status: 400 }
+            );
+          }
+
+          // Resend's HTTP API returns a readable { statusCode, name, message }
+          // body, which is what an operator needs when the key or domain is
+          // wrong. The SMTP path (smtp.resend.com:465) hides that in a bare SMTP
+          // rejection, so testing goes through the API.
+          return await (async () => {
+            const resendResponse = await fetch(
+              "https://api.resend.com/emails",
+              {
+                method: "POST",
+                headers: {
+                  Authorization: `Bearer ${data.resendApiKey}`,
+                  "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                  from: `OnTarget ERP Test <${data.fromEmail}>`,
+                  to: [testEmail],
+                  subject: "Test Email - OnTarget ERP",
+                  html: `<div>Test message from OnTarget ERP via Resend at ${new Date().toLocaleString()}</div>`,
+                }),
+              }
+            );
+
+            const raw = await resendResponse.text().catch(() => "");
+
+            if (!resendResponse.ok) {
+              let detail = raw;
+              try {
+                const parsed = JSON.parse(raw);
+                detail = parsed.message || parsed.error || raw;
+              } catch {
+                // Non-JSON error body — keep the text.
+              }
+
+              const notVerified =
+                /not verified|domain/i.test(String(detail)) &&
+                resendResponse.status === 403;
+              const hint = notVerified
+                ? " Verify the sending domain at resend.com/domains, or use onboarding@resend.dev as the From address while testing."
+                : "";
+
+              return NextResponse.json(
+                {
+                  error: `Resend rejected the test (HTTP ${
+                    resendResponse.status
+                  }): ${detail}${hint}`,
+                  details: raw,
+                },
+                { status: 400 }
+              );
+            }
+
+            return NextResponse.json({
+              success: true,
+              message: `Connection successful! Test email sent to ${testEmail} via Resend`,
+            });
+          })();
 
         default:
           return NextResponse.json(

@@ -9,15 +9,20 @@ import { Pricing, type PlanCard } from "@/components/stitch/pricing";
 import { FinalCta } from "@/components/stitch/final-cta";
 import { SiteFooter } from "@/components/stitch/site-footer";
 
+// Plan prices are edited by the SUPER_ADMIN in pricing management and must be
+// what a visitor sees on the next request. Rendered statically, the page baked
+// the prices in at build time, so an edit only appeared after the next deploy.
+export const dynamic = "force-dynamic";
+
 const PLAN_ORDER: PlanType[] = ["ESSENTIAL", "GROWTH", "ENTERPRISE"];
 
 const PLAN_SUMMARY: Record<string, string> = {
   ESSENTIAL:
-    "Core ERP, Hedera Consensus notarization, and the public Trust Score badge.",
+    "Core ERP, Hedera Consensus notarization, and the public Trust Score badge. HR, accounting, projects, hosting, CMS and AI site builder replace about $430/month of separate tools.",
   GROWTH:
-    "Multi-party revenue splits, zero-knowledge lender portals, and custom branding.",
+    "Multi-party revenue splits, zero-knowledge lender portals, and custom branding. Adds the ecommerce storefront and multi-entity books: about $1,600/month of tools replaced.",
   ENTERPRISE:
-    "Dedicated Hedera topic isolation, 24/7 support, and custom cold-storage vaults.",
+    "Dedicated Hedera topic isolation, 24/7 support, SLA and custom cold-storage vaults. Unlimited entities with 25 seats included, then per-seat bands — replacing roughly $3,600/month of separate systems.",
 };
 
 type PricingRow = Awaited<ReturnType<typeof getAllPlanPricing>>[number];
@@ -69,6 +74,7 @@ function buildPlans(rows: PricingRow[]): PlanCard[] {
       summary: PLAN_SUMMARY[plan],
       monthly,
       promoMonthly: row?.monthlyPromoPrice ?? fallback.monthlyPromoPrice ?? null,
+      promoAppliesTo: row?.promoAppliesTo ?? null,
       annualMonthly,
       annualSavings: Math.max(0, monthly * 12 - annualTotal),
       popular: row?.isPopular ?? Boolean(fallback.isPopular),

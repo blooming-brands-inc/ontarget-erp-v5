@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { validateSessionForAPI } from "@/lib/validate-session";
-import { encrypt, maskSensitiveData } from "@/lib/encryption";
+import { encrypt } from "@/lib/encryption";
+import { maskSecret, isUnchangedSecret } from "@/lib/secret-masking";
 
 export async function GET(request: NextRequest) {
   try {
@@ -17,14 +18,20 @@ export async function GET(request: NextRequest) {
 
     const setting = await db.hederaSetting.findFirst();
 
-    // Mask secrets for safe display
+    // Mask secrets for safe display, with a flag for "one is stored" so the form
+    // can show state without the value. Same mask and same rule as every other
+    // credential in the app — one masking path, not a second convention.
     const safe = setting
       ? {
           ...setting,
-          hederaHexKey: maskSensitiveData(setting.hederaHexKey || ""),
-          hederaDerKey: maskSensitiveData(setting.hederaDerKey || ""),
-          hederaDerPub: maskSensitiveData(setting.hederaDerPub || ""),
-          hashSalt: maskSensitiveData(setting.hashSalt || ""),
+          hederaHexKey: maskSecret(setting.hederaHexKey),
+          hederaDerKey: maskSecret(setting.hederaDerKey),
+          hederaDerPub: maskSecret(setting.hederaDerPub),
+          hashSalt: maskSecret(setting.hashSalt),
+          hasHederaHexKey: Boolean(setting.hederaHexKey),
+          hasHederaDerKey: Boolean(setting.hederaDerKey),
+          hasHederaDerPub: Boolean(setting.hederaDerPub),
+          hasHashSalt: Boolean(setting.hashSalt),
         }
       : null;
 
@@ -92,11 +99,17 @@ export async function POST(request: NextRequest) {
       enableCompanies, // optional array of company ids to enable
     } = body;
 
-    // Encrypt sensitive fields
-    const encryptedHexKey = hederaHexKey ? encrypt(hederaHexKey) : undefined;
-    const encryptedDerKey = hederaDerKey ? encrypt(hederaDerKey) : undefined;
-    const encryptedDerPub = hederaDerPub ? encrypt(hederaDerPub) : undefined;
-    const encryptedSalt = hashSalt ? encrypt(hashSalt) : undefined;
+    // Encrypt sensitive fields. The GET returns a mask, so a round-tripped form
+    // submits that mask for anything the user did not edit; encrypting it would
+    // replace a working Hedera key with `••••••••`. A mask means "unchanged", so
+    // the field is left out of the update entirely.
+    const changed = (value: unknown): value is string =>
+      typeof value === "string" && !isUnchangedSecret(value);
+
+    const encryptedHexKey = changed(hederaHexKey) ? encrypt(hederaHexKey) : undefined;
+    const encryptedDerKey = changed(hederaDerKey) ? encrypt(hederaDerKey) : undefined;
+    const encryptedDerPub = changed(hederaDerPub) ? encrypt(hederaDerPub) : undefined;
+    const encryptedSalt = changed(hashSalt) ? encrypt(hashSalt) : undefined;
 
     const existing = await db.hederaSetting.findFirst();
     let setting;

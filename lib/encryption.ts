@@ -116,6 +116,22 @@ export function decrypt(encryptedText: string): string {
 }
 
 /**
+ * Decrypt a value that may or may not be encrypted.
+ *
+ * Settings forms send what the operator just typed (plaintext), while a value
+ * loaded from the database arrives encrypted. A test endpoint can receive
+ * either, so it needs one helper instead of a bare try/catch. A value that does
+ * look encrypted still throws if it cannot be decrypted — that means the key is
+ * wrong, and silently treating ciphertext as the secret would produce a
+ * confusing "invalid credentials" from the provider instead.
+ */
+export function tryDecrypt(value: string | null | undefined): string {
+  if (!value) return "";
+  if (!value.includes(":")) return value;
+  return decrypt(value);
+}
+
+/**
  * Hash sensitive data (one-way, cannot be decrypted)
  * Useful for comparing secrets without storing plain text
  */
@@ -132,24 +148,15 @@ export function generateToken(length: number = 32): string {
 }
 
 /**
- * Mask sensitive data for display (e.g., API keys, account numbers)
- * @param text - Text to mask
- * @param visibleChars - Number of characters to show at the end
- * @param maskChar - Character to use for masking
+ * Masking lives in `lib/secret-masking.ts`.
+ *
+ * The helper that used to be here returned `****abcd`, kept the last four
+ * characters of the secret, and had no notion of "unchanged", so a masked value
+ * posted back from a form was indistinguishable from a typed one. Two masking
+ * conventions in one app is how a settings page ends up overwriting a working
+ * credential with a mask, so there is now one: `maskSecret()` and
+ * `isUnchangedSecret()`.
  */
-export function maskSensitiveData(
-  text: string,
-  visibleChars: number = 4,
-  maskChar: string = "*"
-): string {
-  if (!text || text.length <= visibleChars) return text;
-
-  const maskedLength = text.length - visibleChars;
-  const masked = maskChar.repeat(maskedLength);
-  const visible = text.slice(-visibleChars);
-
-  return masked + visible;
-}
 
 /**
  * Verify webhook signature (HMAC SHA256)

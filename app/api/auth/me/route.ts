@@ -38,8 +38,11 @@ export async function GET(request: NextRequest) {
       user.role
     );
 
-    // For staff/contractor/manager roles, get their company from CompanyStaff
+    // For staff/contractor/manager roles, get their company from CompanyStaff.
+    // The membership role is returned too: managers invited before the user role
+    // was derived from it are still STAFF on the user record.
     let companyId = null;
+    let companyRole: string | null = null;
     if (
       user.role === "STAFF" ||
       user.role === "CONTRACTOR" ||
@@ -47,9 +50,10 @@ export async function GET(request: NextRequest) {
     ) {
       const staffMembership = await db.companyStaff.findFirst({
         where: { userId: user.id },
-        select: { companyId: true },
+        select: { companyId: true, role: true },
       });
       companyId = staffMembership?.companyId || null;
+      companyRole = staffMembership?.role || null;
     }
 
     // For ADMIN role, get their owned company
@@ -72,6 +76,7 @@ export async function GET(request: NextRequest) {
             : new URL(user.image, origin).toString()
           : null,
         companyId,
+        companyRole,
       },
       authenticated: true,
     });

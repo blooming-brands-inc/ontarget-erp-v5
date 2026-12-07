@@ -72,6 +72,17 @@ export async function GET(
   }
 }
 
+/**
+ * Prisma's unique-constraint violation. `Invoice.invoiceNumber` is unique across
+ * the database, and numbers are allocated by counting rows, so two requests (or
+ * two companies) can compute the same one.
+ */
+const isUniqueConstraintError = (error: unknown) =>
+  typeof error === "object" &&
+  error !== null &&
+  "code" in error &&
+  (error as { code?: unknown }).code === "P2002";
+
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ companyId: string }> }
@@ -136,7 +147,12 @@ export async function POST(
 
     // Calculate totals from items
     let subtotal = 0;
-    const invoiceItems = [];
+    const invoiceItems: {
+      name: string;
+      quantity: number;
+      unitPrice: number;
+      total: number;
+    }[] = [];
 
     for (const item of items) {
       if (item.type === "product") {
@@ -176,40 +192,58 @@ export async function POST(
     const discount = 0;
     const total = subtotal + tax - discount;
 
-    // Generate invoice number
-    const invoiceCount = await db.invoice.count({ where: { companyId } });
-    const invoiceNumber = `INV-${String(invoiceCount + 1).padStart(6, "0")}`;
+    // Numbering used to start from this company's own invoice count while
+    // `invoiceNumber` is unique across the whole database, so the second
+    // company's first invoice always collided with the first company's and the
+    // request failed with a 500. Allocate from the global count and step forward
+    // on a collision (concurrent creates, or gaps left by deleted invoices).
+    const invoiceCount = await db.invoice.count();
 
-    // Create invoice
-    const invoice = await db.invoice.create({
-      data: {
-        companyId,
-        userId: customerId,
-        invoiceNumber,
-        type: "CUSTOM",
-        status: status as "DRAFT" | "SENT" | "PAID" | "OVERDUE" | "CANCELLED",
-        customerEmail: customer.email || "",
-        amount: subtotal,
-        tax,
-        discount,
-        total,
-        issueDate: new Date(),
-        dueDate: dueDate
-          ? new Date(dueDate)
-          : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days default
-        items: invoiceItems,
-        notes: notes || null,
-      },
-      include: {
-        user: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
+    const createInvoice = (invoiceNumber: string) =>
+      db.invoice.create({
+        data: {
+          companyId,
+          userId: customerId,
+          invoiceNumber,
+          type: "CUSTOM",
+          status: status as "DRAFT" | "SENT" | "PAID" | "OVERDUE" | "CANCELLED",
+          customerEmail: customer.email || "",
+          amount: subtotal,
+          tax,
+          discount,
+          total,
+          issueDate: new Date(),
+          dueDate: dueDate
+            ? new Date(dueDate)
+            : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days default
+          items: invoiceItems,
+          notes: notes || null,
+        },
+        include: {
+          user: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+            },
           },
         },
-      },
-    });
+      });
+
+    let invoice: Awaited<ReturnType<typeof createInvoice>> | null = null;
+
+    for (let attempt = 0; attempt < 5 && !invoice; attempt += 1) {
+      const invoiceNumber = `INV-${String(invoiceCount + 1 + attempt).padStart(
+        6,
+        "0"
+      )}`;
+
+      try {
+        invoice = await createInvoice(invoiceNumber);
+      } catch (error) {
+        if (attempt === 4 || !isUniqueConstraintError(error)) throw error;
+      }
+    }
 
     return NextResponse.json({ invoice }, { status: 201 });
   } catch (error) {

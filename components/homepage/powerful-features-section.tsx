@@ -141,7 +141,7 @@
 //               Ready to Get Started?
 //             </span>
 //             <span className="text-lg">
-//               Start your 14-day free trial today – no credit card required!
+//               Start your 30-day free trial today – no credit card required!
 //             </span>
 //           </div>
 //           <Link href="/register?plan=ESSENTIAL">
@@ -325,7 +325,7 @@ export function PowerfulFeaturesSection() {
                 Ready to Launch?
               </h3>
               <p className="text-xl dark:text-gray-200">
-                Start your 14-day free trial – no credit card required!
+                Start your 30-day free trial – no credit card required!
               </p>
             </div>
             <Link href="/register?plan=ESSENTIAL">

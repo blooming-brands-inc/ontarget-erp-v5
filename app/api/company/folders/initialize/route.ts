@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { validateSessionForAPI } from "@/lib/validate-session";
 import { db } from "@/lib/db";
+import { ensureStorageFolders } from "@/lib/storage-service";
 
 /**
  * Initialize default folder structure for a company
@@ -85,11 +86,36 @@ export async function POST(request: NextRequest) {
       where: { companyId },
     });
 
+    // Already initialized in the database. Re-run the provider sync anyway:
+    // the tree can exist in MySQL while nothing was ever created on Google
+    // Drive, and this is the only action that repairs that.
     if (existingFolders.length > 0) {
-      return NextResponse.json(
-        { error: "Folder structure already initialized" },
-        { status: 400 }
-      );
+      let resync:
+        | { provider: string; synced: number }
+        | { error: string }
+        | null = null;
+      try {
+        const sync = await ensureStorageFolders(
+          companyId,
+          existingFolders.map((folder) => folder.path)
+        );
+        resync = sync.folders
+          ? { provider: sync.provider, synced: sync.synced }
+          : null;
+      } catch (error) {
+        console.warn("[Initialize Folders] storage resync failed:", error);
+        resync = {
+          error: error instanceof Error ? error.message : "Storage sync failed",
+        };
+      }
+
+      return NextResponse.json({
+        success: true,
+        alreadyInitialized: true,
+        message: "Folder structure already exists - storage resynced",
+        folders: null,
+        storage: resync,
+      });
     }
 
     const sanitizedCompanyName = company.name.replace(/[^a-zA-Z0-9-]/g, "-");
@@ -171,6 +197,33 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // The rows above are the ERP's view. Providers that keep real folders
+    // (Google Drive) need the same tree created on their side, otherwise the
+    // customer opens their Drive and sees nothing but one flat folder.
+    let storageSync:
+      | { provider: string; synced: number }
+      | { error: string }
+      | null = null;
+    try {
+      const paths = [
+        sharedFolder.path,
+        employeesFolder.path,
+        contractorsFolder.path,
+        projectsFolder.path,
+        ...employeeFolders.map((folder) => folder.path),
+        ...contractorFolders.map((folder) => folder.path),
+      ];
+      const sync = await ensureStorageFolders(companyId, paths);
+      storageSync = sync.folders
+        ? { provider: sync.provider, synced: sync.synced }
+        : null;
+    } catch (error) {
+      console.warn("[Initialize Folders] storage folder sync failed:", error);
+      storageSync = {
+        error: error instanceof Error ? error.message : "Storage sync failed",
+      };
+    }
+
     return NextResponse.json({
       success: true,
       message: "Folder structure initialized successfully",
@@ -182,6 +235,7 @@ export async function POST(request: NextRequest) {
         employeeFolders,
         contractorFolders,
       },
+      storage: storageSync,
     });
   } catch (error) {
     console.error("[Initialize Folders Error]:", error);

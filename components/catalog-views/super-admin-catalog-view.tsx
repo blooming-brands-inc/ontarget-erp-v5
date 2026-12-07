@@ -554,11 +554,11 @@ export function SuperAdminCatalogView({
           <TabsList>
             <TabsTrigger value="products">
               <Package className="h-4 w-4 mr-2" />
-              Products
+              Products ({products.length})
             </TabsTrigger>
             <TabsTrigger value="services">
               <Briefcase className="h-4 w-4 mr-2" />
-              Services
+              Services ({services.length})
             </TabsTrigger>
           </TabsList>
 
