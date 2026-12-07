@@ -30,6 +30,7 @@ import { loadStripe, type Stripe } from "@stripe/stripe-js";
 import { Elements } from "@stripe/react-stripe-js";
 import { CreditCardDisplay } from "@/components/credit-card-display";
 import { PaymentForm } from "@/components/payment-form";
+import { BrandLogo } from "@/components/stitch/brand-logo";
 import {
   AddressAutocomplete,
   AddressData,
@@ -902,10 +903,11 @@ function RegisterForm() {
     <div className="min-h-screen flex items-center justify-center bg-linear-to-br from-background to-muted p-4">
       <Card className="w-full max-w-4xl">
         <CardHeader className="space-y-1">
+          {/* The brand lockup, not a generic icon: /register is the second door
+              onto the product and has to show the same default logo the landing
+              page shows before /setup assigns company branding. */}
           <div className="flex items-center justify-center mb-4">
-            <div className="h-12 w-12 rounded-full bg-primary flex items-center justify-center">
-              <UserPlus className="h-6 w-6 text-primary-foreground" />
-            </div>
+            <BrandLogo className="h-10" />
           </div>
           <CardTitle className="text-2xl text-center">
             Create Your Account
@@ -947,9 +949,7 @@ export default function RegisterPage() {
           <Card className="w-full max-w-4xl">
             <CardHeader className="space-y-1">
               <div className="flex items-center justify-center mb-4">
-                <div className="h-12 w-12 rounded-full bg-primary flex items-center justify-center">
-                  <Loader2 className="h-6 w-6 text-primary-foreground animate-spin" />
-                </div>
+                <BrandLogo className="h-10" />
               </div>
               <CardTitle className="text-2xl text-center">Loading...</CardTitle>
             </CardHeader>
