@@ -505,6 +505,13 @@ export async function PATCH(
         ...(projectManagerId !== undefined && { projectManagerId }),
         ...(teamLeadId !== undefined && { teamLeadId }),
         ...(customerId !== undefined && { customerId }),
+        // Keep the type consistent with the customer: clearing the customer
+        // makes the project internal, attaching one makes it customer work.
+        ...(customerId !== undefined && {
+          projectType: (customerId ? "COMPANY_CUSTOMER" : "INTERNAL") as
+            | "COMPANY_CUSTOMER"
+            | "INTERNAL",
+        }),
       },
       include: {
         team: true,

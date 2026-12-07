@@ -33,35 +33,45 @@ export async function GET(request: NextRequest) {
 
     const user = session.user;
 
-    // Only ADMIN, MANAGER, STAFF, CONTRACTOR can view company customers
-    const allowedRoles = ["ADMIN", "MANAGER", "STAFF", "CONTRACTOR"];
+    // Only ADMIN, MANAGER, STAFF, CONTRACTOR and platform SUPER_ADMIN can view
+    // company customers. SUPER_ADMIN was missing here, so the project dialogs
+    // (which list customers for the selected company) got a 403 for the root
+    // company and reported it as "Failed to load customers".
+    const allowedRoles = ["ADMIN", "MANAGER", "STAFF", "CONTRACTOR", "SUPER_ADMIN"];
     if (!allowedRoles.includes(user.role)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
     }
 
-    // Verify user has access to this company (owner, member, or staff)
-    const hasAccess = await db.company.findFirst({
-      where: {
-        id: companyId,
-        OR: [
-          { ownerId: user.id },
-          {
-            members: {
-              some: {
-                userId: user.id,
+    const isSuperAdmin = user.role === "SUPER_ADMIN";
+
+    // Verify user has access to this company (owner, member, or staff). Platform
+    // admins manage every company, including the root one, so they skip this.
+    const hasAccess =
+      isSuperAdmin ||
+      Boolean(
+        await db.company.findFirst({
+          where: {
+            id: companyId,
+            OR: [
+              { ownerId: user.id },
+              {
+                members: {
+                  some: {
+                    userId: user.id,
+                  },
+                },
               },
-            },
-          },
-          {
-            staff: {
-              some: {
-                userId: user.id,
+              {
+                staff: {
+                  some: {
+                    userId: user.id,
+                  },
+                },
               },
-            },
+            ],
           },
-        ],
-      },
-    });
+        })
+      );
 
     if (!hasAccess) {
       return NextResponse.json(
