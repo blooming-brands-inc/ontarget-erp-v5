@@ -13,6 +13,11 @@ services:
       # would just make them contend for Prisma's migration lock.
       - RUN_MIGRATIONS=true
     restart: always
+    # NOTE: the Coolify resource (uuid xciey7yrswfa9g2jdxjcypqp) is a `dockerfile`
+    # build pack — it generates its own compose project and never reads this file,
+    # so this healthcheck does not run there. The live probe is configured in the
+    # Coolify UI; docs/deploy/verify-deploy.md section 4 lists the exact fields.
+    # Kept here so a move to a real compose resource behaves the same.
     # Readiness, not liveness: /api/health returns 503 when Postgres is
     # unreachable. start_period covers migrate deploy plus the first compile of
     # a cold route; a slow boot must not be reported as a broken app.
