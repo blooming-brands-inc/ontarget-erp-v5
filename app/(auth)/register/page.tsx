@@ -417,7 +417,7 @@ function RegisterForm() {
         </h3>
         <p className="dark:text-gray-200 text-sm">
           {isTrial
-            ? "Start with a 14-day free trial • No credit card required"
+            ? "Start with a 30-day free trial • No credit card required"
             : "Start with a 30-day free trial • Cancel anytime"}
         </p>
       </div>

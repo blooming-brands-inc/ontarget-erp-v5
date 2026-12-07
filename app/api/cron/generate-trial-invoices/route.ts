@@ -152,7 +152,7 @@ export async function GET(request: NextRequest) {
                 <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
                   <h2>Your OnTarget ERP Trial is Expiring Soon</h2>
                   <p>Hi ${user.name || "there"},</p>
-                  <p>Your 14-day free trial will expire in <strong>3 days</strong> on ${user.trialEndsAt!.toLocaleDateString()}.</p>
+                  <p>Your 30-day free trial will expire in <strong>3 days</strong> on ${user.trialEndsAt!.toLocaleDateString()}.</p>
                   
                   <div style="background: #f5f5f5; padding: 20px; border-radius: 8px; margin: 20px 0;">
                     <h3 style="margin-top: 0;">Invoice Details</h3>

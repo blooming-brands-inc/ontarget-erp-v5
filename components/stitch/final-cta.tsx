@@ -14,7 +14,7 @@ export function FinalCta() {
           Turn operational compliance into your strongest competitive advantage.
         </h2>
         <p className="max-w-prose text-pretty font-ot-body text-ot-body-lg text-ot-on-inverse-muted">
-          Launch your 14-day free trial with live Hedera Consensus notarization in
+          Launch your 30-day free trial with live Hedera Consensus notarization in
           under five minutes.
         </p>
         <Link

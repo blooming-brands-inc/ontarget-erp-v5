@@ -35,7 +35,7 @@ const registerSchema = z.object({
   billingCycle: z.enum(["MONTHLY", "ANNUAL"]).optional().default("MONTHLY"),
   paymentMethodId: z.string().optional(), // Payment method from Stripe
   stripeCustomerId: z.string().optional(), // Stripe customer ID from setup intent
-  isTrial: z.boolean().optional().default(false), // Free trial mode (14 days, no payment required)
+  isTrial: z.boolean().optional().default(false), // Free trial mode (30 days, no payment required)
   billingAddress: z
     .object({
       addressLine1: z.string(),
@@ -99,9 +99,10 @@ export async function POST(request: NextRequest) {
     const verificationToken = crypto.randomBytes(32).toString("hex");
     const verificationTokenExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
 
-    // Calculate trial end date (14 days for free trial, 30 days for paid)
+    // Trial length is 30 days whether or not a payment method was collected at
+    // signup, so trial and paid signups end on the same day.
     const trialEndsAt = new Date();
-    const trialDays = isTrial ? 14 : 30;
+    const trialDays = 30;
     trialEndsAt.setDate(trialEndsAt.getDate() + trialDays);
 
     // Create user (emailVerified = null until verified)

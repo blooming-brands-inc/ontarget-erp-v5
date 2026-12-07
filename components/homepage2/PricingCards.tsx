@@ -18,7 +18,7 @@ export function PricingCards({ pricingMap }: PricingCardsProps) {
       description: "Perfect for trying out all features",
       popular: false,
       features: [
-        "14-day free trial",
+        "30-day free trial",
         "Full access to all features",
         "1 company workspace",
         "Basic storage",
