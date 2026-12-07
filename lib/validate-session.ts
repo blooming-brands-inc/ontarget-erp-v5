@@ -26,6 +26,11 @@ import {
   validateSession,
   type ValidateSessionResult,
 } from "./session-manager.ts";
+import {
+  DEMO_READ_ONLY_MESSAGE,
+  isDemoEmail,
+  isDemoReadOnlyRequest,
+} from "./demo";
 
 export interface SessionValidationSuccess {
   valid: true;
@@ -156,6 +161,38 @@ export async function validateSessionForAPI(
             { status: 401, headers: { "Content-Type": "application/json" } }
           ),
           reason: validation.reason || "Invalid session",
+        };
+      }
+    }
+
+    // The public demo tenant is read-only. Refusing here covers every API route
+    // that validates its session through this helper, which is the single place
+    // a demo visitor could otherwise create, edit or delete seeded records.
+    if (
+      isDemoEmail(validation.user.email) &&
+      isDemoReadOnlyRequest(request.method, new URL(request.url).pathname)
+    ) {
+      try {
+        const { NextResponse } = await import("next/server");
+        return {
+          valid: false,
+          response: NextResponse.json(
+            { error: DEMO_READ_ONLY_MESSAGE, demo: true, readOnly: true },
+            { status: 403 }
+          ),
+          reason: "Demo account is read-only",
+        };
+      } catch {
+        return {
+          valid: false,
+          response: new Response(
+            JSON.stringify({ error: DEMO_READ_ONLY_MESSAGE, demo: true }),
+            {
+              status: 403,
+              headers: { "Content-Type": "application/json" },
+            }
+          ),
+          reason: "Demo account is read-only",
         };
       }
     }
