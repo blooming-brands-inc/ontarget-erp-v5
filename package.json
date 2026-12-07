@@ -24,6 +24,7 @@
     "seed:ts": "ts-node prisma/seed.ts",
     "seed:check": "node prisma/seed.mjs --check",
     "seed:contact-map": "node prisma/seed-contact-map.mjs",
+    "seed:demo": "node prisma/seed-demo.mjs",
     "seed:moveweb": "TS_NODE_PROJECT=tsconfig.mocha.json ts-node -r tsconfig-paths/register scripts/seed-moveweb-products.mjs"
   },
   "dependencies": {

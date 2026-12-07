@@ -37,6 +37,10 @@ const PUBLIC_PATHS = new Set([
   "/terms",
   "/privacy",
   "/life-proof",
+  // The read-only demo is part of the sales site: a visitor follows it from the
+  // landing CTA before they have an account, so the setup gate must not send
+  // them to /setup.
+  "/demo",
 ]);
 const PUBLIC_PREFIXES = ["/store", "/brand"];
 
