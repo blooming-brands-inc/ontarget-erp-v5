@@ -7,6 +7,9 @@ type PricingData = {
   monthlyPromoPrice: number | null;
   annualPrice: number;
   annualPriceMonthly: number;
+  promoDiscountType: string | null;
+  promoValue: number | null;
+  promoAppliesTo: string | null;
   transactionFee: string;
   transactionFeePercent: number;
   transactionFeeFixed: number;
@@ -46,6 +49,9 @@ export async function getPlanPricing(plan: PlanType) {
         monthlyPromoPrice: pricing.monthlyPromoPrice,
         annualPrice: pricing.annualPrice,
         annualPriceMonthly: pricing.annualPriceMonthly,
+        promoDiscountType: pricing.promoDiscountType,
+        promoValue: pricing.promoValue,
+        promoAppliesTo: pricing.promoAppliesTo,
         transactionFee: `${pricing.transactionFeePercent}% + $${pricing.transactionFeeFixed}`,
         transactionFeePercent: pricing.transactionFeePercent,
         transactionFeeFixed: pricing.transactionFeeFixed,
@@ -87,6 +93,9 @@ export async function getAllPlanPricing() {
       monthlyPromoPrice: p.monthlyPromoPrice,
       annualPrice: p.annualPrice,
       annualPriceMonthly: p.annualPriceMonthly,
+      promoDiscountType: p.promoDiscountType,
+      promoValue: p.promoValue,
+      promoAppliesTo: p.promoAppliesTo,
       transactionFee: `${p.transactionFeePercent}% + $${p.transactionFeeFixed}`,
       transactionFeePercent: p.transactionFeePercent,
       transactionFeeFixed: p.transactionFeeFixed,

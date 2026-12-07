@@ -33,6 +33,8 @@ import {
   AddressAutocomplete,
   AddressData,
 } from "@/components/address-autocomplete";
+import { applyDiscountRule, type DiscountRule } from "@/lib/fees";
+import { describeCoupon, priceWithCoupon } from "@/lib/coupons";
 
 interface PlanData {
   id: string;
@@ -40,6 +42,9 @@ interface PlanData {
   description: string;
   monthlyPrice: number;
   monthlyPromoPrice: number | null;
+  promoDiscountType: string | null;
+  promoValue: number | null;
+  promoAppliesTo: string | null;
   annualPrice: number;
   annualPriceMonthly: number;
   transactionFeePercent: number;
@@ -48,10 +53,85 @@ interface PlanData {
   features: string[];
 }
 
+type AppliedPromo = {
+  id: string;
+  code: string;
+  description: string | null;
+  discountType: string;
+  flatFeeAmount: number | null;
+  percentageOff: number | null;
+  amountOff: number | null;
+  appliesTo: string | null;
+  freeTrialDays: number | null;
+};
+
+/** The promotion configured on the plan itself, if any. */
+function planPromoRule(plan: PlanData): DiscountRule | null {
+  if (
+    (plan.promoDiscountType === "PERCENT" ||
+      plan.promoDiscountType === "FLAT") &&
+    plan.promoValue
+  ) {
+    return {
+      discountType: plan.promoDiscountType,
+      value: plan.promoValue,
+      appliesTo:
+        plan.promoAppliesTo === "EVERY_MONTH" ? "EVERY_MONTH" : "FIRST_MONTH",
+    };
+  }
+  return null;
+}
+
+/**
+ * What this plan costs on the chosen cycle once the applied coupon (highest
+ * priority) or the plan's own promotion is applied.
+ */
+function priceForPlan(
+  plan: PlanData,
+  billing: "monthly" | "annual",
+  promo: AppliedPromo | null
+) {
+  const cycle = billing === "monthly" ? "MONTHLY" : "ANNUAL";
+
+  if (promo) {
+    const priced = priceWithCoupon(
+      plan.monthlyPrice,
+      plan.annualPrice,
+      cycle,
+      promo
+    );
+    return {
+      firstPeriod: priced.firstPeriod,
+      recurring: priced.recurring,
+      active: priced.flatFee !== null || Boolean(priced.rule),
+      everyMonth:
+        promo.discountType === "FLAT_FEE" || promo.appliesTo === "EVERY_MONTH",
+    };
+  }
+
+  const rule = planPromoRule(plan);
+  const priced = applyDiscountRule(
+    plan.monthlyPrice,
+    plan.annualPrice,
+    cycle,
+    rule
+  );
+
+  return {
+    firstPeriod: priced.firstPeriod,
+    recurring: priced.recurring,
+    active: Boolean(rule),
+    everyMonth: rule?.appliesTo === "EVERY_MONTH",
+  };
+}
+
 interface PricingApiResponse {
   plan: string;
   monthlyPrice: number;
   monthlyPromoPrice: number | null;
+  promoDiscountType: string | null;
+  promoValue: number | null;
+  promoAppliesTo: string | null;
   annualPrice: number;
   annualPriceMonthly: number;
   transactionFeePercent: number;
@@ -113,15 +193,7 @@ export default function SelectPlanPage() {
 
   // Promo code state
   const [promoCode, setPromoCode] = useState("");
-  const [appliedPromo, setAppliedPromo] = useState<{
-    id: string;
-    code: string;
-    description: string | null;
-    discountType: string;
-    flatFeeAmount: number | null;
-    percentageOff: number | null;
-    freeTrialDays: number | null;
-  } | null>(null);
+  const [appliedPromo, setAppliedPromo] = useState<AppliedPromo | null>(null);
   const [promoLoading, setPromoLoading] = useState(false);
   const [promoError, setPromoError] = useState<string | null>(null);
 
@@ -277,6 +349,9 @@ export default function SelectPlanPage() {
                 description,
                 monthlyPrice: p.monthlyPrice,
                 monthlyPromoPrice: p.monthlyPromoPrice,
+                promoDiscountType: p.promoDiscountType ?? null,
+                promoValue: p.promoValue ?? null,
+                promoAppliesTo: p.promoAppliesTo ?? null,
                 annualPrice: p.annualPrice,
                 annualPriceMonthly: p.annualPriceMonthly,
                 transactionFeePercent: p.transactionFeePercent,
@@ -733,11 +808,18 @@ export default function SelectPlanPage() {
               Selected Plan: <strong>{selectedPlanData?.name}</strong>
             </p>
             <p className="text-sm dark:text-gray-200 mt-2">
-              {billingCycle === "monthly"
-                ? selectedPlanData?.monthlyPromoPrice
-                  ? `$${selectedPlanData.monthlyPromoPrice}/month`
-                  : `$${selectedPlanData?.monthlyPrice}/month`
-                : `$${selectedPlanData?.annualPriceMonthly}/month`}{" "}
+              {selectedPlanData
+                ? billingCycle === "monthly"
+                  ? `$${priceForPlan(
+                      selectedPlanData,
+                      "monthly",
+                      appliedPromo
+                    ).firstPeriod.toFixed(2)}/month`
+                  : `$${(
+                      priceForPlan(selectedPlanData, "annual", appliedPromo)
+                        .firstPeriod / 12
+                    ).toFixed(2)}/month`
+                : ""}{" "}
               • Billed {billingCycle === "monthly" ? "Monthly" : "Annually"}
             </p>
           </div>
@@ -903,12 +985,11 @@ export default function SelectPlanPage() {
                           {appliedPromo.description}
                         </p>
                       )}
-                      {appliedPromo.discountType === "FLAT_FEE" &&
-                        appliedPromo.flatFeeAmount !== null && (
-                          <p className="text-sm font-medium text-green-700 dark:text-green-300 mt-1">
-                            Special pricing: ${appliedPromo.flatFeeAmount}/month
-                          </p>
-                        )}
+                      {describeCoupon(appliedPromo) ? (
+                        <p className="text-sm font-medium text-green-700 dark:text-green-300 mt-1">
+                          {describeCoupon(appliedPromo)}
+                        </p>
+                      ) : null}
                     </div>
                     <Button
                       variant="ghost"
@@ -1014,44 +1095,41 @@ export default function SelectPlanPage() {
                     </div>
                   )}
                 </div>
-                {billingCycle === "monthly" ? (
-                  <>
-                    {appliedPromo &&
-                    appliedPromo.discountType === "FLAT_FEE" &&
-                    appliedPromo.flatFeeAmount !== null ? (
+                {(() => {
+                  const priced = priceForPlan(plan, billingCycle, appliedPromo);
+                  const listPrice =
+                    billingCycle === "monthly"
+                      ? plan.monthlyPrice
+                      : plan.annualPrice;
+                  const showPromo = priced.active && priced.firstPeriod < listPrice;
+
+                  if (billingCycle === "monthly") {
+                    return showPromo ? (
                       <div className="mt-4">
                         <div className="flex items-baseline gap-2">
                           <span className="text-xl text-orange-500 line-through font-semibold">
                             ${plan.monthlyPrice}
                           </span>
                           <span className="text-3xl font-bold text-green-600">
-                            ${appliedPromo.flatFeeAmount}/month
+                            ${priced.firstPeriod.toFixed(2)}/month
                           </span>
                         </div>
                         <p className="text-xs text-green-600 dark:text-green-400 font-medium mt-1 flex items-center gap-1">
                           <CheckCircle2 className="h-3 w-3" />
-                          Promo applied!
+                          {priced.everyMonth
+                            ? "Promo applied every month!"
+                            : "Promo applied to the first month!"}
                         </p>
-                        <p className="text-sm dark:text-gray-200 mt-1">
-                          Billed monthly
-                        </p>
-                      </div>
-                    ) : plan.monthlyPromoPrice ? (
-                      <div className="mt-4">
-                        <div className="flex items-baseline gap-2">
-                          <span className="text-xl text-orange-500 line-through font-semibold">
-                            ${plan.monthlyPrice}
-                          </span>
-                          <span className="text-3xl font-bold">
-                            ${plan.monthlyPromoPrice}/month
-                          </span>
-                        </div>
-                        <p className="text-xs text-primary font-medium mt-1">
-                          Limited time offer!
-                        </p>
-                        <p className="text-sm dark:text-gray-200 mt-1">
-                          Billed monthly
-                        </p>
+                        {!priced.everyMonth &&
+                        priced.recurring !== priced.firstPeriod ? (
+                          <p className="text-sm dark:text-gray-200 mt-1">
+                            Then ${priced.recurring.toFixed(2)}/month
+                          </p>
+                        ) : (
+                          <p className="text-sm dark:text-gray-200 mt-1">
+                            Billed monthly
+                          </p>
+                        )}
                       </div>
                     ) : (
                       <div>
@@ -1062,45 +1140,49 @@ export default function SelectPlanPage() {
                           Billed monthly
                         </p>
                       </div>
-                    )}
-                  </>
-                ) : (
-                  <>
-                    {appliedPromo &&
-                    appliedPromo.discountType === "FLAT_FEE" &&
-                    appliedPromo.flatFeeAmount !== null ? (
-                      <div className="mt-4">
-                        <div className="flex items-baseline gap-2">
-                          <span className="text-xl text-orange-500 line-through font-semibold">
-                            ${plan.annualPrice}
-                          </span>
-                          <span className="text-3xl font-bold text-green-600">
-                            ${(appliedPromo.flatFeeAmount * 12).toFixed(2)}/year
-                          </span>
-                        </div>
-                        <p className="text-xs text-green-600 dark:text-green-400 font-medium mt-1 flex items-center gap-1">
-                          <CheckCircle2 className="h-3 w-3" />
-                          Promo applied!
-                        </p>
-                        <p className="text-sm dark:text-gray-200 mt-1">
-                          ${appliedPromo.flatFeeAmount}/month, billed annually
-                        </p>
+                    );
+                  }
+
+                  return showPromo ? (
+                    <div className="mt-4">
+                      <div className="flex items-baseline gap-2">
+                        <span className="text-xl text-orange-500 line-through font-semibold">
+                          ${plan.annualPrice}
+                        </span>
+                        <span className="text-3xl font-bold text-green-600">
+                          ${priced.firstPeriod.toFixed(2)}/year
+                        </span>
                       </div>
-                    ) : (
-                      <div className="mt-4">
-                        <div className="text-3xl font-bold">
-                          ${plan.annualPriceMonthly}/month
-                        </div>
-                        <p className="text-sm text-green-600 dark:text-green-400 font-medium mt-1">
-                          ${plan.annualPrice}/year
-                        </p>
+                      <p className="text-xs text-green-600 dark:text-green-400 font-medium mt-1 flex items-center gap-1">
+                        <CheckCircle2 className="h-3 w-3" />
+                        {priced.everyMonth
+                          ? "Promo applied every year!"
+                          : "Promo applied to the first month of this year!"}
+                      </p>
+                      <p className="text-sm dark:text-gray-200 mt-1">
+                        ${(priced.firstPeriod / 12).toFixed(2)}/month, billed
+                        annually
+                      </p>
+                      {!priced.everyMonth ? (
                         <p className="text-sm dark:text-gray-200 mt-1">
-                          Billed annually
+                          Then ${priced.recurring.toFixed(2)}/year
                         </p>
+                      ) : null}
+                    </div>
+                  ) : (
+                    <div className="mt-4">
+                      <div className="text-3xl font-bold">
+                        ${plan.annualPriceMonthly}/month
                       </div>
-                    )}
-                  </>
-                )}
+                      <p className="text-sm text-green-600 dark:text-green-400 font-medium mt-1">
+                        ${plan.annualPrice}/year
+                      </p>
+                      <p className="text-sm dark:text-gray-200 mt-1">
+                        Billed annually
+                      </p>
+                    </div>
+                  );
+                })()}
                 <p className="text-xs dark:text-gray-200 mt-2">
                   Transaction fee: {plan.transactionFeePercent}% + $
                   {plan.transactionFeeFixed}

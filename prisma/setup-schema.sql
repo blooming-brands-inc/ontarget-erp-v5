@@ -1887,6 +1887,9 @@ CREATE TABLE "PlanPricing" (
     "annualPriceMonthly" DOUBLE PRECISION NOT NULL,
     "transactionFeePercent" DOUBLE PRECISION NOT NULL,
     "transactionFeeFixed" DOUBLE PRECISION NOT NULL,
+    "promoDiscountType" TEXT,
+    "promoValue" DOUBLE PRECISION,
+    "promoAppliesTo" TEXT,
     "baseStorageGB" INTEGER NOT NULL,
     "extraStoragePricePer100GB" DOUBLE PRECISION NOT NULL,
     "extraStoragePricePerGB" DOUBLE PRECISION NOT NULL,
@@ -1899,6 +1902,22 @@ CREATE TABLE "PlanPricing" (
 );
 
 -- CreateTable
+CREATE TABLE "ProviderFee" (
+    "id" TEXT NOT NULL,
+    "provider" TEXT NOT NULL,
+    "percent" DOUBLE PRECISION NOT NULL,
+    "fixed" DOUBLE PRECISION NOT NULL,
+    "source" TEXT NOT NULL DEFAULT 'PUBLISHED',
+    "sampleCount" INTEGER NOT NULL DEFAULT 0,
+    "lastSyncedAt" TIMESTAMP(3),
+    "updatedBy" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "ProviderFee_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
 CREATE TABLE "PromoCode" (
     "id" TEXT NOT NULL,
     "code" TEXT NOT NULL,
@@ -1906,6 +1925,8 @@ CREATE TABLE "PromoCode" (
     "discountType" TEXT NOT NULL,
     "flatFeeAmount" DECIMAL(10,2),
     "percentageOff" INTEGER,
+    "amountOff" DECIMAL(10,2),
+    "appliesTo" TEXT NOT NULL DEFAULT 'FIRST_MONTH',
     "freeTrialDays" INTEGER,
     "isActive" BOOLEAN NOT NULL DEFAULT true,
     "expiresAt" TIMESTAMP(3),
@@ -3049,6 +3070,9 @@ CREATE UNIQUE INDEX "PlanPricing_plan_key" ON "PlanPricing"("plan");
 
 -- CreateIndex
 CREATE INDEX "PlanPricing_plan_idx" ON "PlanPricing"("plan");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "ProviderFee_provider_key" ON "ProviderFee"("provider");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "PromoCode_code_key" ON "PromoCode"("code");

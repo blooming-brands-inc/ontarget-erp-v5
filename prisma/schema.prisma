@@ -3527,9 +3527,15 @@ model PlanPricing {
   annualPrice        Float
   annualPriceMonthly Float
 
-  // Transaction fees
+  // Transaction fees (the platform fee the super admin sets)
   transactionFeePercent Float
   transactionFeeFixed   Float
+
+  // Flexible promotion for this plan. This block is the source of truth;
+  // monthlyPromoPrice above is derived from it for the marketing surfaces.
+  promoDiscountType String? // "PERCENT" | "FLAT"
+  promoValue        Float? // percent (0-100) or dollars off one month
+  promoAppliesTo    String? // "FIRST_MONTH" | "EVERY_MONTH"
 
   // Storage
   baseStorageGB             Int
@@ -3547,6 +3553,22 @@ model PlanPricing {
   @@index([plan])
 }
 
+// What the payment provider charges us per transaction. Read from the provider
+// (Stripe balance transactions) when available and kept separate from the
+// platform fee, which the super admin sets.
+model ProviderFee {
+  id          String    @id @default(cuid())
+  provider    String    @unique // "STRIPE"
+  percent     Float
+  fixed       Float
+  source      String    @default("PUBLISHED") // "PROVIDER_SYNC" | "MANUAL" | "PUBLISHED"
+  sampleCount Int       @default(0) // charges the synced figures were fitted from
+  lastSyncedAt DateTime?
+  updatedBy   String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
 // Promo Code Model - for special pricing offers like beta testing
 model PromoCode {
   id          String   @id @default(cuid())
@@ -3554,9 +3576,11 @@ model PromoCode {
   description String?  @db.Text
   
   // Discount type and amounts
-  discountType String // "FLAT_FEE", "PERCENTAGE", "FREE_TRIAL"
-  flatFeeAmount Decimal? @db.Decimal(10, 2) // Fixed monthly fee (e.g., 0.99)
+  discountType String // "FLAT_FEE", "PERCENTAGE", "AMOUNT_OFF", "FREE_TRIAL"
+  flatFeeAmount Decimal? @db.Decimal(10, 2) // Sets the whole monthly price to this (e.g., 0.99)
   percentageOff Int? // Percentage discount (0-100)
+  amountOff     Decimal? @db.Decimal(10, 2) // Flat rate discount in dollars off the price
+  appliesTo     String   @default("FIRST_MONTH") // "FIRST_MONTH" | "EVERY_MONTH"
   freeTrialDays Int? // Days of free trial
   
   // Validity

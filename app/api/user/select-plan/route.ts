@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { createAuditLog } from "@/lib/audit-log";
 import { validateSessionForAPI } from "@/lib/validate-session";
 import { decrypt } from "@/lib/encryption";
+import { priceWithCoupon } from "@/lib/coupons";
 import Stripe from "stripe";
 
 const VALID_PLANS = ["ESSENTIAL", "GROWTH", "ENTERPRISE"];
@@ -118,22 +119,34 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    let subscriptionAmount =
-      billingCycle === "ANNUAL"
-        ? planPricing.annualPrice
-        : planPricing.monthlyPrice;
+    const cycle = billingCycle === "ANNUAL" ? "ANNUAL" : "MONTHLY";
+    const listAmount =
+      cycle === "ANNUAL" ? planPricing.annualPrice : planPricing.monthlyPrice;
 
-    // Apply promo code pricing
-    if (
-      promoCode &&
-      promoCode.discountType === "FLAT_FEE" &&
-      promoCode.flatFeeAmount
-    ) {
-      subscriptionAmount =
-        billingCycle === "ANNUAL"
-          ? promoCode.flatFeeAmount.toNumber() * 12
-          : promoCode.flatFeeAmount.toNumber();
-    }
+    // Price the plan under the coupon. A legacy FLAT_FEE code replaces the
+    // price; percentage and flat rate codes become a Stripe coupon below so
+    // Stripe charges the first month (or every month) exactly as configured.
+    const priced = priceWithCoupon(
+      planPricing.monthlyPrice,
+      planPricing.annualPrice,
+      cycle,
+      promoCode
+        ? {
+            discountType: promoCode.discountType,
+            percentageOff: promoCode.percentageOff,
+            amountOff: promoCode.amountOff ? promoCode.amountOff.toNumber() : null,
+            flatFeeAmount: promoCode.flatFeeAmount
+              ? promoCode.flatFeeAmount.toNumber()
+              : null,
+            appliesTo: promoCode.appliesTo,
+            freeTrialDays: promoCode.freeTrialDays,
+          }
+        : null
+    );
+
+    const subscriptionAmount =
+      priced.flatFee !== null ? priced.firstPeriod : listAmount;
+    const couponRule = priced.rule;
 
     // Get Stripe secret key from database (GLOBAL scope)
     const rootCompany = await db.company.findFirst({
@@ -272,6 +285,40 @@ export async function POST(req: NextRequest) {
       // Continue without tax if calculation fails
     }
 
+    // Turn a percentage or flat rate code into a Stripe coupon. Stripe owns
+    // proration and first-invoice handling, so the discount lands on the right
+    // invoice for monthly and annual billing alike.
+    let stripeCouponId: string | null = null;
+    if (promoCode && couponRule && couponRule.value > 0) {
+      const forever = couponRule.appliesTo === "EVERY_MONTH";
+      const percentAppliesToWholeInvoice =
+        couponRule.discountType === "PERCENT" &&
+        !(cycle === "ANNUAL" && !forever);
+
+      if (percentAppliesToWholeInvoice) {
+        const coupon = await stripe.coupons.create({
+          percent_off: couponRule.value,
+          duration: forever ? "forever" : "once",
+          name: promoCode.code,
+        });
+        stripeCouponId = coupon.id;
+      } else {
+        // Flat amounts, and a one-month discount on an annual invoice, are a
+        // fixed amount off the first invoice.
+        const amountOffDollars =
+          couponRule.discountType === "FLAT"
+            ? couponRule.value * (forever ? 12 : 1)
+            : planPricing.monthlyPrice * (couponRule.value / 100);
+        const coupon = await stripe.coupons.create({
+          amount_off: Math.max(1, Math.round(amountOffDollars * 100)),
+          currency: "usd",
+          duration: forever ? "forever" : "once",
+          name: promoCode.code,
+        });
+        stripeCouponId = coupon.id;
+      }
+    }
+
     // Create subscription with the price and automatic tax
     // Note: automatic_tax disabled for test mode if Stripe Tax not configured
     const isTestMode = stripeSecretKey.includes("_test_");
@@ -281,6 +328,12 @@ export async function POST(req: NextRequest) {
       payment_behavior: "default_incomplete",
       payment_settings: { payment_method_types: ["card"] },
       expand: ["latest_invoice.payment_intent"],
+      ...(stripeCouponId ? { discounts: [{ coupon: stripeCouponId }] } : {}),
+      ...(promoCode?.discountType === "FREE_TRIAL" &&
+      promoCode.freeTrialDays &&
+      promoCode.freeTrialDays > 0
+        ? { trial_period_days: promoCode.freeTrialDays }
+        : {}),
       // Only enable automatic tax in production or if configured
       ...(isTestMode
         ? {}

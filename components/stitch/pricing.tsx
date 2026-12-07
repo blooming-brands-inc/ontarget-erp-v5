@@ -10,6 +10,7 @@ export type PlanCard = {
   summary: string;
   monthly: number;
   promoMonthly: number | null;
+  promoAppliesTo: string | null;
   annualMonthly: number;
   annualSavings: number;
   popular: boolean;
@@ -129,6 +130,14 @@ export function Pricing({ plans }: { plans: PlanCard[] }) {
                       /mo
                     </span>
                   </p>
+
+                  {billing === "monthly" &&
+                  plan.promoMonthly !== null &&
+                  plan.promoAppliesTo === "FIRST_MONTH" ? (
+                    <p className="font-ot-body text-ot-body text-ot-accent">
+                      First month only, then ${formatPrice(plan.monthly)}/mo.
+                    </p>
+                  ) : null}
 
                   <p className="font-ot-body text-ot-body text-ot-fg-muted">
                     {billing === "annual" && plan.annualSavings > 0
