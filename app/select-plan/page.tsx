@@ -324,7 +324,7 @@ export default function SelectPlanPage() {
               } else if (p.plan === "ENTERPRISE") {
                 features = [
                   "Unlimited companies",
-                  "Unlimited users",
+                  `${getTotalUserLimit("ENTERPRISE")} users included`,
                   "Unlimited customers",
                   `${planLimits.storageGB} GB storage`,
                   "Dedicated account manager",

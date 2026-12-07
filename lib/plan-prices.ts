@@ -5,16 +5,16 @@
 
 export const PLAN_PRICES = {
   ESSENTIAL: {
-    MONTHLY: 29.99,
-    ANNUAL: 299.99, // ~$25/month
+    MONTHLY: 999,
+    ANNUAL: 9990, // ~$832.50/month
   },
   GROWTH: {
-    MONTHLY: 79.99,
-    ANNUAL: 799.99, // ~$66.67/month
+    MONTHLY: 3499,
+    ANNUAL: 34990, // ~$2,915.83/month
   },
   ENTERPRISE: {
-    MONTHLY: 199.99,
-    ANNUAL: 1999.99, // ~$166.67/month
+    MONTHLY: 12500,
+    ANNUAL: 125000, // ~$10,416.67/month; extra seats billed in bands
   },
 } as const;
 

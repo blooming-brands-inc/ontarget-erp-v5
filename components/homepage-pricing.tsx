@@ -282,7 +282,9 @@ export function HomepagePricing({ pricingMap }: HomepagePricingProps) {
               </li>
               <li className="flex items-start gap-2">
                 <Check className="h-5 w-5 text-primary shrink-0 mt-0.5" />
-                <span className="text-sm">Unlimited users</span>
+                <span className="text-sm">
+                  25 users included, extra seats in bands
+                </span>
               </li>
               <li className="flex items-start gap-2">
                 <Check className="h-5 w-5 text-primary shrink-0 mt-0.5" />
