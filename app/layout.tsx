@@ -64,19 +64,34 @@ const montserrat = localFont({
   display: "swap",
 });
 
+/**
+ * Brand split, as the founder set it: the product is OnTarget ERP, but every
+ * share card, feed and search result is published under the parent company,
+ * Blooming Brands Inc (blooming-brands.com), whose accounts carry the social
+ * presence. The social URLs here are the ones linked from
+ * blooming-brands.com's own footer - nothing invented.
+ */
+export const COMPANY_NAME = "Blooming Brands Inc";
+export const COMPANY_URL = "https://blooming-brands.com";
+export const COMPANY_SOCIAL = [
+  "https://www.facebook.com/BloomingBrandsAgency",
+  "https://www.linkedin.com/in/blooming-brands/",
+  "https://www.youtube.com/@BostonBloomingBrands",
+] as const;
+
 export const metadata: Metadata = {
-  title: "OnTarget ERP v5 - Transform Your Business",
+  title: "OnTarget ERP by Blooming Brands",
   description:
-    "Streamline operations, boost productivity, and drive growth with our comprehensive enterprise resource planning platform.",
+    "Multi-company ERP from Blooming Brands Inc: payroll, projects, books, storefront and optional Hedera anchoring of record hashes in one system.",
   keywords: [
     "ERP",
     "Enterprise Resource Planning",
     "Business Management",
-    "Productivity",
+    "Blooming Brands",
   ],
-  authors: [{ name: "OnTarget ERP" }],
-  creator: "OnTarget ERP",
-  publisher: "OnTarget ERP",
+  authors: [{ name: COMPANY_NAME, url: COMPANY_URL }],
+  creator: COMPANY_NAME,
+  publisher: COMPANY_NAME,
   formatDetection: {
     email: false,
     address: false,
@@ -86,11 +101,11 @@ export const metadata: Metadata = {
     process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"
   ),
   openGraph: {
-    title: "OnTarget ERP v5 - Transform Your Business",
+    title: "OnTarget ERP by Blooming Brands",
     description:
-      "Streamline operations, boost productivity, and drive growth with our comprehensive enterprise resource planning platform.",
+      "Multi-company ERP from Blooming Brands Inc: payroll, projects, books, storefront and optional Hedera anchoring of record hashes in one system.",
     url: "/",
-    siteName: "OnTarget ERP",
+    siteName: COMPANY_NAME,
     images: [
       {
         url: "/brand/ontarget-mark.png",
@@ -107,9 +122,9 @@ export const metadata: Metadata = {
   // matches the square 256x256 mark, which would be cropped in a wide card.
   twitter: {
     card: "summary",
-    title: "OnTarget ERP v5 - Transform Your Business",
+    title: "OnTarget ERP by Blooming Brands",
     description:
-      "Streamline operations, boost productivity, and drive growth with our comprehensive enterprise resource planning platform.",
+      "Multi-company ERP from Blooming Brands Inc: payroll, projects, books, storefront and optional Hedera anchoring of record hashes in one system.",
     images: ["/brand/ontarget-mark.png"],
   },
   robots: {
@@ -154,12 +169,14 @@ export default function RootLayout({
       priceCurrency: "USD",
     },
     description:
-      "Streamline operations, boost productivity, and drive growth with our comprehensive enterprise resource planning platform.",
+      "Multi-company ERP: payroll, projects, books, storefront and optional Hedera anchoring of record hashes.",
     url: process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
-    provider: {
+    publisher: {
       "@type": "Organization",
-      name: "OnTarget ERP",
-      url: process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
+      name: COMPANY_NAME,
+      legalName: "Blooming Brands Inc",
+      url: COMPANY_URL,
+      sameAs: [...COMPANY_SOCIAL],
     },
     featureList: [
       "Enterprise Resource Planning",

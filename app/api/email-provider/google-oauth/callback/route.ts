@@ -154,7 +154,7 @@ export async function GET(request: NextRequest) {
           googleFromEmail: fromEmail,
           isActive: true,
           isConnected: true,
-          fromName: "OnTarget Brands Inc",
+          fromName: "Blooming Brands Inc",
           fromEmail: fromEmail,
         },
       });
@@ -176,7 +176,7 @@ export async function GET(request: NextRequest) {
           googleFromEmail: fromEmail,
           isActive: true,
           isConnected: true,
-          fromName: "OnTarget Brands Inc",
+          fromName: "Blooming Brands Inc",
           fromEmail: fromEmail,
           createdById: rootCompany?.id || "system",
         },

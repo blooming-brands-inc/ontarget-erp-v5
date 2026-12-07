@@ -7,7 +7,7 @@ import {
   Globe,
   MapPin,
   Send,
-  Twitter,
+  Youtube,
   Building2,
 } from "lucide-react";
 import { useState, useEffect } from "react";
@@ -244,10 +244,10 @@ export function ContactSection() {
                     <Building2 className="h-6 w-6 dark:text-primary" />
                   </div>
                   <div className="flex-1">
-                    <h4 className="font-semibold mb-1">Nodes Unlimited LLC</h4>
+                    <h4 className="font-semibold mb-1">Blooming Brands Inc</h4>
                     <div className="flex items-center gap-2 text-sm dark:text-gray-200">
                       <MapPin className="h-4 w-4" />
-                      <span>Lowell, Massachusetts</span>
+                      <span>Boston, Massachusetts</span>
                     </div>
                   </div>
                 </div>
@@ -255,7 +255,7 @@ export function ContactSection() {
 
               <div className="space-y-3">
                 <Link
-                  href="https://www.linkedin.com/in/mohamedhafez1978/"
+                  href="https://www.linkedin.com/in/blooming-brands/"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-4 p-4 rounded-lg border bg-card hover:bg-accent hover:border-primary/50 transition-all group"
@@ -266,13 +266,13 @@ export function ContactSection() {
                   <div className="flex-1">
                     <div className="font-semibold">LinkedIn</div>
                     <div className="text-sm dark:text-gray-200">
-                      /in/mohamedhafez1978
+                      /in/blooming-brands
                     </div>
                   </div>
                 </Link>
 
                 <Link
-                  href="https://github.com/alexarslan"
+                  href="https://github.com/blooming-brands-inc"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-4 p-4 rounded-lg border bg-card hover:bg-accent hover:border-primary/50 transition-all group"
@@ -283,30 +283,30 @@ export function ContactSection() {
                   <div className="flex-1">
                     <div className="font-semibold">GitHub</div>
                     <div className="text-sm dark:text-gray-200">
-                      @alexarslan • 75+ repositories
+                      @blooming-brands-inc
                     </div>
                   </div>
                 </Link>
 
                 <Link
-                  href="https://twitter.com/geeksondemand"
+                  href="https://www.youtube.com/@BostonBloomingBrands"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-4 p-4 rounded-lg border bg-card hover:bg-accent hover:border-primary/50 transition-all group"
                 >
-                  <div className="rounded-lg bg-[#1DA1F2]/10 p-3 group-hover:bg-[#1DA1F2]/20 transition-colors">
-                    <Twitter className="h-5 w-5 dark:text-primary" />
+                  <div className="rounded-lg bg-[#FF0000]/10 p-3 group-hover:bg-[#FF0000]/20 transition-colors">
+                    <Youtube className="h-5 w-5 dark:text-primary" />
                   </div>
                   <div className="flex-1">
-                    <div className="font-semibold">Twitter / X</div>
+                    <div className="font-semibold">YouTube</div>
                     <div className="text-sm dark:text-gray-200">
-                      @geeksondemand
+                      @BostonBloomingBrands
                     </div>
                   </div>
                 </Link>
 
                 <Link
-                  href="https://beingmohamedhafez.com"
+                  href="https://blooming-brands.com"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-4 p-4 rounded-lg border bg-card hover:bg-accent hover:border-primary/50 transition-all group"
@@ -315,9 +315,9 @@ export function ContactSection() {
                     <Globe className="h-5 w-5 text-primary" />
                   </div>
                   <div className="flex-1">
-                    <div className="font-semibold">Personal Website</div>
+                    <div className="font-semibold">Blooming Brands</div>
                     <div className="text-sm dark:text-gray-200">
-                      beingmohamedhafez.com
+                      blooming-brands.com
                     </div>
                   </div>
                 </Link>

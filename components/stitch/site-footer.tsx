@@ -1,7 +1,30 @@
 import Link from "next/link";
-import { Mail, Phone } from "lucide-react";
+import { Facebook, Linkedin, Mail, Phone, Youtube } from "lucide-react";
 
 import { BrandLogo } from "./brand-logo";
+
+/**
+ * Social presence lives on the parent brand: the founder uses Blooming Brands Inc
+ * (blooming-brands.com) for social, not the product name. These are the accounts
+ * linked from blooming-brands.com's own footer.
+ */
+const SOCIAL = [
+  {
+    label: "Facebook",
+    href: "https://www.facebook.com/BloomingBrandsAgency",
+    Icon: Facebook,
+  },
+  {
+    label: "LinkedIn",
+    href: "https://www.linkedin.com/in/blooming-brands/",
+    Icon: Linkedin,
+  },
+  {
+    label: "YouTube",
+    href: "https://www.youtube.com/@BostonBloomingBrands",
+    Icon: Youtube,
+  },
+] as const;
 
 type FooterLink = { label: string; href: string; external?: boolean };
 
@@ -82,6 +105,25 @@ export function SiteFooter() {
               </li>
             </ul>
 
+            <ul
+              aria-label="Blooming Brands Inc on social media"
+              className="flex items-center gap-2"
+            >
+              {SOCIAL.map(({ label, href, Icon }) => (
+                <li key={label}>
+                  <a
+                    href={href}
+                    target="_blank"
+                    rel="me noopener noreferrer"
+                    aria-label={`Blooming Brands Inc on ${label}`}
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-ot-line text-ot-fg-muted transition-colors duration-[120ms] hover:border-ot-accent hover:text-ot-accent"
+                  >
+                    <Icon aria-hidden="true" className="h-4 w-4" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-2 rounded-full bg-ot-accent-soft px-3 py-1 font-ot-display text-ot-label-sm text-ot-accent-soft-fg">
                 <span
@@ -127,10 +169,20 @@ export function SiteFooter() {
 
         <div className="flex flex-col gap-4 pt-6 md:flex-row md:items-center md:justify-between">
           <p className="font-ot-display text-ot-label-sm text-ot-fg-muted">
-            © {new Date().getFullYear()} OnTarget ERP System · Blooming Brands
-            Inc. Lowell, Massachusetts.
+            © {new Date().getFullYear()} Blooming Brands Inc · OnTarget ERP.
+            Boston, Massachusetts.
           </p>
           <ul className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <li>
+              <a
+                href="https://blooming-brands.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={LINK_CLASS}
+              >
+                blooming-brands.com
+              </a>
+            </li>
             <li>
               <Link href="/terms" className={LINK_CLASS}>
                 Terms of Service
