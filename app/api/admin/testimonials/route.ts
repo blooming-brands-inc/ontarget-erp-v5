@@ -124,7 +124,7 @@ export async function GET(request: NextRequest) {
           orderBy: { createdAt: "desc" },
         });
         // Attempt to read current database name (MySQL)
-        const dbNameRes: any = await db.$queryRaw`SELECT DATABASE() as db`;
+        const dbNameRes: any = await db.$queryRaw`SELECT current_database() as db`;
         const dbName = Array.isArray(dbNameRes)
           ? dbNameRes[0]?.db ?? null
           : dbNameRes?.db ?? null;

@@ -86,9 +86,9 @@ export async function listOrdersForUser(
 
   if (search) {
     where.OR = [
-      { orderNumber: { contains: search } },
-      { customerName: { contains: search } },
-      { customerEmail: { contains: search } },
+      { orderNumber: { contains: search, mode: "insensitive" } },
+      { customerName: { contains: search, mode: "insensitive" } },
+      { customerEmail: { contains: search, mode: "insensitive" } },
     ];
   }
 

@@ -340,7 +340,7 @@ async function getStoreData(slug?: string) {
       where: {
         companyId: company.id,
         status: "PUBLISHED",
-        OR: [{ category: "FAQ" }, { tags: { contains: "faq" } }],
+        OR: [{ category: "FAQ" }, { tags: { contains: "faq", mode: "insensitive" } }],
       },
       select: {
         id: true,
