@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import { createAuditLog, AUDIT_ACTIONS } from "@/lib/audit-log";
+import { ensureDatabaseSchema } from "@/lib/db-init";
 
 export async function POST(request: NextRequest) {
   try {
@@ -41,6 +42,24 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: "All required fields must be provided" },
         { status: 400 }
+      );
+    }
+
+    // Provision the schema first. A freshly created database has no tables, and
+    // the wizard is supposed to be the only step needed — asking the founder to
+    // run `prisma migrate deploy` by hand defeats it. This is a no-op once the
+    // schema exists.
+    const schema = await ensureDatabaseSchema();
+    if (!schema.ok) {
+      return NextResponse.json(
+        {
+          error: "Failed to initialize system",
+          detail:
+            schema.error ??
+            "The database schema could not be prepared. Check DATABASE_URL and database permissions.",
+          reason: schema.state,
+        },
+        { status: 500 }
       );
     }
 
@@ -268,7 +287,10 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Error initializing system:", error);
     return NextResponse.json(
-      { error: "Failed to initialize system" },
+      {
+        error: "Failed to initialize system",
+        detail: error instanceof Error ? error.message : String(error),
+      },
       { status: 500 }
     );
   }

@@ -7,8 +7,14 @@
 #
 # This is a direct dependency between two files: if someone removes the
 # prisma generate step below, or removes .npmrc, change both together.
+# `db:setup-schema` regenerates lib/setup-schema.generated.ts (the DDL and
+# migration checksums /setup uses to provision an empty database) from the
+# current prisma/schema.prisma, so the deployed wizard always matches this
+# commit's schema. The git diff after it only reports whether the committed
+# copy was refreshed too; it never fails the build, because a stale committed
+# copy cannot affect this deployment.
 [build]
-  command = "npx prisma generate && npm run build"
+  command = "npx prisma generate && npm run db:setup-schema && (git diff --stat -- lib/setup-schema.generated.ts || true) && npm run build"
 
 [build.environment]
   NEXT_TELEMETRY_DISABLED = "1"
