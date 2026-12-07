@@ -7,6 +7,7 @@
     "dev": "next dev --turbo",
     "postinstall": "prisma generate",
     "generatedb": "npx prisma generate",
+    "db:setup-schema": "node prisma/generate-setup-schema.cjs",
     "build": "next build",
     "build:workers": "esbuild lib/frontstore/v6-job-worker.ts --bundle --platform=node --target=node18 --outfile=dist/lib/frontstore/v6-job-worker.js",
     "build:analyze": "cross-env ANALYZE=true next build",

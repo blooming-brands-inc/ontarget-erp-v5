@@ -95,19 +95,29 @@ export default function SetupPage() {
     payRate: "",
   });
   const [error, setError] = useState("");
+  const [databaseNotice, setDatabaseNotice] = useState("");
+  const [schemaState, setSchemaState] = useState<
+    "ready" | "uninitialized" | "unavailable" | null
+  >(null);
 
   // Check if setup is needed
   useEffect(() => {
     const checkSetup = async () => {
       try {
         const response = await fetch("/api/setup/check");
-        if (response.ok) {
-          const data = await response.json();
-          if (data.hasSetup) {
-            // Setup already complete, redirect to home
-            router.push("/");
-            return;
-          }
+        const data = await response.json().catch(() => ({}));
+
+        if (response.ok && data.hasSetup) {
+          // Setup already complete, redirect to home
+          router.push("/");
+          return;
+        }
+
+        if (typeof data.schema === "string") {
+          setSchemaState(data.schema);
+        }
+        if (data.error) {
+          setDatabaseNotice(String(data.error));
         }
       } catch (error) {
         console.error("Failed to check setup status:", error);
@@ -165,7 +175,11 @@ export default function SetupPage() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || "Setup failed");
+        // `detail` carries the underlying reason (database unreachable, schema
+        // provisioning error) so a failed first run says what to fix.
+        throw new Error(
+          [data.error, data.detail].filter(Boolean).join(" — ") || "Setup failed"
+        );
       }
 
       // Setup successful and cookie is already set by the API
@@ -216,6 +230,20 @@ export default function SetupPage() {
                 this instance runs under. You can add more users and companies
                 later.
               </p>
+
+              {schemaState === "uninitialized" ? (
+                <p className="mt-4 rounded-ot-sm border border-ot-line bg-ot-accent-soft px-3 py-2 font-ot-body text-ot-body text-ot-accent-soft-fg">
+                  This database is empty. Submitting creates every table and
+                  records the migrations, so no manual migration step is needed —
+                  the first run just takes a few seconds longer.
+                </p>
+              ) : null}
+
+              {databaseNotice ? (
+                <p role="alert" className={`mt-4 ${ERROR_CLASS}`}>
+                  {databaseNotice}
+                </p>
+              ) : null}
 
               <form
                 onSubmit={handleSubmit}

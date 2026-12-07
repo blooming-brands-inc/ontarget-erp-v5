@@ -1,8 +1,31 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getSchemaState } from "@/lib/db-init";
 
 export async function GET() {
   try {
+    const schema = await getSchemaState();
+
+    // No tables yet is not an error: /setup creates them. Reading `user` here
+    // used to throw P2021 and surface as "Failed to check setup status".
+    if (schema === "uninitialized") {
+      return NextResponse.json({
+        hasSetup: false,
+        needsSetup: true,
+        schema,
+      });
+    }
+
+    if (schema === "unavailable") {
+      return NextResponse.json({
+        hasSetup: false,
+        needsSetup: true,
+        schema,
+        error:
+          "The database is not reachable. Check DATABASE_URL (it must start with mysql://) and that the server accepts connections from this host.",
+      });
+    }
+
     // Check if any SUPER_ADMIN exists
     const superAdmin = await db.user.findFirst({
       where: {
@@ -13,11 +36,16 @@ export async function GET() {
     return NextResponse.json({
       hasSetup: !!superAdmin,
       needsSetup: !superAdmin,
+      schema,
     });
   } catch (error) {
     console.error("Error checking setup status:", error);
     return NextResponse.json(
-      { error: "Failed to check setup status" },
+      {
+        error:
+          "Failed to check setup status",
+        detail: error instanceof Error ? error.message : String(error),
+      },
       { status: 500 }
     );
   }
