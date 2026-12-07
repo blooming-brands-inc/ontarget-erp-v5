@@ -13,8 +13,17 @@
 # commit's schema. The git diff after it only reports whether the committed
 # copy was refreshed too; it never fails the build, because a stale committed
 # copy cannot affect this deployment.
+#
+# `prisma migrate deploy` applies any pending migration in prisma/migrations to
+# DATABASE_URL before the build, so schema changes reach the live database
+# automatically on merge instead of waiting for someone to run the CLI by hand.
+# It only applies migrations that are not recorded as applied, so a redeploy of
+# unchanged code is a no-op. A failing migration fails the build on purpose:
+# deploying code whose schema was never applied is how the pricing read broke
+# (PRs #278/#279). The step runs in the production build only -- see the
+# context overrides below.
 [build]
-  command = "npx prisma generate && npm run db:setup-schema && (git diff --stat -- lib/setup-schema.generated.ts || true) && npm run build"
+  command = "npx prisma generate && npx prisma migrate deploy && npm run db:setup-schema && (git diff --stat -- lib/setup-schema.generated.ts || true) && npm run build"
 
 [build.environment]
   NEXT_TELEMETRY_DISABLED = "1"
@@ -48,3 +57,14 @@
   # build 4 GB. If a future build fails the same way, raise this rather than
   # hunting for a type error that is not there.
   NODE_OPTIONS = "--max-old-space-size=4096"
+
+# Deploy previews (every PR) and branch deploys share this repository's
+# DATABASE_URL, which is the live database. Running migrations there would apply
+# an unmerged pull request's schema changes to production, and a rejected PR
+# would leave them behind with no code to match. Previews therefore build
+# without the migration step; production applies them on merge.
+[context.deploy-preview]
+  command = "npx prisma generate && npm run db:setup-schema && (git diff --stat -- lib/setup-schema.generated.ts || true) && npm run build"
+
+[context.branch-deploy]
+  command = "npx prisma generate && npm run db:setup-schema && (git diff --stat -- lib/setup-schema.generated.ts || true) && npm run build"
