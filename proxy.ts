@@ -28,7 +28,15 @@ async function safeFetch(url: string, options: RequestInit = {}) {
 // public storefronts it links to, and the brand assets the press page downloads.
 // The setup gate exists to funnel a fresh install to /setup — not to take the
 // sales site offline because the database has no super admin yet.
-const PUBLIC_PATHS = new Set(["/", "/about", "/careers", "/press", "/platform"]);
+const PUBLIC_PATHS = new Set([
+  "/",
+  "/about",
+  "/careers",
+  "/press",
+  "/platform",
+  "/terms",
+  "/privacy",
+]);
 const PUBLIC_PREFIXES = ["/store", "/brand"];
 
 const isPublicPath = (pathname: string) =>

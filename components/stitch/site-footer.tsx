@@ -9,9 +9,9 @@ type FooterColumn = { title: string; links: FooterLink[] };
 
 /**
  * Only links that actually resolve: the marketing pages added with this footer
- * (platform, about, careers, press) and the landing-page sections. There is no
- * /terms or /privacy route yet, so they are deliberately absent rather than
- * shipped as 404s.
+ * (platform, about, careers, press, terms, privacy) and the landing-page
+ * sections. Add a route before adding a link — a footer that ships 404s is
+ * worse than one that omits them.
  */
 const COLUMNS: FooterColumn[] = [
   {
@@ -125,11 +125,28 @@ export function SiteFooter() {
           </nav>
         </div>
 
-        <div className="flex flex-col gap-3 pt-6 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-col gap-4 pt-6 md:flex-row md:items-center md:justify-between">
           <p className="font-ot-display text-ot-label-sm text-ot-fg-muted">
             © {new Date().getFullYear()} OnTarget ERP System · Blooming Brands
             Inc. Lowell, Massachusetts.
           </p>
+          <ul className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <li>
+              <Link href="/terms" className={LINK_CLASS}>
+                Terms of Service
+              </Link>
+            </li>
+            <li>
+              <Link href="/privacy" className={LINK_CLASS}>
+                Privacy Policy
+              </Link>
+            </li>
+            <li>
+              <a href="mailto:abuse@blooming-brands.com" className={LINK_CLASS}>
+                Report abuse
+              </a>
+            </li>
+          </ul>
           <p className="font-ot-display text-ot-label-sm text-ot-fg-muted">
             Immutable business records powered by Hedera Consensus Service.
           </p>
