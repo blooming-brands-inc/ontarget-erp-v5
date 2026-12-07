@@ -108,11 +108,11 @@ export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
   },
   ENTERPRISE: {
     companies: Infinity,
-    adminAccounts: Infinity,
-    managerAccounts: Infinity,
-    staffAccounts: Infinity,
-    contractorAccounts: Infinity,
-    supplierAccounts: Infinity,
+    adminAccounts: 5, // 25 seats included; extra seats are billed in bands
+    managerAccounts: 5,
+    staffAccounts: 5,
+    contractorAccounts: 5,
+    supplierAccounts: 5,
     customers: Infinity,
     storageGB: 1024, // 1 TB base storage
   },
@@ -196,9 +196,9 @@ export const PLAN_PRICING: Record<PlanType, PlanPricing> = {
   },
   ESSENTIAL: {
     name: "Essential",
-    monthlyPrice: 149,
-    annualPrice: 1490, // Ten months for twelve
-    annualPriceMonthly: 124.17, // Monthly equivalent when paid annually
+    monthlyPrice: 999,
+    annualPrice: 9990, // Ten months for twelve
+    annualPriceMonthly: 832.5, // Monthly equivalent when paid annually
     transactionFee: "3.9% + $0.99",
     transactionFeePercent: 3.9,
     transactionFeeFixed: 0.99,
@@ -208,9 +208,9 @@ export const PLAN_PRICING: Record<PlanType, PlanPricing> = {
   },
   GROWTH: {
     name: "Growth",
-    monthlyPrice: 499,
-    annualPrice: 4990, // Ten months for twelve
-    annualPriceMonthly: 415.83, // Monthly equivalent when paid annually
+    monthlyPrice: 3499,
+    annualPrice: 34990, // Ten months for twelve
+    annualPriceMonthly: 2915.83, // Monthly equivalent when paid annually
     transactionFee: "3.2% + $0.49",
     transactionFeePercent: 3.2,
     transactionFeeFixed: 0.49,
@@ -221,9 +221,9 @@ export const PLAN_PRICING: Record<PlanType, PlanPricing> = {
   },
   ENTERPRISE: {
     name: "Enterprise",
-    monthlyPrice: 1499,
-    annualPrice: 14990, // Ten months for twelve
-    annualPriceMonthly: 1249.17, // Monthly equivalent when paid annually
+    monthlyPrice: 12500,
+    annualPrice: 125000, // Ten months for twelve
+    annualPriceMonthly: 10416.67, // Monthly equivalent when paid annually
     transactionFee: "2.9% + $0.20",
     transactionFeePercent: 2.9,
     transactionFeeFixed: 0.2,
@@ -232,6 +232,34 @@ export const PLAN_PRICING: Record<PlanType, PlanPricing> = {
     extraStoragePricePerGB: 0.1, // $0.10 per GB
   },
 };
+
+/**
+ * Enterprise seats. The plan price includes 25 seats; seats above that are
+ * billed in bands, so a 250-seat account pays a per-seat rate closer to the
+ * value it gets instead of sharing one flat price with a 10-seat team.
+ */
+export const ENTERPRISE_SEATS_INCLUDED = 25;
+
+export const ENTERPRISE_SEAT_BANDS = [
+  { upTo: 100, pricePerSeat: 120 },
+  { upTo: 250, pricePerSeat: 95 },
+  { upTo: Infinity, pricePerSeat: 75 },
+] as const;
+
+/** Monthly Enterprise price for a seat count, including the seat bands. */
+export function enterpriseMonthlyPriceForSeats(seats: number): number {
+  let price = PLAN_PRICING.ENTERPRISE.monthlyPrice;
+  let previousCeiling: number = ENTERPRISE_SEATS_INCLUDED;
+
+  for (const band of ENTERPRISE_SEAT_BANDS) {
+    if (seats <= previousCeiling) break;
+    const seatsInBand = Math.min(seats, band.upTo) - previousCeiling;
+    price += seatsInBand * band.pricePerSeat;
+    previousCeiling = band.upTo;
+  }
+
+  return price;
+}
 
 /**
  * Trial period in days

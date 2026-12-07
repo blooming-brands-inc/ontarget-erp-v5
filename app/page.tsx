@@ -22,7 +22,7 @@ const PLAN_SUMMARY: Record<string, string> = {
   GROWTH:
     "Multi-party revenue splits, zero-knowledge lender portals, and custom branding. Adds the ecommerce storefront and multi-entity books: about $1,600/month of tools replaced.",
   ENTERPRISE:
-    "Dedicated Hedera topic isolation, 24/7 support, and custom cold-storage vaults. Unlimited entities and users replace roughly $3,600/month of separate systems.",
+    "Dedicated Hedera topic isolation, 24/7 support, SLA and custom cold-storage vaults. Unlimited entities with 25 seats included, then per-seat bands — replacing roughly $3,600/month of separate systems.",
 };
 
 type PricingRow = Awaited<ReturnType<typeof getAllPlanPricing>>[number];

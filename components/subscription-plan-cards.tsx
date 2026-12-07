@@ -84,7 +84,7 @@ const PLANS: PlanConfig[] = [
     color: "from-[#8B5CF6] to-[#7C3AED]",
     features: [
       "Unlimited Companies",
-      "Unlimited users",
+      `${getTotalUserLimit("ENTERPRISE")} users included, then per-seat`,
       "Unlimited customers",
       `${PLAN_LIMITS.ENTERPRISE.storageGB} GB storage`,
       "24/7 dedicated support",

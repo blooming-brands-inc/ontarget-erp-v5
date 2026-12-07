@@ -249,9 +249,9 @@ function RegisterForm() {
   const planDetails = {
     ESSENTIAL: {
       name: "Essential",
-      monthlyPrice: "$149",
-      annualPrice: "$124.17",
-      annualTotal: "$1,490",
+      monthlyPrice: "$999",
+      annualPrice: "$832.50",
+      annualTotal: "$9,990",
       features: [
         "1 company, 10 total users",
         "HR, accounting & project management",
@@ -263,9 +263,9 @@ function RegisterForm() {
     },
     GROWTH: {
       name: "Growth",
-      monthlyPrice: "$499",
-      annualPrice: "$415.83",
-      annualTotal: "$4,990",
+      monthlyPrice: "$3,499",
+      annualPrice: "$2,915.83",
+      annualTotal: "$34,990",
       features: [
         "Up to 3 companies, 50 total users",
         "Everything in Essential",
@@ -277,11 +277,12 @@ function RegisterForm() {
     },
     ENTERPRISE: {
       name: "Enterprise",
-      monthlyPrice: "$1,499",
-      annualPrice: "$1,249.17",
-      annualTotal: "$14,990",
+      monthlyPrice: "$12,500",
+      annualPrice: "$10,416.67",
+      annualTotal: "$125,000",
       features: [
-        "Unlimited companies & users",
+        "Unlimited companies, 25 users included",
+        "Extra seats $120/user, $95 to 250, $75 beyond",
         "Everything in Growth",
         "Dedicated ledger topic isolation",
         "Custom integrations & 1 TB storage",

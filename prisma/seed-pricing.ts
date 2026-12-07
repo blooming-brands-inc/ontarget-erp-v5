@@ -5,17 +5,19 @@ const db = new PrismaClient();
 /**
  * Default list prices. Each plan replaces a stack of separate tools (HR,
  * accounting, hosting, project management, CMS, AI site builder, storefront and
- * the immutable ledger), so the price is set against the cost of that stack,
- * not against per-seat software. Annual billing is ten months for twelve.
+ * the immutable ledger). Essential and Growth are flat; Enterprise is a
+ * platform fee on top of the same stack, because its seat count is not bounded
+ * and per-seat bands (see lib/plan-limits.ts) pick up the accounts larger than
+ * the 25 seats included here. Annual billing is ten months for twelve.
  */
 async function seedPricing() {
   const pricingData = [
     {
       plan: "ESSENTIAL",
-      monthlyPrice: 149,
+      monthlyPrice: 999,
       monthlyPromoPrice: null,
-      annualPrice: 1490,
-      annualPriceMonthly: 124.17,
+      annualPrice: 9990,
+      annualPriceMonthly: 832.5,
       transactionFeePercent: 3.9,
       transactionFeeFixed: 0.99,
       baseStorageGB: 50,
@@ -25,10 +27,10 @@ async function seedPricing() {
     },
     {
       plan: "GROWTH",
-      monthlyPrice: 499,
+      monthlyPrice: 3499,
       monthlyPromoPrice: null,
-      annualPrice: 4990,
-      annualPriceMonthly: 415.83,
+      annualPrice: 34990,
+      annualPriceMonthly: 2915.83,
       transactionFeePercent: 3.2,
       transactionFeeFixed: 0.49,
       baseStorageGB: 250,
@@ -38,10 +40,10 @@ async function seedPricing() {
     },
     {
       plan: "ENTERPRISE",
-      monthlyPrice: 1499,
+      monthlyPrice: 12500,
       monthlyPromoPrice: null,
-      annualPrice: 14990,
-      annualPriceMonthly: 1249.17,
+      annualPrice: 125000,
+      annualPriceMonthly: 10416.67,
       transactionFeePercent: 2.9,
       transactionFeeFixed: 0.2,
       baseStorageGB: 1000,
