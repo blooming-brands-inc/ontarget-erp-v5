@@ -136,7 +136,8 @@ export async function POST(request: NextRequest) {
       try {
         const fileBuffer = await downloadDocument(
           file.primaryPath,
-          file.storageProvider
+          file.storageProvider,
+          file.folder.companyId
         );
 
         const fileName = duplicateNames.has(file.fileName)

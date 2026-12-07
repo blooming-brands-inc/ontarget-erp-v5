@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { validateSessionForAPI } from "@/lib/validate-session";
 import { db } from "@/lib/db";
+import { ensureStorageFolders } from "@/lib/storage-service";
+
+/** Companies whose provider-side tree has already been repaired this process. */
+const storageSynced = new Set<string>();
 
 export async function GET(request: NextRequest) {
   try {
@@ -172,6 +176,23 @@ export async function GET(request: NextRequest) {
       });
     }
 
+    // Repair the provider-side tree once per company per process. Companies
+    // that existed before folders were mirrored already have FileFolder rows but
+    // nothing on Drive; without this their Drive folder stays empty and there is
+    // no other action that would create it.
+    if (isAdmin && folders.length > 0 && !storageSynced.has(companyId)) {
+      storageSynced.add(companyId);
+      try {
+        await ensureStorageFolders(
+          companyId,
+          folders.map((folder) => folder.path)
+        );
+      } catch (error) {
+        storageSynced.delete(companyId);
+        console.warn("[Folder Tree] storage sync failed:", error);
+      }
+    }
+
     // Build folder tree structure
     const folderTree = buildFolderTree(folders);
 
@@ -286,9 +307,26 @@ export async function POST(request: NextRequest) {
       },
     });
 
+    // Mirror onto providers that keep real folders (Drive). Storage being
+    // unreachable must not fail folder creation: the row is what the ERP uses.
+    let storageSync: { provider: string; synced: number } | { error: string } | null =
+      null;
+    try {
+      const sync = await ensureStorageFolders(companyId, [folder.path]);
+      storageSync = sync.folders
+        ? { provider: sync.provider, synced: sync.synced }
+        : null;
+    } catch (error) {
+      console.warn("[Create Folder] storage folder sync failed:", error);
+      storageSync = {
+        error: error instanceof Error ? error.message : "Storage sync failed",
+      };
+    }
+
     return NextResponse.json({
       success: true,
       folder,
+      storage: storageSync,
     });
   } catch (error) {
     console.error("[Create Folder Error]:", error);

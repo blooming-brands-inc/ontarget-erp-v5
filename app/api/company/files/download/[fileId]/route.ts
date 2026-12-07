@@ -86,7 +86,8 @@ export async function GET(
     // Download file from storage
     const fileBuffer = await downloadDocument(
       fileRecord.primaryPath,
-      fileRecord.storageProvider
+      fileRecord.storageProvider,
+      fileRecord.staff.companyId
     );
 
     // Return file with appropriate headers

@@ -32,6 +32,14 @@ export interface StorageAdapter {
   download(key: string): Promise<Buffer>;
   remove(key: string): Promise<void>;
   list(prefix: string): Promise<StorageFile[]>;
+  /**
+   * Creates a directory path on providers that model folders (Drive) and
+   * returns its provider-side id. Providers where folders are implicit (local
+   * disk, object stores) leave this undefined.
+   */
+  ensureFolder?(path: string): Promise<string>;
+  /** Quota reported by the provider, when the provider exposes one. */
+  quota?(): Promise<{ limitBytes: number; usedBytes: number; account?: string }>;
 }
 
 export type StorageProviderType =
@@ -363,26 +371,108 @@ async function testDriveClientCredentials(
   return "Client credentials accepted";
 }
 
-/** Drive has no real paths, so the storage key is used as the file name. */
 function escapeQuery(value: string): string {
   return value.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 }
 
+const DRIVE_FOLDER_MIME = "application/vnd.google-apps.folder";
+
+/** Storage keys are relative paths: "Acme/HR-Docs/contract.pdf". */
+function splitStorageKey(key: string) {
+  const clean = key.replace(/^\/+/, "");
+  const slash = clean.lastIndexOf("/");
+  return slash === -1
+    ? { directory: "", name: clean }
+    : { directory: clean.slice(0, slash), name: clean.slice(slash + 1) };
+}
+
+function formatDriveQuota(quota: {
+  limit?: string | null;
+  usage?: string | null;
+} | null | undefined): string {
+  const limit = Number(quota?.limit ?? 0);
+  const used = Number(quota?.usage ?? 0);
+  if (!Number.isFinite(limit) || limit <= 0) return "";
+  const gb = (bytes: number) => `${(bytes / 1024 ** 3).toFixed(1)} GB`;
+  return `${gb(used)} of ${gb(limit)} used`;
+}
+
+/**
+ * Drive has no real paths. Uploads used to be written flat into the configured
+ * folder ID, so nothing the ERP created showed up as a folder tree in Drive.
+ * The key's directory segments are now materialised as real folders under that
+ * folder, which is what makes Employees/, Contractors/ and Projects/ visible.
+ */
 function googleDriveAdapter(config: Config): StorageAdapter {
-  const folderId = str(config, "folderId");
+  const rootFolderId = str(config, "folderId");
   // Lazily built so test() can validate credentials before authorization.
   let cached: ReturnType<typeof driveClient> | null = null;
   const client = () => (cached ??= driveClient(config));
+  /** Directory path -> Drive folder id, so each segment is resolved once. */
+  const folders = new Map<string, string>();
 
-  const findId = async (key: string): Promise<string | null> => {
+  const findChild = async (parent: string, name: string) => {
     const res = await client().files.list({
-      q: `name = '${escapeQuery(key)}' and trashed = false`,
-      fields: "files(id, name, size, modifiedTime)",
+      q: `'${escapeQuery(parent)}' in parents and name = '${escapeQuery(
+        name
+      )}' and trashed = false`,
+      fields: "files(id, name, size, modifiedTime, mimeType)",
       pageSize: 1,
       supportsAllDrives: true,
       includeItemsFromAllDrives: true,
     });
-    return res.data.files?.[0]?.id ?? null;
+    return res.data.files?.[0] ?? null;
+  };
+
+  const ensureFolder = async (directory: string): Promise<string> => {
+    const clean = directory.replace(/^\/+|\/+$/g, "");
+    if (!clean) return rootFolderId || "root";
+
+    const known = folders.get(clean);
+    if (known) return known;
+
+    let current = rootFolderId || "root";
+    let walked = "";
+    for (const segment of clean.split("/").filter(Boolean)) {
+      walked = walked ? `${walked}/${segment}` : segment;
+      const memo = folders.get(walked);
+      if (memo) {
+        current = memo;
+        continue;
+      }
+
+      const existing = await findChild(current, segment);
+      if (existing?.id) {
+        folders.set(walked, existing.id);
+        current = existing.id;
+        continue;
+      }
+
+      const created = await client().files.create({
+        requestBody: {
+          name: segment,
+          mimeType: DRIVE_FOLDER_MIME,
+          parents: [current],
+        },
+        fields: "id",
+        supportsAllDrives: true,
+      });
+      if (!created.data.id) {
+        throw new Error(
+          `Google Drive did not return an id for the folder "${segment}"`
+        );
+      }
+      folders.set(walked, created.data.id);
+      current = created.data.id;
+    }
+    return current;
+  };
+
+  const locateFile = async (key: string) => {
+    const { directory, name } = splitStorageKey(key);
+    const parent = await ensureFolder(directory);
+    const found = await findChild(parent, name);
+    return found && found.mimeType !== DRIVE_FOLDER_MIME ? found : null;
   };
 
   return {
@@ -392,15 +482,38 @@ function googleDriveAdapter(config: Config): StorageAdapter {
         return testDriveClientCredentials(clientId, clientSecret);
       }
       const about = await client().about.get({
-        fields: "user(emailAddress)",
+        fields: "user(emailAddress),storageQuota(limit,usage)",
       });
-      return `Connected as ${about.data.user?.emailAddress ?? "Google Drive"}`;
+      const who = about.data.user?.emailAddress ?? "Google Drive";
+      const quota = formatDriveQuota(about.data.storageQuota);
+      return quota ? `Connected as ${who} (${quota})` : `Connected as ${who}`;
+    },
+    ensureFolder,
+    async quota() {
+      const about = await client().about.get({
+        fields: "user(emailAddress),storageQuota(limit,usage)",
+      });
+      const limit = Number(about.data.storageQuota?.limit ?? 0);
+      const used = Number(about.data.storageQuota?.usage ?? 0);
+      if (!Number.isFinite(limit) || limit <= 0) {
+        throw new Error(
+          "Google Drive did not report a storage quota for this account"
+        );
+      }
+      return {
+        limitBytes: limit,
+        usedBytes: Number.isFinite(used) ? used : 0,
+        account: about.data.user?.emailAddress ?? undefined,
+      };
     },
     async upload(key, buffer, mimeType) {
-      const existing = await findId(key);
-      if (existing) {
+      const { directory, name } = splitStorageKey(key);
+      const parent = await ensureFolder(directory);
+      const existing = await findChild(parent, name);
+
+      if (existing?.id) {
         await client().files.update({
-          fileId: existing,
+          fileId: existing.id,
           media: mimeType
             ? { mimeType, body: toStream(buffer) }
             : { body: toStream(buffer) },
@@ -408,11 +521,9 @@ function googleDriveAdapter(config: Config): StorageAdapter {
         });
         return key;
       }
+
       await client().files.create({
-        requestBody: {
-          name: key,
-          ...(folderId ? { parents: [folderId] } : {}),
-        },
+        requestBody: { name, parents: [parent] },
         media: mimeType
           ? { mimeType, body: toStream(buffer) }
           : { body: toStream(buffer) },
@@ -422,18 +533,18 @@ function googleDriveAdapter(config: Config): StorageAdapter {
       return key;
     },
     async download(key) {
-      const id = await findId(key);
-      if (!id) throw new Error(`Google Drive file not found: ${key}`);
+      const file = await locateFile(key);
+      if (!file?.id) throw new Error(`Google Drive file not found: ${key}`);
       const res = await client().files.get(
-        { fileId: id, alt: "media", supportsAllDrives: true },
+        { fileId: file.id, alt: "media", supportsAllDrives: true },
         { responseType: "arraybuffer" }
       );
       return Buffer.from(res.data as ArrayBuffer);
     },
     async remove(key) {
-      const id = await findId(key);
-      if (!id) return;
-      await client().files.delete({ fileId: id, supportsAllDrives: true });
+      const file = await locateFile(key);
+      if (!file?.id) return;
+      await client().files.delete({ fileId: file.id, supportsAllDrives: true });
     },
     async list(prefix) {
       const res = await client().files.list({
