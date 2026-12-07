@@ -109,6 +109,25 @@ export function hederaTimestampToDate(
  * are throttling with BUSY, which is the failure mode that made a completed
  * submit look like a failed one.
  */
+/**
+ * Only Hedera-shaped identifiers are allowed into a mirror node path. The
+ * topic comes from a request body, so the segment is validated and encoded
+ * rather than trusted, and the host stays fixed by mirrorNodeBase().
+ */
+const HEDERA_ENTITY_ID = /^\d+\.\d+\.\d+$/;
+const HEDERA_SEQUENCE_NUMBER = /^\d+$/;
+
+function safeMirrorPath(segments: string[]): string | null {
+  const encoded: string[] = [];
+  for (const segment of segments) {
+    if (!HEDERA_ENTITY_ID.test(segment) && !HEDERA_SEQUENCE_NUMBER.test(segment)) {
+      return null;
+    }
+    encoded.push(encodeURIComponent(segment));
+  }
+  return encoded.join("/");
+}
+
 async function readMirrorNode<T>(
   network: string | null,
   path: string
@@ -122,7 +141,10 @@ async function readMirrorNode<T>(
     if (!response.ok) return null;
     return (await response.json()) as T;
   } catch (error) {
-    console.warn(`[hedera] mirror node request failed: ${path}`, error);
+    // Passed as arguments, never interpolated: `path` carries Hedera IDs from
+    // the request, and a console format string built from them is both a log
+    // injection and a format-string hazard.
+    console.warn("[hedera] mirror node request failed", path, error);
     return null;
   }
 }
@@ -131,9 +153,12 @@ async function readMirrorBalanceHbar(
   accountId: string,
   network: string | null
 ): Promise<Decimal | null> {
+  const accountSegment = safeMirrorPath([accountId]);
+  if (!accountSegment) return null;
+
   const data = await readMirrorNode<{
     balance?: { balance?: number | string | null } | null;
-  }>(network, `/api/v1/accounts/${accountId}`);
+  }>(network, `/api/v1/accounts/${accountSegment}`);
   const tinybars = data?.balance?.balance;
   if (tinybars === null || tinybars === undefined) return null;
   return new Decimal(tinybars.toString()).dividedBy(100_000_000);
@@ -144,9 +169,13 @@ async function readMirrorConsensusTimestamp(
   sequenceNumber: string,
   network: string | null
 ): Promise<string | null> {
+  const topicSegment = safeMirrorPath([topicId]);
+  const sequenceSegment = safeMirrorPath([sequenceNumber]);
+  if (!topicSegment || !sequenceSegment) return null;
+
   const data = await readMirrorNode<{ consensus_timestamp?: string | null }>(
     network,
-    `/api/v1/topics/${topicId}/messages/${sequenceNumber}`
+    `/api/v1/topics/${topicSegment}/messages/${sequenceSegment}`
   );
   return data?.consensus_timestamp ?? null;
 }
