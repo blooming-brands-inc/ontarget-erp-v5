@@ -70,6 +70,9 @@ next-env.d.ts
 # documentation and scripts
 *.md
 !README.md
+# Runbooks and reference notes under docs/ are meant to be versioned;
+# stray notes dropped at the repo root still are not.
+!docs/**/*.md
 *.mjs
 check-*.ts
 scripts/**
