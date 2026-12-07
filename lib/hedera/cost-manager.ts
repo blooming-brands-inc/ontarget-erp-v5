@@ -122,7 +122,12 @@ export async function canAffordTransaction(
 }
 
 /**
- * Record a transaction cost after successful submission
+ * Record a transaction cost after successful submission.
+ *
+ * Returns whether the row was actually written. It still never throws — the
+ * message is already on-chain by the time this runs — but the caller needs to
+ * be able to say so, because a silently missing row loses the audit trail for
+ * a transaction that really happened.
  */
 export async function recordTransactionCost(params: {
   companyId?: string;
@@ -134,13 +139,13 @@ export async function recordTransactionCost(params: {
   balanceAfter?: Decimal;
   auditLogId?: string;
   outboxJobId?: string;
-}): Promise<void> {
+}): Promise<boolean> {
   try {
     const settings = await db.hederaSetting.findFirst({
       where: { scope: "GLOBAL", isActive: true },
     });
 
-    if (!settings) return;
+    if (!settings) return false;
 
     const cost = params.costHbar || settings.estimatedCostPerTx;
 
@@ -204,9 +209,12 @@ export async function recordTransactionCost(params: {
         }
       }
     }
+
+    return true;
   } catch (error) {
     console.error("Failed to record transaction cost:", error);
     // Don't throw - this is tracking only, don't block the transaction
+    return false;
   }
 }
 

@@ -74,6 +74,83 @@ async function getClient(network: string | null = null) {
   }
 }
 
+const MIRROR_NODES: Record<string, string> = {
+  MAINNET: "https://mainnet-public.mirrornode.hedera.com",
+  TESTNET: "https://testnet.mirrornode.hedera.com",
+  PREVIEWNET: "https://previewnet.mirrornode.hedera.com",
+};
+
+function mirrorNodeBase(network: string | null): string {
+  return (
+    MIRROR_NODES[(network || "TESTNET").toUpperCase()] ??
+    MIRROR_NODES.TESTNET
+  );
+}
+
+/**
+ * Hedera consensus timestamps read "1796617837.429096593": whole seconds, then
+ * nanoseconds. `new Date()` cannot parse that shape, so it produced an Invalid
+ * Date that Prisma rejected — one of the ways a successfully anchored message
+ * ended up with no transaction row.
+ */
+export function hederaTimestampToDate(
+  value: string | null | undefined
+): Date | null {
+  if (!value) return null;
+  const [seconds, fraction = "0"] = value.split(".");
+  const nanos = Number(fraction.padEnd(9, "0").slice(0, 9));
+  const ms = Number(seconds) * 1000 + Math.floor(nanos / 1_000_000);
+  if (!Number.isFinite(ms) || ms <= 0) return null;
+  return new Date(ms);
+}
+
+/**
+ * Read-only mirror node lookup. The REST mirror answers while the gRPC nodes
+ * are throttling with BUSY, which is the failure mode that made a completed
+ * submit look like a failed one.
+ */
+async function readMirrorNode<T>(
+  network: string | null,
+  path: string
+): Promise<T | null> {
+  try {
+    const response = await fetch(`${mirrorNodeBase(network)}${path}`, {
+      headers: { accept: "application/json" },
+      signal: AbortSignal.timeout(5_000),
+      cache: "no-store",
+    });
+    if (!response.ok) return null;
+    return (await response.json()) as T;
+  } catch (error) {
+    console.warn(`[hedera] mirror node request failed: ${path}`, error);
+    return null;
+  }
+}
+
+async function readMirrorBalanceHbar(
+  accountId: string,
+  network: string | null
+): Promise<Decimal | null> {
+  const data = await readMirrorNode<{
+    balance?: { balance?: number | string | null } | null;
+  }>(network, `/api/v1/accounts/${accountId}`);
+  const tinybars = data?.balance?.balance;
+  if (tinybars === null || tinybars === undefined) return null;
+  return new Decimal(tinybars.toString()).dividedBy(100_000_000);
+}
+
+async function readMirrorConsensusTimestamp(
+  topicId: string,
+  sequenceNumber: string,
+  network: string | null
+): Promise<string | null> {
+  const data = await readMirrorNode<{ consensus_timestamp?: string | null }>(
+    network,
+    `/api/v1/topics/${topicId}/messages/${sequenceNumber}`
+  );
+  return data?.consensus_timestamp ?? null;
+}
+
 /**
  * Get Hedera credentials from database (encrypted storage)
  * Falls back to env vars for backward compatibility
@@ -161,7 +238,10 @@ export async function submitMessage(
 ): Promise<{
   transactionId: string | null;
   consensusTimestamp: string | null;
+  sequenceNumber: string | null;
   cost?: Decimal;
+  balanceAfter: string | null;
+  recorded: boolean;
 }> {
   // Cost check before transaction
   const costCheck = await canAffordTransaction(companyId);
@@ -180,39 +260,92 @@ export async function submitMessage(
     "@hashgraph/sdk"
   );
   const tx = new TopicMessageSubmitTransaction({ topicId, message });
+
+  // Only the submit itself may fail this call. Once it returns, the message is
+  // on-chain: a failed record read, balance refresh or stats write must not be
+  // reported as a failed anchor, or the caller retries and anchors the same
+  // hash a second time while the UI still says "failed".
   const resp = await tx.execute(client);
-  const record = await resp.getRecord(client);
+  const transactionId = resp.transactionId?.toString() ?? null;
+  const activeNetwork =
+    typeof network === "string" ? network : credentials.network;
 
-  // Get updated balance
-  const balanceQuery = new AccountBalanceQuery().setAccountId(
-    credentials.accountId
-  );
-  const balance = await balanceQuery.execute(client);
-  const balanceHbar = new Decimal(balance.hbars.toString());
+  let sequenceNumber: string | null = null;
+  let consensusTimestamp: string | null = null;
+  try {
+    const record = await resp.getRecord(client);
+    consensusTimestamp = record?.consensusTimestamp?.toString?.() ?? null;
+    sequenceNumber = record?.receipt?.topicSequenceNumber?.toString?.() ?? null;
+  } catch (error) {
+    console.warn(
+      "[hedera] message submitted but its record could not be read:",
+      error
+    );
+    try {
+      const receipt = await resp.getReceipt(client);
+      sequenceNumber = receipt.topicSequenceNumber?.toString() ?? null;
+    } catch (receiptError) {
+      console.warn("[hedera] receipt lookup failed too:", receiptError);
+    }
+  }
 
-  // Update balance in database
-  await updateAccountBalance(balanceHbar);
+  if (!consensusTimestamp && sequenceNumber) {
+    consensusTimestamp = await readMirrorConsensusTimestamp(
+      topicId,
+      sequenceNumber,
+      activeNetwork
+    );
+  }
+
+  let balanceHbar: Decimal | null = null;
+  try {
+    const balanceQuery = new AccountBalanceQuery().setAccountId(
+      credentials.accountId
+    );
+    const balance = await balanceQuery.execute(client);
+    balanceHbar = new Decimal(balance.hbars.toString());
+  } catch (error) {
+    console.warn(
+      "[hedera] balance refresh after submit failed; falling back to the mirror node:",
+      error
+    );
+    balanceHbar = await readMirrorBalanceHbar(
+      credentials.accountId,
+      activeNetwork
+    );
+  }
+
+  // Best effort: keeps the low-balance alert fresh without failing the anchor.
+  if (balanceHbar) {
+    await updateAccountBalance(balanceHbar);
+  }
 
   const result = {
-    transactionId: resp.transactionId?.toString() ?? null,
-    consensusTimestamp: record?.consensusTimestamp?.toString?.() ?? null,
+    transactionId,
+    consensusTimestamp,
+    sequenceNumber,
     cost: costCheck.estimatedCost,
+    balanceAfter: balanceHbar?.toString() ?? null,
   };
 
-  // Record transaction cost
-  await recordTransactionCost({
+  const recorded = await recordTransactionCost({
     companyId,
     hash: message,
     topicId,
-    transactionId: result.transactionId ?? undefined,
-    consensusTimestamp: result.consensusTimestamp
-      ? new Date(result.consensusTimestamp)
-      : undefined,
+    transactionId: transactionId ?? undefined,
+    consensusTimestamp: hederaTimestampToDate(consensusTimestamp) ?? undefined,
     costHbar: result.cost,
-    balanceAfter: balanceHbar,
+    balanceAfter: balanceHbar ?? undefined,
   });
 
-  return result;
+  if (!recorded) {
+    console.error(
+      "[hedera] message is on-chain but its transaction record was not written",
+      { transactionId, topicId, sequenceNumber }
+    );
+  }
+
+  return { ...result, recorded };
 }
 
 // Convenience wrapper that uses DB-stored HederaSetting when available
