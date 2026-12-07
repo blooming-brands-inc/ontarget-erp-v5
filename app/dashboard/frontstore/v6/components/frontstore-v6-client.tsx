@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import VariantsPanel from "./variants-panel";
 import { toast } from "sonner";
 
@@ -14,22 +14,6 @@ export default function FrontstoreV6Client({
   refreshSignal?: number;
 }) {
   const [isGenerating, setIsGenerating] = useState(false);
-  const [userName, setUserName] = useState<string | null>(null);
-
-  useEffect(() => {
-    // Load current user from session
-    (async () => {
-      try {
-        const res = await fetch("/api/auth/me", { cache: "no-store" });
-        if (!res.ok) return;
-        const data = await res.json();
-        setUserName(data?.user?.name || data?.user?.email || null);
-      } catch (err) {
-        // don't block UI on failure
-        console.warn("Failed to load user", err);
-      }
-    })();
-  }, []);
 
   async function handleGenerate() {
     if (!sectionId) return;

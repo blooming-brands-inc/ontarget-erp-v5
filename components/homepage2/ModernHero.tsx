@@ -9,7 +9,7 @@ export function ModernHero() {
   return (
     <section className="relative overflow-hidden min-h-screen flex items-center">
       {/* Animated background linear */}
-      <div className="absolute inset-0 bg-linear-to-br from-violet-600 via-purple-600 to-indigo-700">
+      <div className="absolute inset-0 bg-linear-to-br from-violet-600 via-primary to-indigo-700">
         <div className="absolute inset-0 bg-[url('/grid.svg')] opacity-20" />
         <div className="absolute top-0 left-1/4 w-96 h-96 bg-pink-500 rounded-full mix-blend-multiply filter blur-3xl opacity-70 animate-blob" />
         <div className="absolute top-0 right-1/4 w-96 h-96 bg-yellow-500 rounded-full mix-blend-multiply filter blur-3xl opacity-70 animate-blob animation-delay-2000" />
@@ -33,7 +33,7 @@ export function ModernHero() {
             <h1 className="text-5xl sm:text-6xl lg:text-7xl font-bold mb-6 leading-tight">
               Your Business,
               <br />
-              <span className="bg-clip-text text-transparent bg-linear-to-r from-yellow-300 via-pink-300 to-purple-300">
+              <span className="bg-clip-text text-transparent bg-linear-to-r from-yellow-300 via-pink-300 to-primary">
                 Supercharged
               </span>
             </h1>
@@ -65,7 +65,7 @@ export function ModernHero() {
               <Button
                 asChild
                 size="lg"
-                className="bg-white text-purple-600 hover:bg-gray-100 shadow-2xl hover:shadow-purple-500/50 text-lg px-8 py-6 rounded-xl group"
+                className="bg-white text-primary hover:bg-gray-100 shadow-2xl hover:shadow-primary/50 text-lg px-8 py-6 rounded-xl group"
               >
                 <Link href="/register?trial=true">
                   Start Free Trial
@@ -76,7 +76,7 @@ export function ModernHero() {
                 asChild
                 size="lg"
                 variant="outline"
-                className="bg-white text-purple-600 hover:bg-gray-100 shadow-2xl hover:shadow-purple-500/50 text-lg px-8 py-6 rounded-xl group"
+                className="bg-white text-primary hover:bg-gray-100 shadow-2xl hover:shadow-primary/50 text-lg px-8 py-6 rounded-xl group"
               >
                 <Link href="#features">Explore Features</Link>
               </Button>
@@ -107,7 +107,7 @@ export function ModernHero() {
                   {
                     title: "Revenue",
                     value: "$45.2K",
-                    color: "from-purple-400 to-pink-500",
+                    color: "from-primary to-pink-500",
                   },
                   {
                     title: "AI Tasks",

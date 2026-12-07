@@ -373,7 +373,6 @@ export async function POST(request: NextRequest) {
           const ch = event.data.object as any; // Stripe.Charge
           try {
             // Find related payment by gatewayReference (payment_intent or charge id)
-            const ref = ch.id || ch.payment_intent;
             const payments = await db.payment.findMany({
               where: {
                 OR: [

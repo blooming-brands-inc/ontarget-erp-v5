@@ -46,7 +46,7 @@ export function ComparisonTable() {
     <section className="py-24 bg-white dark:bg-slate-900">
       <div className="max-w-5xl mx-auto px-6">
         <div className="text-center mb-16">
-          <h2 className="text-4xl sm:text-5xl font-bold mb-4 bg-linear-to-r from-purple-600 to-indigo-600 bg-clip-text text-transparent">
+          <h2 className="text-4xl sm:text-5xl font-bold mb-4 bg-linear-to-r from-primary to-indigo-600 bg-clip-text text-transparent">
             Why Choose OnTarget ERP?
           </h2>
           <p className="text-xl text-gray-600 dark:text-gray-400">
@@ -62,7 +62,7 @@ export function ComparisonTable() {
                   <tr className="border-b-2">
                     <th className="text-left p-6 font-bold text-lg">Feature</th>
                     <th className="text-center p-6">
-                      <div className="inline-flex items-center gap-2 px-4 py-2 bg-linear-to-br from-purple-500 to-indigo-600 text-white rounded-lg font-bold">
+                      <div className="inline-flex items-center gap-2 px-4 py-2 bg-linear-to-br from-primary to-indigo-600 text-white rounded-lg font-bold">
                         OnTarget ERP
                       </div>
                     </th>

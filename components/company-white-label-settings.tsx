@@ -531,7 +531,7 @@ export function CompanyWhiteLabelSettings() {
           </div>
 
           {/* Background Removal Option */}
-          <div className="flex items-center space-x-2 p-3 bg-purple-50 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800 rounded-lg">
+          <div className="flex items-center space-x-2 p-3 bg-accent dark:bg-accent/30 border border-primary/25 dark:border-primary/25 rounded-lg">
             <Checkbox
               id="remove-bg-company"
               checked={removeBackgroundEnabled}
@@ -545,7 +545,7 @@ export function CompanyWhiteLabelSettings() {
                 htmlFor="remove-bg-company"
                 className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer flex items-center gap-2"
               >
-                <Sparkles className="h-4 w-4 text-purple-600 dark:text-purple-400" />
+                <Sparkles className="h-4 w-4 text-primary dark:text-primary" />
                 Auto-remove background from uploaded images
               </label>
               <p className="text-xs dark:text-gray-200 mt-1">
@@ -602,12 +602,12 @@ export function CompanyWhiteLabelSettings() {
               onDrop={(e) => handleDropOnTheme(e, "dark")}
               className={`border-2 border-dashed rounded-lg p-3 transition-colors ${
                 draggedLogo
-                  ? "border-purple-500 bg-purple-50 dark:bg-purple-950"
+                  ? "border-primary/25 bg-accent dark:bg-accent"
                   : "border-gray-300 dark:border-gray-700"
               }`}
             >
               <div className="flex items-center gap-2 mb-2">
-                <Moon className="h-4 w-4 text-purple-500" />
+                <Moon className="h-4 w-4 text-primary" />
                 <h3 className="font-medium text-sm">Dark Theme</h3>
               </div>
               {company.logoDark ? (

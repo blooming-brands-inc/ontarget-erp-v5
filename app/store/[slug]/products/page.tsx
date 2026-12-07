@@ -147,7 +147,7 @@ export default function ProductsPage() {
               return;
             }
           }
-        } catch (e) {
+        } catch {
           // ignore and continue to show empty state
         }
       }

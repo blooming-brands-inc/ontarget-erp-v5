@@ -122,7 +122,7 @@ export function TaskCard({
       case "IN_PROGRESS":
         return "bg-blue-500/10 text-blue-700 border-blue-200";
       case "IN_REVIEW":
-        return "bg-purple-500/10 text-purple-700 border-purple-200";
+        return "bg-primary/10 text-primary border-primary/25";
       case "BLOCKED":
         return "bg-red-500/10 text-red-700 border-red-200";
       case "COMPLETED":

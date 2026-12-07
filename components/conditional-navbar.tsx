@@ -5,10 +5,13 @@ import { Navbar } from "@/components/navbar";
 
 export function ConditionalNavbar() {
   const pathname = usePathname();
+  const isHomepage = pathname === "/";
+  const isSetup = pathname === "/setup";
   const isDashboard = pathname?.startsWith("/dashboard");
   const isStorefront = pathname?.startsWith("/store");
 
-  if (isDashboard || isStorefront) {
+  // The homepage and the first-run wizard render their own headers.
+  if (isHomepage || isSetup || isDashboard || isStorefront) {
     return null;
   }
 

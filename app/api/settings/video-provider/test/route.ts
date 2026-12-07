@@ -35,28 +35,54 @@ export async function POST(req: NextRequest) {
           { status: 400 }
         );
       const key = decrypt(config.ltxApiKey);
+
+      // The previous probe hit api.ltx.studio, which does not resolve (so every
+      // test failed with "TypeError: fetch failed"), and used V1 endpoints that
+      // LTX retired on 26 Oct 2026. Probe V2 instead. Asking for a job id that
+      // cannot exist authenticates the key without creating a billable job:
+      // 401 = key rejected, 404 = authenticated.
+      const probeUrl = `https://api.ltx.io/v2/text-to-video/probe-${crypto.randomUUID()}`;
       try {
-        const resp = await fetch("https://api.ltx.studio/v1/generate", {
-          method: "OPTIONS",
+        const resp = await fetch(probeUrl, {
           headers: { Authorization: `Bearer ${key}` },
+          signal: AbortSignal.timeout(10_000),
         });
-        if (resp.status === 401)
+
+        if (resp.status === 401 || resp.status === 403) {
+          const detail = (await resp.text()).slice(0, 300);
           return NextResponse.json(
-            { ok: false, error: "Unauthorized" },
+            {
+              ok: false,
+              error: `LTX rejected the API key${detail ? ` - ${detail}` : ""}`,
+            },
             { status: 401 }
           );
-        if (!resp.ok) {
-          return NextResponse.json(
-            { ok: false, status: resp.status, statusText: resp.statusText },
-            { status: 502 }
-          );
         }
-        return NextResponse.json({ ok: true });
+
+        if (resp.ok || resp.status === 404) {
+          return NextResponse.json({ ok: true });
+        }
+
+        const detail = (await resp.text()).slice(0, 300);
+        return NextResponse.json(
+          {
+            ok: false,
+            status: resp.status,
+            error: detail || resp.statusText,
+          },
+          { status: 502 }
+        );
       } catch (err) {
+        // Surface the underlying cause (ENOTFOUND, ECONNREFUSED, ...) instead of
+        // the opaque "fetch failed" the UI used to show.
+        const cause =
+          err instanceof Error && err.cause instanceof Error
+            ? ` (${err.cause.message})`
+            : "";
         console.error("LTX test failed:", err);
         return NextResponse.json(
-          { ok: false, error: String(err) },
-          { status: 500 }
+          { ok: false, error: `Could not reach api.ltx.io${cause}` },
+          { status: 502 }
         );
       }
     }

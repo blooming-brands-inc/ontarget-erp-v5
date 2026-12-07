@@ -61,7 +61,6 @@ interface ProductGridCardProps {
   onToggleFeatured: (id: string, currentValue: boolean) => void;
   onToggleActive: (id: string, currentValue: boolean) => void;
   readOnly?: boolean;
-  onAddToCart?: (product: Product) => void;
 }
 
 export function ProductGridCard({
@@ -73,7 +72,6 @@ export function ProductGridCard({
   onToggleFeatured,
   onToggleActive,
   readOnly = false,
-  onAddToCart,
 }: ProductGridCardProps) {
   const { addItem } = useCart();
 
@@ -109,7 +107,7 @@ export function ProductGridCard({
             <Button
               variant="secondary"
               size="icon"
-              className="h-8 w-8 bg-purple-500 hover:bg-purple-600 dark:bg-green-500 dark:hover:bg-green-600 text-white shadow-lg"
+              className="h-8 w-8 bg-primary hover:bg-primary dark:bg-green-500 dark:hover:bg-green-600 text-white shadow-lg"
               onClick={() => onDuplicate(product)}
               title="Duplicate"
             >
@@ -119,7 +117,7 @@ export function ProductGridCard({
               <Button
                 variant="secondary"
                 size="icon"
-                className="h-8 w-8 bg-purple-500 hover:bg-purple-600 dark:bg-green-500 dark:hover:bg-green-600 text-white shadow-lg"
+                className="h-8 w-8 bg-primary hover:bg-primary dark:bg-green-500 dark:hover:bg-green-600 text-white shadow-lg"
                 onClick={() => onEdit(product)}
                 title="Edit"
               >

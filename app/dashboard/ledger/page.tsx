@@ -479,7 +479,7 @@ export default function LedgerPage() {
                 <CardTitle className="text-sm font-medium">
                   Current Balance
                 </CardTitle>
-                <Wallet className="h-4 w-4 text-purple-600" />
+                <Wallet className="h-4 w-4 text-primary" />
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">

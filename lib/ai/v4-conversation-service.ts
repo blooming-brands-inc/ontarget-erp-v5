@@ -96,7 +96,7 @@ export async function startConversation(
   };
 
   // Generate greeting message using AI
-  const greetingPrompt = buildPromptForPhase("greeting", context, conversation);
+  const greetingPrompt = buildPromptForPhase("greeting", context);
   const greetingMessage = await generateAIResponse(
     greetingPrompt,
     context,
@@ -133,7 +133,7 @@ export async function continueConversation(
   conversation.phase = nextPhase;
 
   // Generate AI response
-  const prompt = buildPromptForPhase(nextPhase, context, conversation);
+  const prompt = buildPromptForPhase(nextPhase, context);
   const aiMessage = await generateAIResponse(
     prompt,
     context,
@@ -149,8 +149,7 @@ export async function continueConversation(
 
 function buildPromptForPhase(
   phase: V4ConversationPhase,
-  context: V4CompanyContext,
-  conversation: V4Conversation
+  context: V4CompanyContext
 ): string {
   const companyName = context.company.name;
   const industry = context.company.industry || "business";

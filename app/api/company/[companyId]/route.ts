@@ -103,6 +103,7 @@ export async function PATCH(
       logo,
       logoLight,
       logoDark,
+      uploadedLogos,
     } = body;
 
     const updatedCompany = await db.company.update({
@@ -119,6 +120,24 @@ export async function PATCH(
         ...(logo !== undefined && { logo }),
         ...(logoLight !== undefined && { logoLight }),
         ...(logoDark !== undefined && { logoDark }),
+        // Unassigning a theme logo must not lose the file: the client sends the
+        // library back with the detached logo still in it.
+        ...(Array.isArray(uploadedLogos) && {
+          uploadedLogos: uploadedLogos
+            .filter(
+              (entry: unknown): entry is { url: string; filename?: string } =>
+                typeof entry === "object" &&
+                entry !== null &&
+                typeof (entry as { url?: unknown }).url === "string"
+            )
+            .map((entry) => ({
+              url: entry.url,
+              filename:
+                typeof entry.filename === "string" && entry.filename
+                  ? entry.filename
+                  : (entry.url.split("/").pop() ?? "logo"),
+            })),
+        }),
         addressLine1: address?.addressLine1,
         addressLine2: address?.addressLine2,
         city: address?.city,

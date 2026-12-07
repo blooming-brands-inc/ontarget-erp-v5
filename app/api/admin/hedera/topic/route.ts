@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { validateSessionForAPI } from "@/lib/validate-session";
-import { createTopic } from "@/lib/hedera/service";
+import { createTopic, describeHederaError } from "@/lib/hedera/service";
 
 export async function POST(request: NextRequest) {
   try {
@@ -28,8 +28,11 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("POST /api/admin/hedera/topic error:", error);
     return NextResponse.json(
-      { error: "Failed to create topic" },
-      { status: 500 }
+      {
+        error: describeHederaError(error),
+        details: error instanceof Error ? error.message : String(error),
+      },
+      { status: 502 }
     );
   }
 }

@@ -1,21 +1,29 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { writeFile, readdir, mkdir } from "fs/promises";
-import { extname, resolve } from "path";
+import { extname, join } from "path";
+import { promises as fs } from "fs";
 import { createAuditLog } from "@/lib/audit-log";
 import { validateSessionForAPI } from "@/lib/validate-session";
-import { getStorageConfig } from "@/lib/storage-config";
+import { getSuperAdminStorage } from "@/lib/storage-service";
+import { createStorageAdapter } from "@/lib/storage/adapters";
 
 /**
- * Check if cold storage is configured
- * @deprecated Use getStorageConfig from @/lib/storage-config instead
+ * Logo storage always follows the active provider through the storage adapter.
+ * Writing straight to a filesystem path broke every non-LOCAL provider: with
+ * Google Drive/S3 active there is no local base path, so files landed in a
+ * stray ./logos folder and /uploads/logos/… answered 404.
  */
-async function hasStorageConfigured(): Promise<{
-  configured: boolean;
-  provider: string;
-  basePath: string;
-} | null> {
-  return getStorageConfig();
+async function getLogoStorage() {
+  const storage = await getSuperAdminStorage();
+  if (!storage) return null;
+
+  return {
+    provider: storage.provider,
+    adapter: createStorageAdapter(
+      storage.provider,
+      storage.config as Record<string, unknown>
+    ),
+  };
 }
 
 /**
@@ -94,9 +102,9 @@ export async function POST(
       }
     }
 
-    // Check if cold storage is configured
-    const storageConfig = await hasStorageConfigured();
-    console.log("[POST Logos] Storage config:", storageConfig);
+    // Storage is the active provider (LOCAL, S3, Spaces, Drive, OneDrive)
+    const storageConfig = await getLogoStorage();
+    console.log("[POST Logos] Storage provider:", storageConfig?.provider);
     console.log("[POST Logos] Company ID:", id);
     console.log("[POST Logos] Files to upload:", files.length);
 
@@ -115,64 +123,34 @@ export async function POST(
       let filename: string;
 
       if (storageConfig) {
-        // Storage configured → save to cold storage
         console.log(
-          `[POST Logos] Using cold storage: ${storageConfig.provider}`
+          `[POST Logos] Using ${storageConfig.provider} via storage adapter`
         );
         const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
         const extension = extname(file.name);
         filename = `logo-${uniqueSuffix}${extension}`;
+        const key = `logos/${id}/${filename}`;
 
-        // Create company-specific directory in cold storage (resolve absolute path)
-        const uploadDir = resolve(storageConfig.basePath, "logos", id);
-        console.log(`[POST Logos] Upload directory: ${uploadDir}`);
-
-        // Ensure directory exists
         try {
-          await mkdir(uploadDir, { recursive: true });
-          console.log(`[POST Logos] Directory created/verified: ${uploadDir}`);
-        } catch (mkdirError) {
+          await storageConfig.adapter.upload(key, buffer);
+          console.log(`[POST Logos] Uploaded ${key}`);
+          logoUrl = `/uploads/logos/${id}/${filename}`;
+        } catch (uploadError) {
           console.error(
-            `[POST Logos] Failed to create directory ${uploadDir}:`,
-            mkdirError
+            `[POST Logos] Upload of ${key} failed:`,
+            uploadError
           );
           console.warn(
-            "[POST Logos] Falling back to DB base64 storage for this file due to mkdir failure"
+            "[POST Logos] Falling back to DB base64 storage for this file"
           );
           const dataUrl = bufferToDataURL(buffer, file.type);
-          const uniqueSuffix = `${Date.now()}-${Math.round(
-            Math.random() * 1e9
-          )}`;
+          logoUrl = dataUrl;
           filename = `${file.name.replace(
             /\.[^/.]+$/,
             ""
           )}-${uniqueSuffix}${extname(file.name)}`;
-          uploadedLogos.push({ url: dataUrl, filename });
           usedFallback = true;
-          // Skip filesystem write for this file
-          continue;
         }
-
-        const filepath = resolve(uploadDir, filename);
-        try {
-          await writeFile(filepath, buffer);
-          console.log(`[POST Logos] File written to: ${filepath}`);
-        } catch (writeError) {
-          console.error(
-            `[POST Logos] Failed to write file ${filepath}:`,
-            writeError
-          );
-          console.warn(
-            "[POST Logos] Falling back to DB base64 storage for this file due to write failure"
-          );
-          const dataUrl = bufferToDataURL(buffer, file.type);
-          uploadedLogos.push({ url: dataUrl, filename });
-          usedFallback = true;
-          continue;
-        }
-
-        // Return path for serving via /uploads/logos route
-        logoUrl = `/uploads/logos/${id}/${filename}`;
       } else {
         // No storage configured → convert to base64
         console.log(`[POST Logos] No storage configured, converting to base64`);
@@ -192,8 +170,14 @@ export async function POST(
 
     console.log(`[POST Logos] Total logos processed: ${uploadedLogos.length}`);
 
-    // If no storage, save base64 logos to Company.uploadedLogos JSON field
-    if (!storageConfig) {
+    // Persist any logo that had to be inlined as base64 (no storage, or a
+    // failed write) so an upload never silently disappears. Logos written to
+    // disk are already served from /uploads and need no DB row.
+    const inlineLogos = uploadedLogos.filter((logo) =>
+      logo.url.startsWith("data:")
+    );
+
+    if (!storageConfig || inlineLogos.length > 0) {
       console.log(`[POST Logos] Saving to DB uploadedLogos field`);
       const company = await db.company.findUnique({
         where: { id },
@@ -205,7 +189,13 @@ export async function POST(
       const existingLogos =
         (company?.uploadedLogos as Array<{ url: string; filename: string }>) ||
         [];
-      const updatedLogos = [...existingLogos, ...uploadedLogos];
+      const toPersist = storageConfig ? inlineLogos : uploadedLogos;
+      const updatedLogos = [
+        ...existingLogos.filter(
+          (existing) => !toPersist.some((logo) => logo.url === existing.url)
+        ),
+        ...toPersist,
+      ];
 
       console.log(
         `[POST Logos] Updating DB with ${updatedLogos.length} total logos`
@@ -234,7 +224,7 @@ export async function POST(
         action: "upload_multiple",
         count: uploadedLogos.length,
         storageType: storageConfig
-          ? `COLD_STORAGE_${storageConfig.provider}${
+          ? `${storageConfig.provider}${
               usedFallback ? "_PARTIAL_FALLBACK" : ""
             }`
           : "DB_BASE64_FALLBACK",
@@ -250,6 +240,151 @@ export async function POST(
     console.error("Multiple logo upload error:", error);
     return NextResponse.json(
       { error: "Failed to upload logos" },
+      { status: 500 }
+    );
+  }
+}
+
+// DELETE - Remove a logo from the provider, local legacy copy, and the company's library
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: Promise<{ companyId: string }> }
+) {
+  try {
+    const { companyId: id } = await params;
+    const validation = await validateSessionForAPI(request);
+    if (!validation.valid) {
+      return validation.response;
+    }
+
+    const user = await db.user.findUnique({
+      where: { id: validation.user.id },
+      select: {
+        role: true,
+        ownedCompanies: { where: { id }, select: { id: true } },
+      },
+    });
+
+    if (!user) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+
+    const isSuperAdmin = user.role === "SUPER_ADMIN";
+    if (!isSuperAdmin && user.ownedCompanies.length === 0) {
+      return NextResponse.json(
+        { error: "Unauthorized. You can only delete logos for companies you own." },
+        { status: 403 }
+      );
+    }
+
+    const body = (await request.json().catch(() => null)) as {
+      url?: unknown;
+    } | null;
+    const url = typeof body?.url === "string" ? body.url.trim() : "";
+
+    if (!url) {
+      return NextResponse.json(
+        { error: "A logo url is required" },
+        { status: 400 }
+      );
+    }
+
+    const company = await db.company.findUnique({
+      where: { id },
+      select: {
+        uploadedLogos: true,
+        logo: true,
+        logoLight: true,
+        logoDark: true,
+      },
+    });
+
+    if (!company) {
+      return NextResponse.json({ error: "Company not found" }, { status: 404 });
+    }
+
+    const warnings: string[] = [];
+    const prefix = `/uploads/logos/${id}/`;
+
+    // Only a URL that points at this company's own prefix names a real object;
+    // anything else (base64 data URL included) lives in the database only.
+    if (url.startsWith(prefix)) {
+      const filename = url.slice(prefix.length);
+
+      if (filename && !filename.includes("/") && !filename.includes("..")) {
+        const key = `logos/${id}/${filename}`;
+        const storage = await getLogoStorage();
+
+        if (storage) {
+          try {
+            await storage.adapter.remove(key);
+            console.log(`[DELETE Logos] Removed ${key} from ${storage.provider}`);
+          } catch (error) {
+            // Already gone on the provider is not a failure worth blocking on.
+            console.warn(`[DELETE Logos] Provider delete failed for ${key}:`, error);
+            warnings.push(
+              `Storage delete skipped: ${
+                error instanceof Error ? error.message : String(error)
+              }`
+            );
+          }
+        }
+
+        // Legacy copies written to public/uploads before adapters were wired in
+        try {
+          await fs.unlink(join(process.cwd(), "public", "uploads", "logos", id, filename));
+          console.log(`[DELETE Logos] Removed legacy file ${filename}`);
+        } catch {
+          // No legacy copy is the normal case
+        }
+      }
+    }
+
+    const existing = Array.isArray(company.uploadedLogos)
+      ? (company.uploadedLogos as Array<{ url: string; filename: string }>)
+      : [];
+    const remaining = existing.filter((logo) => logo?.url !== url);
+
+    const data: {
+      uploadedLogos: Array<{ url: string; filename: string }>;
+      logo?: null;
+      logoLight?: null;
+      logoDark?: null;
+    } = { uploadedLogos: remaining };
+
+    // Unassign the logo wherever it was applied, so a deleted file can never
+    // keep rendering as a broken image.
+    if (company.logo === url) data.logo = null;
+    if (company.logoLight === url) data.logoLight = null;
+    if (company.logoDark === url) data.logoDark = null;
+
+    await db.company.update({ where: { id }, data });
+
+    await createAuditLog({
+      userId: validation.user.id,
+      action: "UPDATE",
+      entityType: "COMPANY",
+      entityId: id,
+      metadata: { field: "logos", action: "delete", url: url.slice(0, 120) },
+    });
+
+    return NextResponse.json({
+      success: true,
+      remaining: remaining.length,
+      unassigned: {
+        logo: data.logo === null,
+        logoLight: data.logoLight === null,
+        logoDark: data.logoDark === null,
+      },
+      warnings: warnings.length ? warnings : undefined,
+    });
+  } catch (error) {
+    console.error("DELETE logo error:", error);
+    return NextResponse.json(
+      {
+        error: "Failed to delete logo",
+        details: error instanceof Error ? error.message : String(error),
+      },
       { status: 500 }
     );
   }
@@ -298,72 +433,60 @@ export async function GET(
       );
     }
 
-    // Check if storage is configured
-    const storageConfig = await hasStorageConfigured();
+    const storageConfig = await getLogoStorage();
     let logos: { url: string; filename: string }[] = [];
 
-    console.log("[GET Logos] Storage config:", storageConfig);
+    console.log("[GET Logos] Storage provider:", storageConfig?.provider);
     console.log("[GET Logos] Company ID:", id);
 
     if (storageConfig) {
-      // Storage configured → read from filesystem
-      const uploadDir = resolve(storageConfig.basePath, "logos", id);
-      console.log("[GET Logos] Reading from directory:", uploadDir);
-
       try {
-        const files = await readdir(uploadDir);
-        console.log("[GET Logos] Files found:", files);
-        logos = files
-          .filter((file) => file !== ".gitkeep")
-          .map((filename) => ({
-            url: `/uploads/logos/${id}/${filename}`,
-            filename,
-          }));
-        console.log("[GET Logos] Filtered logos:", logos);
+        const files = await storageConfig.adapter.list(`logos/${id}`);
+        logos = files.map((file) => {
+          const filename = file.name.split("/").pop() ?? file.name;
+          return { url: `/uploads/logos/${id}/${filename}`, filename };
+        });
+        console.log(`[GET Logos] Provider returned ${logos.length} logos`);
       } catch (error) {
-        // Directory doesn't exist or is empty
-        console.log("[GET Logos] Directory read error:", error);
+        console.log("[GET Logos] Provider listing failed:", error);
         logos = [];
       }
-      // If storage is configured but no logos were found from the filesystem,
-      // attempt to read the DB uploadedLogos and the assigned logo fields so
-      // the UI can still show assigned logos (base64 or DB stored entries).
-      if (logos.length === 0) {
-        console.log(
-          "[GET Logos] No files found in storage, reading DB uploadedLogos as fallback"
-        );
-        const companyFallback = await db.company.findUnique({
-          where: { id },
-          select: {
-            uploadedLogos: true,
-            logo: true,
-            logoLight: true,
-            logoDark: true,
-          },
-        });
+      // Merge DB-stored logos (base64 inlined when storage was unavailable)
+      // with whatever is on disk, so an upload never vanishes from the library.
+      const companyFallback = await db.company.findUnique({
+        where: { id },
+        select: {
+          uploadedLogos: true,
+          logo: true,
+          logoLight: true,
+          logoDark: true,
+        },
+      });
 
-        if (companyFallback?.uploadedLogos) {
-          logos = companyFallback.uploadedLogos as Array<{
-            url: string;
-            filename: string;
-          }>;
-        } else {
-          logos = [];
-        }
-        // Include assigned logo fields in the response as well so theme previews are deletable
-        const addLogoIfMissing = (url?: string | null, label?: string) => {
-          if (!url) return;
-          if (!logos.some((l) => l.url === url)) {
-            logos.push({
-              url,
-              filename: label || (url.split("/").pop() ?? "logo"),
-            });
+      if (Array.isArray(companyFallback?.uploadedLogos)) {
+        for (const stored of companyFallback.uploadedLogos as Array<{
+          url: string;
+          filename: string;
+        }>) {
+          if (!logos.some((existing) => existing.url === stored.url)) {
+            logos.push(stored);
           }
-        };
-        addLogoIfMissing(companyFallback?.logo, "logo");
-        addLogoIfMissing(companyFallback?.logoLight, "logoLight");
-        addLogoIfMissing(companyFallback?.logoDark, "logoDark");
+        }
       }
+
+      // Include assigned logo fields in the response as well so theme previews are deletable
+      const addLogoIfMissing = (url?: string | null, label?: string) => {
+        if (!url) return;
+        if (!logos.some((l) => l.url === url)) {
+          logos.push({
+            url,
+            filename: label || (url.split("/").pop() ?? "logo"),
+          });
+        }
+      };
+      addLogoIfMissing(companyFallback?.logo, "logo");
+      addLogoIfMissing(companyFallback?.logoLight, "logoLight");
+      addLogoIfMissing(companyFallback?.logoDark, "logoDark");
     } else {
       // No storage → read from uploadedLogos JSON field
       console.log("[GET Logos] No storage configured, reading from DB");

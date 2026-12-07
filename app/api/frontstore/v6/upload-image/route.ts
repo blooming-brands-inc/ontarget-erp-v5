@@ -72,12 +72,10 @@ export async function POST(request: NextRequest) {
 
     // Fetch buffer
     let buffer: Buffer;
-    let originalName = `image-${Date.now()}.jpg`;
 
     if (file) {
       const bytes = await file.arrayBuffer();
       buffer = Buffer.from(bytes);
-      originalName = file.name;
     } else {
       // Fetch external URL
       const resp = await fetch(imageUrlParam as string);

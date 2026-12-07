@@ -9,15 +9,15 @@ export default function NotFound() {
         <div className="max-w-4xl mx-auto text-center">
           {/* 404 Animation */}
           <div className="mb-8 relative">
-            <div className="text-[200px] md:text-[300px] font-black leading-none text-purple-500/10 dark:text-[#2bee79]/10">
+            <div className="text-[200px] md:text-[300px] font-black leading-none text-primary/10 dark:text-primary/10">
               404
             </div>
             <div className="absolute inset-0 flex items-center justify-center">
               <div className="relative">
                 <span className="relative flex h-32 w-32">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-500 dark:bg-emerald-400 opacity-20"></span>
-                  <span className="relative inline-flex items-center justify-center rounded-full h-32 w-32 bg-purple-500/20 dark:bg-emerald-300/20 backdrop-blur-sm">
-                    <Search className="h-16 w-16 text-purple-500 dark:text-[#2bee79]" />
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary dark:bg-emerald-400 opacity-20"></span>
+                  <span className="relative inline-flex items-center justify-center rounded-full h-32 w-32 bg-primary/20 dark:bg-emerald-300/20 backdrop-blur-sm">
+                    <Search className="h-16 w-16 text-primary dark:text-primary" />
                   </span>
                 </span>
               </div>
@@ -25,10 +25,10 @@ export default function NotFound() {
           </div>
 
           {/* Badge */}
-          <div className="inline-flex justify-center items-center gap-2 px-4 py-2 rounded-full border border-purple-500 text-purple-500 dark:text-[#2bee79] dark:border-[#2bee79] text-xs font-semibold mb-6">
+          <div className="inline-flex justify-center items-center gap-2 px-4 py-2 rounded-full border border-primary/25 text-primary dark:text-primary dark:border-primary text-xs font-semibold mb-6">
             <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-500 dark:bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-purple-400 dark:bg-emerald-300"></span>
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary dark:bg-emerald-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-primary dark:bg-emerald-300"></span>
             </span>
             PAGE NOT FOUND
           </div>
@@ -36,7 +36,7 @@ export default function NotFound() {
           {/* Heading */}
           <h1 className="text-5xl md:text-7xl font-display font-black tracking-tight mb-6 text-black dark:text-gray-200">
             Lost in{" "}
-            <span className="text-purple-500 dark:text-[#2bee79]">
+            <span className="text-primary dark:text-primary">
               Cyberspace
             </span>
             ?
@@ -53,7 +53,7 @@ export default function NotFound() {
           <div className="flex flex-col sm:flex-row justify-center gap-4 mb-16">
             <Link
               href="/"
-              className="inline-flex items-center justify-center gap-3 px-8 py-4 bg-purple-500 text-white font-bold rounded-xl text-lg hover:bg-purple-600 dark:bg-[#2bee79] dark:text-black dark:hover:shadow-[0_0_40px_rgba(43,238,121,0.4)] transition-all"
+              className="inline-flex items-center justify-center gap-3 px-8 py-4 bg-primary text-primary-foreground font-bold rounded-xl text-lg hover:bg-primary dark:bg-primary dark:text-black dark:hover:shadow-[0_0_40px_rgba(43,238,121,0.4)] transition-all"
             >
               <Home className="h-5 w-5" />
               Back to Home
@@ -73,7 +73,7 @@ export default function NotFound() {
               Need help?{" "}
               <Link
                 href="/#contact"
-                className="text-purple-500 dark:text-[#2bee79] hover:underline font-semibold"
+                className="text-primary dark:text-primary hover:underline font-semibold"
               >
                 Contact Support
               </Link>
@@ -82,9 +82,9 @@ export default function NotFound() {
 
           {/* Decorative Element */}
           <div className="mt-16 flex justify-center gap-2">
-            <div className="h-2 w-2 rounded-full bg-purple-500 dark:bg-[#2bee79] animate-bounce"></div>
-            <div className="h-2 w-2 rounded-full bg-purple-500 dark:bg-[#2bee79] animate-bounce [animation-delay:0.2s]"></div>
-            <div className="h-2 w-2 rounded-full bg-purple-500 dark:bg-[#2bee79] animate-bounce [animation-delay:0.4s]"></div>
+            <div className="h-2 w-2 rounded-full bg-primary dark:bg-primary animate-bounce"></div>
+            <div className="h-2 w-2 rounded-full bg-primary dark:bg-primary animate-bounce [animation-delay:0.2s]"></div>
+            <div className="h-2 w-2 rounded-full bg-primary dark:bg-primary animate-bounce [animation-delay:0.4s]"></div>
           </div>
         </div>
       </div>

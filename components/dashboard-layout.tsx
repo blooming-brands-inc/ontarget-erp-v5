@@ -81,6 +81,16 @@ export function DashboardLayout({
     );
   }, [theme, resolvedTheme, branding.logoLight, branding.logoDark]);
 
+  // Logos are usually drawn for one background only (light ink on a transparent
+  // PNG, for example). When the same artwork is saved for both themes there is
+  // no dedicated light-theme version, so keep it on the dark surface it was
+  // designed for instead of rendering near-invisible ink on the white sidebar.
+  const themeLogoNeedsDarkSurface = React.useMemo(() => {
+    const activeTheme = theme === "system" ? resolvedTheme : theme;
+    if (activeTheme !== "light" || !branding.logoLight) return false;
+    return branding.logoLight === branding.logoDark;
+  }, [theme, resolvedTheme, branding.logoLight, branding.logoDark]);
+
   const fetchCompanyCount = React.useCallback(async () => {
     try {
       const response = await fetch("/api/company/my-companies");
@@ -165,11 +175,7 @@ export function DashboardLayout({
   }, [user?.role, fetchCompanyCount]);
 
   // Get menu items based on user role, company count, and plan
-  const menuItems = getRoleMenuItems(
-    user?.role || "GUEST",
-    companyCount,
-    user?.plan
-  );
+  const menuItems = getRoleMenuItems(user?.role || "GUEST", companyCount);
 
   const handleSignOut = async () => {
     try {
@@ -252,15 +258,23 @@ export function DashboardLayout({
             >
               {hasThemeLogo ? (
                 // Theme-specific logo: Show ONLY the image (235px wide)
-                <div className="relative w-full flex items-center justify-center p-5">
-                  <LogoImage
-                    src={currentLogo!}
-                    alt={branding.name}
-                    width={235}
-                    height={65}
-                    className="object-contain w-full max-w-[235px] h-auto"
-                    style={{ aspectRatio: "auto" }}
-                  />
+                <div className="relative w-full flex items-center justify-start px-4 py-3">
+                  <div
+                    className={cn(
+                      "flex items-center",
+                      themeLogoNeedsDarkSurface &&
+                        "rounded-lg bg-slate-950 px-3 py-1.5"
+                    )}
+                  >
+                    <LogoImage
+                      src={currentLogo!}
+                      alt={branding.name}
+                      width={235}
+                      height={65}
+                      className="object-contain w-full max-w-[235px] h-auto"
+                      style={{ aspectRatio: "auto" }}
+                    />
+                  </div>
                 </div>
               ) : (
                 // Fallback branding: Show name + slogan + optional logo
@@ -296,7 +310,12 @@ export function DashboardLayout({
               className="flex items-center justify-center w-full"
             >
               {currentLogo ? (
-                <div className="relative h-8 w-8 rounded-lg overflow-hidden">
+                <div
+                  className={cn(
+                    "relative h-8 w-8 rounded-lg overflow-hidden",
+                    themeLogoNeedsDarkSurface && "bg-slate-950"
+                  )}
+                >
                   <Image
                     src={currentLogo}
                     alt={branding.name}

@@ -32,10 +32,7 @@ interface PricingTier {
 // HELPERS
 // ============================================================================
 
-function generateFallbackPricing(
-  industry: string,
-  companyName: string
-): PricingTier[] {
+function generateFallbackPricing(industry: string): PricingTier[] {
   const industryPlans: Record<string, PricingTier[]> = {
     saas: [
       {
@@ -248,10 +245,7 @@ export async function POST(
 
     // 5. Generate industry-specific pricing fallbacks
     const industry = context.company.industry?.toLowerCase() || "default";
-    const pricingTiers = generateFallbackPricing(
-      industry,
-      context.company.name
-    );
+    const pricingTiers = generateFallbackPricing(industry);
 
     // 6. Generate 4 design variants
     const variants = [

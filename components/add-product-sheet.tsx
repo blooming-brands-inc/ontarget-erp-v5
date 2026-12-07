@@ -116,7 +116,6 @@ export function AddProductSheet({
     useState<AddressData>(initialAddressData);
   const [images, setImages] = useState<ImageFile[]>([]);
   const [imageUrl, setImageUrl] = useState("");
-  const [isUploadingFiles, setIsUploadingFiles] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Track if form is dirty
@@ -332,9 +331,6 @@ export function AddProductSheet({
         const data = await response.json();
         throw new Error(data.error || "Failed to create product");
       }
-
-      // Product created successfully with all images
-      const createData = await response.json();
 
       // Reset form and close sheet
       setFormData(initialFormData);
@@ -683,14 +679,9 @@ export function AddProductSheet({
             <Button
               type="submit"
               className={`flex-1 ${getPulsateClassName(isFormDirty)}`}
-              disabled={isSubmitting || isUploadingFiles}
+              disabled={isSubmitting}
             >
-              {isUploadingFiles ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Uploading images...
-                </>
-              ) : isSubmitting ? (
+              {isSubmitting ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   Creating...

@@ -87,8 +87,8 @@ const STATUS_CONFIG = {
   IN_REVIEW: {
     label: "In Review",
     color:
-      "bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300",
-    borderColor: "border-purple-200",
+      "bg-accent text-primary dark:bg-accent dark:text-primary",
+    borderColor: "border-primary/25",
   },
   BLOCKED: {
     label: "Blocked",

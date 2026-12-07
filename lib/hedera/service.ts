@@ -7,6 +7,60 @@ import {
   updateAccountBalance,
 } from "./cost-manager";
 
+/**
+ * Translate raw Hedera/SDK failures into something actionable.
+ * The SDK reports network throttling as "BUSY", which looked like a
+ * credential problem to users because the callers replaced it with
+ * "failed with provided credentials".
+ */
+/**
+ * Parse an operator private key without guessing the wrong curve.
+ *
+ * A raw 32-byte hex key is ambiguous, and `PrivateKey.fromString()` resolves
+ * that ambiguity as ED25519. Hedera's ECDSA_SECP256K1 accounts (the default
+ * for 0x-prefixed keys from the portal) then fail every request with
+ * INVALID_SIGNATURE, which looks like "wrong key" even though the key is right.
+ */
+export async function parseOperatorPrivateKey(
+  raw: string,
+  keyType?: string | null
+) {
+  const { PrivateKey } = await import("@hashgraph/sdk");
+  const value = raw.trim();
+
+  if (keyType === "ECDSA" || /^0x/i.test(value)) {
+    return PrivateKey.fromStringECDSA(value);
+  }
+  if (keyType === "ED25519") {
+    return PrivateKey.fromStringED25519(value);
+  }
+  return PrivateKey.fromString(value);
+}
+
+export function describeHederaError(error: unknown): string {
+  const raw = error instanceof Error ? error.message : String(error);
+
+  if (/\bBUSY\b/i.test(raw)) {
+    return "The Hedera network is throttling requests (BUSY). This is on Hedera's side, not your credentials — check status.hedera.com and retry in a few minutes.";
+  }
+  if (/INSUFFICIENT_PAYER_BALANCE|INSUFFICIENT_TX_FEE/i.test(raw)) {
+    return "The operator account cannot pay for this transaction. Top up its HBAR balance and retry.";
+  }
+  if (/INVALID_SIGNATURE/i.test(raw)) {
+    return "Hedera rejected the signature: the private key does not match this account ID, or the key type is wrong (ED25519 vs ECDSA).";
+  }
+  if (/INVALID_ACCOUNT_ID|ACCOUNT_ID_DOES_NOT_EXIST/i.test(raw)) {
+    return "Hedera does not recognise that account ID on the selected network.";
+  }
+  if (/credentials not configured/i.test(raw)) {
+    return "No Hedera credentials found. Save them on this page first, or set HEDERA_ACCOUNT_ID and HEDERA_PRIVATE_KEY in the environment.";
+  }
+  if (/timeout|UNAVAILABLE|ECONN|ENOTFOUND|EAI_AGAIN/i.test(raw)) {
+    return "Could not reach the Hedera network (connection error or timeout).";
+  }
+  return "Hedera rejected the request.";
+}
+
 async function getClient(network: string | null = null) {
   const { Client } = await import("@hashgraph/sdk");
   switch (network) {
@@ -28,6 +82,7 @@ async function getHederaCredentials(): Promise<{
   accountId: string;
   privateKey: string;
   network: string;
+  keyType: string | null;
 }> {
   const setting = await db.hederaSetting.findFirst({
     where: { scope: "GLOBAL", isActive: true },
@@ -49,6 +104,7 @@ async function getHederaCredentials(): Promise<{
           accountId,
           privateKey,
           network: setting.network || "TESTNET",
+          keyType: setting.keyType ?? null,
         };
       }
     } catch (error) {
@@ -73,7 +129,8 @@ async function getHederaCredentials(): Promise<{
   return {
     accountId,
     privateKey,
-    network: "TESTNET",
+    network: process.env.HEDERA_NETWORK?.toUpperCase() || "TESTNET",
+    keyType: null,
   };
 }
 
@@ -83,7 +140,10 @@ export async function createTopic(
 ) {
   const credentials = await getHederaCredentials();
   const client = await getClient(network || credentials.network);
-  client.setOperator(credentials.accountId, credentials.privateKey);
+  client.setOperator(
+    credentials.accountId,
+    await parseOperatorPrivateKey(credentials.privateKey, credentials.keyType)
+  );
 
   const { TopicCreateTransaction } = await import("@hashgraph/sdk");
   const tx = new TopicCreateTransaction();
@@ -111,7 +171,10 @@ export async function submitMessage(
 
   const credentials = await getHederaCredentials();
   const client = await getClient(network || credentials.network);
-  client.setOperator(credentials.accountId, credentials.privateKey);
+  client.setOperator(
+    credentials.accountId,
+    await parseOperatorPrivateKey(credentials.privateKey, credentials.keyType)
+  );
 
   const { TopicMessageSubmitTransaction, AccountBalanceQuery } = await import(
     "@hashgraph/sdk"

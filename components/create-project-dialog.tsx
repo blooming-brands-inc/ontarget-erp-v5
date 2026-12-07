@@ -367,7 +367,7 @@ export function CreateProjectDialog({
                     </p>
                     <Button
                       variant="link"
-                      className="h-auto p-0 text-sm text-purple-500 dark:txt-green-500"
+                      className="h-auto p-0 text-sm text-primary dark:txt-green-500"
                       onClick={() =>
                         (window.location.href = "/dashboard/settings")
                       }

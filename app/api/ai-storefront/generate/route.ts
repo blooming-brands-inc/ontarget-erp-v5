@@ -311,14 +311,6 @@ export async function POST(request: NextRequest) {
       rating: t.rating ?? 5,
     }));
 
-    // Derive customers and approved testimonial counts
-    const customersCount = await db.companyMember.count({
-      where: { companyId, user: { role: "COMPANY_CUSTOMER" } },
-    });
-    const approvedTestimonialsCount = await db.testimonial.count({
-      where: { companyId, status: "APPROVED" },
-    });
-
     const blogEnabled = !!company.storeBlogEnabled;
     const blogPostCount = blogEnabled
       ? await db.storefrontPost.count({

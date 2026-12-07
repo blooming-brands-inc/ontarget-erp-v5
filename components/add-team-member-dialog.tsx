@@ -53,7 +53,7 @@ const TEAM_ROLES = [
   {
     value: "ADMIN",
     label: "Admin",
-    color: "bg-purple-500/10 text-purple-700 border-purple-200",
+    color: "bg-primary/10 text-primary border-primary/25",
   },
   {
     value: "MANAGER",

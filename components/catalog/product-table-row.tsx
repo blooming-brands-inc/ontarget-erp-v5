@@ -141,7 +141,7 @@ export function ProductTableRow({
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8 text-purple-600 hover:text-purple-700 hover:bg-purple-100 dark:text-green-500 dark:hover:text-green-400 dark:hover:bg-green-950"
+            className="h-8 w-8 text-primary hover:text-primary hover:bg-accent dark:text-green-500 dark:hover:text-green-400 dark:hover:bg-green-950"
             onClick={() => onDuplicate(product)}
             title="Duplicate"
           >
@@ -151,7 +151,7 @@ export function ProductTableRow({
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8 text-purple-600 hover:text-purple-700 hover:bg-purple-100 dark:text-green-500 dark:hover:text-green-400 dark:hover:bg-green-950"
+              className="h-8 w-8 text-primary hover:text-primary hover:bg-accent dark:text-green-500 dark:hover:text-green-400 dark:hover:bg-green-950"
               onClick={() => onEdit(product)}
               title="Edit"
             >

@@ -95,7 +95,7 @@ interface TaskFormData {
 const STATUS_OPTIONS = [
   { value: "TODO", label: "To Do", color: "bg-gray-500" },
   { value: "IN_PROGRESS", label: "In Progress", color: "bg-blue-500" },
-  { value: "IN_REVIEW", label: "In Review", color: "bg-purple-500" },
+  { value: "IN_REVIEW", label: "In Review", color: "bg-primary" },
   { value: "COMPLETED", label: "Completed", color: "bg-green-500" },
   { value: "BLOCKED", label: "Blocked", color: "bg-red-500" },
 ];

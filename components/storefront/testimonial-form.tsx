@@ -106,7 +106,7 @@ export function TestimonialForm({ slug, apiPath }: TestimonialFormProps) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button className="w-80 h-15 text-lg bg-purple-500 text-white dark:bg-[#2bee79] dark:text-black hover:bg-green-300 py-4 px-10">
+        <Button className="w-80 h-15 text-lg bg-primary text-primary-foreground dark:bg-primary dark:text-black hover:bg-green-300 py-4 px-10">
           Want to share your experience?{" "}
         </Button>
       </DialogTrigger>

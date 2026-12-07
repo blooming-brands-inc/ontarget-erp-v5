@@ -14,14 +14,12 @@ interface Message {
 }
 
 interface AIChatWidgetProps {
-  companyId: string;
   companySlug: string;
   companyName: string;
   primaryColor?: string;
 }
 
 export function AIChatWidget({
-  companyId,
   companySlug,
   companyName,
   primaryColor = "#3B82F6",

@@ -788,11 +788,11 @@ export function ContentWizard({
                   />
                 </div>
 
-                <div className="p-4 border rounded-md bg-purple-50 dark:bg-purple-950/20 space-y-2">
-                  <div className="text-sm font-medium text-purple-700 dark:text-purple-400">
+                <div className="p-4 border rounded-md bg-accent dark:bg-accent/20 space-y-2">
+                  <div className="text-sm font-medium text-primary dark:text-primary">
                     Auto-populated from Service Catalog
                   </div>
-                  <div className="text-sm text-purple-600 dark:text-purple-500">
+                  <div className="text-sm text-primary dark:text-primary">
                     Shows services marked as &quot;Featured&quot; in your
                     catalog
                   </div>

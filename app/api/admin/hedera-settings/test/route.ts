@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { validateSessionForAPI, hasRole } from "@/lib/validate-session";
+import {
+  describeHederaError,
+  parseOperatorPrivateKey,
+} from "@/lib/hedera/service";
 
 export async function POST(request: NextRequest) {
   try {
@@ -29,18 +33,10 @@ export async function POST(request: NextRequest) {
       "@hashgraph/sdk"
     );
 
-    let operatorKey: string = key;
-
-    // If a PEM/DER block was provided, try to parse it
-    try {
-      if (typeof key === "string" && key.trim().startsWith("-----BEGIN")) {
-        // PrivateKey.fromString will handle PEM/DER formats
-        const parsed = PrivateKey.fromString(key);
-        operatorKey = parsed.toString();
-      }
-    } catch (err) {
-      console.error("Failed Error:", err);
-    }
+    // ECDSA accounts reject an ED25519-parsed key with INVALID_SIGNATURE, so the
+    // curve has to follow the key type / 0x prefix instead of being guessed.
+    const parsedKey = await parseOperatorPrivateKey(key, keyType);
+    const operatorKey: string = parsedKey.toStringRaw();
 
     // Select correct client based on requested network
     const client = ((): any => {
@@ -56,7 +52,7 @@ export async function POST(request: NextRequest) {
 
     // Try to set operator and read balance
     try {
-      client.setOperator(accountId, operatorKey);
+      client.setOperator(accountId, parsedKey);
       const balanceQuery = new AccountBalanceQuery().setAccountId(accountId);
       const balance = await balanceQuery.execute(client);
 
@@ -80,7 +76,7 @@ export async function POST(request: NextRequest) {
           const wallet = new ethers.Wallet(candidate);
           evmAddress = wallet.address;
         }
-      } catch (err) {
+      } catch {
         // Attempt DER parse -> derive by parsing DER to PrivateKey
         try {
           if (typeof derPrivateKey === "string" && keyType === "ECDSA") {
@@ -91,7 +87,7 @@ export async function POST(request: NextRequest) {
             const wallet = new ethers.Wallet(candidate);
             evmAddress = wallet.address;
           }
-        } catch (_) {
+        } catch {
           evmAddress = null;
         }
       }
@@ -105,7 +101,7 @@ export async function POST(request: NextRequest) {
       console.error("Hedera test connection failed:", err);
       return NextResponse.json(
         {
-          error: "Failed to connect to Hedera with provided credentials",
+          error: describeHederaError(err),
           details: err instanceof Error ? err.message : String(err),
         },
         { status: 400 }

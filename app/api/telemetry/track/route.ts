@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
     try {
       // db.telemetryEvent may not be present until prisma client is generated; use 'any' to be resilient in dev
       await (db as any).telemetryEvent.createMany({ data: toCreate });
-    } catch (err: any) {
+    } catch {
       // Fallback: individual inserts (some DBs may not support createMany well in some envs)
       // Be resilient to missing table errors (Prisma P2021) — telemetry is optional
       for (const e of toCreate) {

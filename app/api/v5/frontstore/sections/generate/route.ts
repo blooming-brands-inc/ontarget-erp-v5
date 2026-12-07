@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import type {
   GenerateRequest,
   SessionUser,
-  Variant,
   GeneratedSection,
   GenerationJob,
 } from "../../../../../../lib/frontstore/v5-types";

@@ -48,7 +48,7 @@ export function computeHeaderStyle(aiMeta?: {
   };
 }
 
-export function computeHeaderLinks(slug: string, postsCount = 0) {
+export function computeHeaderLinks(slug: string) {
   // canonical nav: Home, Services, Blog, Contact
   const links = [
     { label: "Home", href: `/store/${slug}` },
@@ -57,6 +57,6 @@ export function computeHeaderLinks(slug: string, postsCount = 0) {
     { label: "Contact", href: `/store/${slug}/contact` },
   ];
 
-  // Future: we may hide Blog when postsCount === 0, but keep visible per UX
+  // Blog stays visible regardless of post count, per UX
   return links;
 }

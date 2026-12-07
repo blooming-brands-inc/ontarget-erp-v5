@@ -435,7 +435,7 @@ function AnimatedSection({
       ref={ref}
       initial="hidden"
       animate={isInView ? "visible" : "hidden"}
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+       
       variants={variants[animationType] as any}
       className={className}
     >
@@ -973,7 +973,7 @@ function FeaturesSectionV2({
         >
           {subtitle && (
             <motion.p
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+               
               variants={fadeInUp as any}
               className={`${typography.bodySize} ${typography.bodyWeight} text-primary uppercase ${typography.letterSpacing} mb-4`}
             >
@@ -981,7 +981,7 @@ function FeaturesSectionV2({
             </motion.p>
           )}
           <motion.h2
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+             
             variants={fadeInUp as any}
             className={`${typography.headingSize.h2} ${typography.headingWeight} ${typography.lineHeight}`}
             style={{ fontFamily: typography.headingFont }}
@@ -1002,7 +1002,7 @@ function FeaturesSectionV2({
           {items.map((item, index) => (
             <motion.div
               key={index}
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+               
               variants={fadeInUp as any}
               whileHover={{ y: -8, transition: { duration: 0.3 } }}
               className={`p-6 rounded-lg ${effects.borders} ${
@@ -1082,7 +1082,7 @@ function TestimonialsSectionV2({
         >
           {subtitle && (
             <motion.p
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+               
               variants={fadeInUp as any}
               className={`${typography.bodySize} ${typography.bodyWeight} text-primary uppercase ${typography.letterSpacing} mb-4`}
             >
@@ -1090,7 +1090,7 @@ function TestimonialsSectionV2({
             </motion.p>
           )}
           <motion.h2
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+             
             variants={fadeInUp as any}
             className={`${typography.headingSize.h2} ${typography.headingWeight} ${typography.lineHeight}`}
             style={{ fontFamily: typography.headingFont }}

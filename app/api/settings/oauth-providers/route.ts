@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { validateSessionForAPI } from "@/lib/validate-session";
-import { encrypt, decrypt } from "@/lib/encryption";
+import { encrypt } from "@/lib/encryption";
 
 export async function GET(request: NextRequest) {
   try {
@@ -21,6 +21,7 @@ export async function GET(request: NextRequest) {
           enabled: true,
           clientId: true,
           clientSecret: true,
+          tenantId: true,
           createdAt: true,
           updatedAt: true,
         },
@@ -124,7 +125,12 @@ export async function POST(request: NextRequest) {
 
     const user = validation.user;
     const body = await request.json();
-    const { provider, enabled, clientId, clientSecret } = body;
+    const { provider, enabled, clientId, clientSecret, tenantId } = body;
+
+    // Microsoft Entra directory for sign-in. Blank means "common" (any
+    // directory); a single-tenant app registration must send its tenant id.
+    const normalizedTenantId =
+      typeof tenantId === "string" && tenantId.trim() ? tenantId.trim() : null;
 
     if (!provider) {
       return NextResponse.json(
@@ -149,6 +155,7 @@ export async function POST(request: NextRequest) {
           data: {
             enabled,
             ...(clientId !== undefined && { clientId }),
+            ...(tenantId !== undefined && { tenantId: normalizedTenantId }),
             ...(encryptedSecret !== undefined && {
               clientSecret: encryptedSecret,
             }),
@@ -168,6 +175,7 @@ export async function POST(request: NextRequest) {
             enabled,
             clientId,
             clientSecret: encryptedSecret,
+            tenantId: normalizedTenantId,
           },
           select: {
             id: true,
@@ -264,6 +272,7 @@ export async function POST(request: NextRequest) {
           enabled,
           clientId,
           clientSecret: encryptedSecret,
+          tenantId: normalizedTenantId,
         },
         select: {
           id: true,

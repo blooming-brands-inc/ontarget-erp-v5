@@ -424,13 +424,13 @@ export function SubscriptionPlanCards() {
       </Alert>
 
       {/* Enterprise Contact */}
-      <Alert className="bg-purple-50 dark:bg-purple-950/30 border-purple-200 dark:border-purple-900">
-        <Users className="h-4 w-4 text-purple-600 dark:text-purple-400" />
+      <Alert className="bg-accent dark:bg-accent/30 border-primary/25 dark:border-primary/25">
+        <Users className="h-4 w-4 text-primary dark:text-primary" />
         <AlertDescription>
-          <p className="font-medium text-purple-900 dark:text-purple-100 mb-1">
+          <p className="font-medium text-primary dark:text-primary mb-1">
             Need a Custom Solution?
           </p>
-          <p className="text-sm text-purple-800 dark:text-purple-200">
+          <p className="text-sm text-primary dark:text-primary">
             Contact our sales team for custom pricing, dedicated infrastructure,
             and tailored features for large enterprises.
           </p>
