@@ -10,7 +10,7 @@ export type PlanType =
   | "COMPANY_CUSTOMER" // Customers of companies - no company creation
   | "ESSENTIAL" // Paid: 1 company
   | "GROWTH" // Paid: 3 companies
-  | "ENTERPRISE" // Paid: Unlimited companies
+  | "ENTERPRISE" // Paid: up to ENTERPRISE_MAX_COMPANIES
   | "COMPANY_STAFF" // Company staff internal plan
   | "TRIAL"; // Temporary trial plan for new ERP_CUSTOMER signups
 
@@ -24,6 +24,17 @@ export interface PlanLimits {
   customers: number;
   storageGB: number; // Base storage included in plan (in GB)
 }
+
+/**
+ * Enterprise entities and seats. Both are finite: the plan includes 10 companies
+ * and 100 seats, seats above that are billed in bands, and 250 is the hard
+ * ceiling. Above 250 the answer is a separate agreement, not a bigger plan.
+ *
+ * Declared before PLAN_LIMITS because the table reads them at module load.
+ */
+export const ENTERPRISE_MAX_COMPANIES = 10;
+export const ENTERPRISE_SEATS_INCLUDED = 100;
+export const ENTERPRISE_MAX_SEATS = 250;
 
 export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
   SUPER_USER: {
@@ -107,12 +118,14 @@ export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
     storageGB: 250, // 250 GB base storage
   },
   ENTERPRISE: {
-    companies: Infinity,
-    adminAccounts: 5, // 25 seats included; extra seats are billed in bands
-    managerAccounts: 5,
-    staffAccounts: 5,
-    contractorAccounts: 5,
-    supplierAccounts: 5,
+    // Nothing is sold as unlimited: a finite ceiling can be quoted, an infinite
+    // one cannot be provisioned, enforced or defended in a contract.
+    companies: ENTERPRISE_MAX_COMPANIES,
+    adminAccounts: 20, // 100 seats included (5 roles x 20); more are billed in bands
+    managerAccounts: 20,
+    staffAccounts: 20,
+    contractorAccounts: 20,
+    supplierAccounts: 20,
     customers: Infinity,
     storageGB: 1024, // 1 TB base storage
   },
@@ -233,27 +246,21 @@ export const PLAN_PRICING: Record<PlanType, PlanPricing> = {
   },
 };
 
-/**
- * Enterprise seats. The plan price includes 25 seats; seats above that are
- * billed in bands, so a 250-seat account pays a per-seat rate closer to the
- * value it gets instead of sharing one flat price with a 10-seat team.
- */
-export const ENTERPRISE_SEATS_INCLUDED = 25;
-
+/** Seat bands, priced from the included 100 up to the 250-seat ceiling. */
 export const ENTERPRISE_SEAT_BANDS = [
-  { upTo: 100, pricePerSeat: 120 },
-  { upTo: 250, pricePerSeat: 95 },
-  { upTo: Infinity, pricePerSeat: 75 },
+  { upTo: 150, pricePerSeat: 120 },
+  { upTo: ENTERPRISE_MAX_SEATS, pricePerSeat: 95 },
 ] as const;
 
 /** Monthly Enterprise price for a seat count, including the seat bands. */
 export function enterpriseMonthlyPriceForSeats(seats: number): number {
   let price = PLAN_PRICING.ENTERPRISE.monthlyPrice;
+  const cappedSeats = Math.min(seats, ENTERPRISE_MAX_SEATS);
   let previousCeiling: number = ENTERPRISE_SEATS_INCLUDED;
 
   for (const band of ENTERPRISE_SEAT_BANDS) {
-    if (seats <= previousCeiling) break;
-    const seatsInBand = Math.min(seats, band.upTo) - previousCeiling;
+    if (cappedSeats <= previousCeiling) break;
+    const seatsInBand = Math.min(cappedSeats, band.upTo) - previousCeiling;
     price += seatsInBand * band.pricePerSeat;
     previousCeiling = band.upTo;
   }

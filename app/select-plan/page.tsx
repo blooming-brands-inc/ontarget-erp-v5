@@ -323,7 +323,7 @@ export default function SelectPlanPage() {
                 ];
               } else if (p.plan === "ENTERPRISE") {
                 features = [
-                  "Unlimited companies",
+                  `${planLimits.companies} companies`,
                   `${getTotalUserLimit("ENTERPRISE")} users included`,
                   "Unlimited customers",
                   `${planLimits.storageGB} GB storage`,

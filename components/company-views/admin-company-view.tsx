@@ -99,7 +99,7 @@ export function AdminCompanyView({ userName }: AdminCompanyViewProps) {
 
   const getPlanLimitText = () => {
     if (!userPlan) return "";
-    if (userPlan.plan === "ENTERPRISE") return "Unlimited companies";
+    if (userPlan.plan === "ENTERPRISE") return "10 companies";
     return `${userPlan.companyCount}/${userPlan.limit} companies used`;
   };
 

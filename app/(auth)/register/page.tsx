@@ -281,7 +281,7 @@ function RegisterForm() {
       annualPrice: "$10,416.67",
       annualTotal: "$125,000",
       features: [
-        "Unlimited companies, 25 users included",
+        "10 companies, 100 users included",
         "Extra seats $120/user, $95 to 250, $75 beyond",
         "Everything in Growth",
         "Dedicated ledger topic isolation",
