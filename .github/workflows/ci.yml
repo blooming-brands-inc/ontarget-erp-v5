@@ -11,6 +11,10 @@ name: checks
 # step would be red for reasons unrelated to any given change. Typecheck, lint
 # and build all pass on main today, which makes them safe to require now; add
 # the test step when #195 lands.
+#
+# The signature step tolerates exactly one npm-side error and no more -- see the
+# comment on that step for why, and registry-signatures.yml for the strict weekly
+# counterpart that keeps the check honest.
 
 on:
   pull_request:
@@ -61,7 +65,56 @@ jobs:
         # out under a lockfile that itself had been tampered with -- integrity
         # hashes cannot catch that, because a poisoned lock carries its own
         # hashes.
-        run: npm audit signatures
+        #
+        # Two kinds of failure, deliberately treated differently:
+        #
+        #   * A signature MISMATCH or an unsigned package means a tarball was
+        #     altered after publish, or provenance was lost. That must block the
+        #     merge, and it still does (any other error exits non-zero below).
+        #
+        #   * EMISSINGSIGNATUREKEY means npm's key directory had no public key
+        #     for a package that *does* carry attestations. It is a gap in npm's
+        #     published keys, not in this tree: on 2026-12-07 it blocked three
+        #     PRs (#255, #256, #257) on three different packages -- caniuse-lite,
+        #     lru-cache, effect -- while the same command verified all 1236
+        #     packages and 227 attestations on a developer machine minutes
+        #     later. Whole-tree file-level forgery is what this catches, and it
+        #     is not what that error reports.
+        #
+        # So: retry the transient case, then downgrade only that specific error
+        # to an annotation. A weekly job (registry-signatures.yml) runs the same
+        # audit strictly, so a real problem is still noticed within seven days
+        # rather than never.
+        run: |
+          set -uo pipefail
+          attempt=1
+          max=3
+          while :; do
+            set +e
+            output=$(npm audit signatures 2>&1)
+            status=$?
+            set -e
+            printf '%s\n' "$output"
+
+            if [ "$status" -eq 0 ]; then
+              exit 0
+            fi
+
+            if printf '%s' "$output" | grep -q 'EMISSINGSIGNATUREKEY'; then
+              if [ "$attempt" -lt "$max" ]; then
+                delay=$((attempt * 10))
+                echo "::notice::npm audit signatures reported EMISSINGSIGNATUREKEY (attempt $attempt/$max) - retrying in ${delay}s"
+                sleep "$delay"
+                attempt=$((attempt + 1))
+                continue
+              fi
+              echo "::warning title=npm signature keys unavailable::Every attempt failed with EMISSINGSIGNATUREKEY, which means npm's key directory had no key for a package that carries attestations. That is npm-side, not a signature mismatch here. Not blocking this run - the weekly registry-signatures job rechecks strictly."
+              exit 0
+            fi
+
+            echo "::error title=Registry signature verification failed::npm audit signatures failed for a reason other than a missing public key (likely a signature mismatch or an unsigned package). Investigate before merging."
+            exit "$status"
+          done
 
       - name: Typecheck
         run: npx tsc --noEmit
