@@ -39,7 +39,7 @@ export function Hero() {
           </h1>
 
           <p className="max-w-prose text-pretty font-ot-body text-ot-body-lg text-ot-fg-muted">
-            Built for $2M–$100M businesses handling third-party funds, multi-party
+            Built for $2M–$200M businesses handling third-party funds, multi-party
             revenue splits, and strict compliance. Every ledger event is hashed to
             Hedera to build a verifiable Business Trust Score — winning deals,
             credit, and regulatory sign-off without leaking customer PII or

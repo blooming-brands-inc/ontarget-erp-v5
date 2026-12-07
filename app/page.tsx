@@ -9,6 +9,11 @@ import { Pricing, type PlanCard } from "@/components/stitch/pricing";
 import { FinalCta } from "@/components/stitch/final-cta";
 import { SiteFooter } from "@/components/stitch/site-footer";
 
+// Plan prices are edited by the SUPER_ADMIN in pricing management and must be
+// what a visitor sees on the next request. Rendered statically, the page baked
+// the prices in at build time, so an edit only appeared after the next deploy.
+export const dynamic = "force-dynamic";
+
 const PLAN_ORDER: PlanType[] = ["ESSENTIAL", "GROWTH", "ENTERPRISE"];
 
 const PLAN_SUMMARY: Record<string, string> = {
