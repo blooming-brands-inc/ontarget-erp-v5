@@ -13,6 +13,15 @@ services:
       # would just make them contend for Prisma's migration lock.
       - RUN_MIGRATIONS=true
     restart: always
+    # Readiness, not liveness: /api/health returns 503 when Postgres is
+    # unreachable. start_period covers migrate deploy plus the first compile of
+    # a cold route; a slow boot must not be reported as a broken app.
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 90s
+      retries: 3
 
   worker:
     image: ${DOCKER_REGISTRY:-}ontarget-erp-v5:latest
