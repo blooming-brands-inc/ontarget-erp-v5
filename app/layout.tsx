@@ -89,8 +89,28 @@ export const metadata: Metadata = {
     title: "OnTarget ERP v5 - Transform Your Business",
     description:
       "Streamline operations, boost productivity, and drive growth with our comprehensive enterprise resource planning platform.",
+    url: "/",
+    siteName: "OnTarget ERP",
+    images: [
+      {
+        url: "/brand/ontarget-mark.png",
+        width: 256,
+        height: 256,
+        alt: "OnTarget ERP",
+      },
+    ],
     type: "website",
     locale: "en_US",
+  },
+  // Open Graph tags alone do not produce a card on X/Twitter; without this block
+  // those shares fall back to a bare link. `summary` (not `summary_large_image`)
+  // matches the square 256x256 mark, which would be cropped in a wide card.
+  twitter: {
+    card: "summary",
+    title: "OnTarget ERP v5 - Transform Your Business",
+    description:
+      "Streamline operations, boost productivity, and drive growth with our comprehensive enterprise resource planning platform.",
+    images: ["/brand/ontarget-mark.png"],
   },
   robots: {
     index: true,
