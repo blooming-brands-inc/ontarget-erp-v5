@@ -7,6 +7,10 @@ import { ConditionalNavbar } from "@/components/conditional-navbar";
 import { Toaster } from "@/components/ui/sonner";
 import { SWRProvider } from "@/lib/swr-provider";
 import { VisitorTracker } from "@/components/visitor-tracker";
+import {
+  GoogleTagManager,
+  GoogleTagManagerNoScript,
+} from "@/components/google-tag-manager";
 
 const montserrat = localFont({
   src: [
@@ -171,12 +175,14 @@ export default function RootLayout({
           name="viewport"
           content="width=device-width, initial-scale=1, maximum-scale=5"
         />
+        <GoogleTagManager />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       </head>
       <body className={`bg-background ${montserrat.variable} antialiased`}>
+        <GoogleTagManagerNoScript />
         <ThemeProvider
           attribute="class"
           defaultTheme="dark"
