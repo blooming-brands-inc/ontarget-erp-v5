@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { validateSessionForAPI } from "@/lib/validate-session";
+import { clearPricingCache } from "@/lib/pricing";
 
 export async function GET() {
   try {
@@ -17,6 +19,23 @@ export async function GET() {
     );
   }
 }
+
+/**
+ * The editable columns. Everything else in the body is ignored, so a stray
+ * `id`, `plan` or `createdBy` cannot be written through this endpoint.
+ */
+const NUMERIC_FIELDS = [
+  "monthlyPrice",
+  "annualPrice",
+  "annualPriceMonthly",
+  "transactionFeePercent",
+  "transactionFeeFixed",
+  "baseStorageGB",
+  "extraStoragePricePer100GB",
+  "extraStoragePricePerGB",
+] as const;
+
+type NumericField = (typeof NUMERIC_FIELDS)[number];
 
 export async function POST(req: NextRequest) {
   try {
@@ -51,20 +70,86 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Invalid plan" }, { status: 400 });
     }
 
+    const updates: Partial<Record<NumericField, number>> & {
+      monthlyPromoPrice?: number | null;
+      isPopular?: boolean;
+    } = {};
+
+    for (const field of NUMERIC_FIELDS) {
+      const raw = pricing[field];
+      if (raw === undefined || raw === null || raw === "") continue;
+
+      const value = Number(raw);
+      if (!Number.isFinite(value)) {
+        return NextResponse.json(
+          { error: `${field} must be a number` },
+          { status: 400 }
+        );
+      }
+      updates[field] = value;
+    }
+
+    // Only the promo price may be cleared.
+    if ("monthlyPromoPrice" in pricing) {
+      const raw = pricing.monthlyPromoPrice;
+      if (raw === null || raw === "") {
+        updates.monthlyPromoPrice = null;
+      } else if (raw !== undefined) {
+        const value = Number(raw);
+        if (!Number.isFinite(value)) {
+          return NextResponse.json(
+            { error: "monthlyPromoPrice must be a number" },
+            { status: 400 }
+          );
+        }
+        updates.monthlyPromoPrice = value;
+      }
+    }
+
+    if (typeof pricing.isPopular === "boolean") {
+      updates.isPopular = pricing.isPopular;
+    }
+
+    if (Object.keys(updates).length === 0) {
+      return NextResponse.json(
+        { error: "No pricing fields to update" },
+        { status: 400 }
+      );
+    }
+
     // Update or create pricing
     const updated = await db.planPricing.upsert({
       where: { plan },
       update: {
-        ...pricing,
+        ...updates,
         createdBy: user.id,
         updatedAt: new Date(),
       },
+      // The required columns have no database default, so a first-time create
+      // fills whatever the form did not send rather than failing the whole save.
       create: {
         plan,
-        ...pricing,
+        monthlyPrice: updates.monthlyPrice ?? 0,
+        annualPrice: updates.annualPrice ?? (updates.monthlyPrice ?? 0) * 12,
+        annualPriceMonthly:
+          updates.annualPriceMonthly ?? updates.monthlyPrice ?? 0,
+        transactionFeePercent: updates.transactionFeePercent ?? 0,
+        transactionFeeFixed: updates.transactionFeeFixed ?? 0,
+        baseStorageGB: updates.baseStorageGB ?? 0,
+        extraStoragePricePer100GB: updates.extraStoragePricePer100GB ?? 0,
+        extraStoragePricePerGB: updates.extraStoragePricePerGB ?? 0,
+        monthlyPromoPrice: updates.monthlyPromoPrice ?? null,
+        isPopular: updates.isPopular ?? false,
         createdBy: user.id,
       },
     });
+
+    // The saved price is what customers pay, so every surface that renders it
+    // must drop what it is holding: the in-process pricing cache and the cached
+    // pages that read the row.
+    clearPricingCache();
+    revalidatePath("/");
+    revalidatePath("/select-plan");
 
     return NextResponse.json({ success: true, pricing: updated });
   } catch (error) {
