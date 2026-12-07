@@ -47,6 +47,10 @@ export function ClockInOutWidget({ companyId }: ClockInOutWidgetProps) {
   useEffect(() => {
     if (companyId) {
       fetchStatus();
+    } else {
+      // Without a company there is nothing to ask about; clearing loading keeps
+      // the widget from showing a spinner forever while companies load.
+      setLoading(false);
     }
   }, [companyId, fetchStatus]);
 
