@@ -1,12 +1,12 @@
 // Draft Prisma models for Frontstore V5 (do NOT apply to main schema until reviewed)
-// Models below are intended for MySQL with Prisma client 6.x
+// Models below are intended for PostgreSQL with Prisma client 6.x
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "mysql"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
