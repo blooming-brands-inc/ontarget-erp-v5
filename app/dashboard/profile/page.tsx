@@ -352,7 +352,11 @@ export default function ProfilePage() {
                 : data.user.image,
           }
         : null;
-      setUser(updatedUser);
+      // Merge, don't replace: PATCH does not return every profile field, and
+      // replacing used to drop hasPassword and hide the current-password field.
+      setUser((prev) =>
+        updatedUser ? (prev ? { ...prev, ...updatedUser } : updatedUser) : prev
+      );
       setOriginalData(formData);
       toast.success("Profile updated successfully!");
     } catch (error) {
@@ -399,8 +403,11 @@ export default function ProfilePage() {
       return;
     }
 
-    // If user has a password, require current password
-    if (user?.hasPassword && !passwordData.currentPassword) {
+    // If user has a password, require current password. Only skip this when we
+    // positively know there is no password (OAuth-only account); an unknown
+    // flag must not let the request through to a "current password required"
+    // error the user has no field to answer.
+    if (user?.hasPassword !== false && !passwordData.currentPassword) {
       toast.error("Please enter your current password");
       return;
     }
@@ -426,6 +433,9 @@ export default function ProfilePage() {
       }
 
       toast.success("Password updated successfully!");
+
+      // An OAuth-only account that just set its first password now has one.
+      setUser((prev) => (prev ? { ...prev, hasPassword: true } : prev));
 
       // Clear the form
       setPasswordData({
@@ -801,7 +811,7 @@ export default function ProfilePage() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   {/* Current Password - Only show if user has a password */}
-                  {user?.hasPassword && (
+                  {user?.hasPassword !== false && (
                     <div className="space-y-2">
                       <Label htmlFor="currentPassword">
                         Current Password <span className="text-red-500">*</span>
@@ -844,7 +854,7 @@ export default function ProfilePage() {
                   )}
 
                   {/* Info message for OAuth users */}
-                  {!user?.hasPassword && (
+                  {user?.hasPassword === false && (
                     <div className="p-4 bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900 rounded-lg">
                       <p className="text-sm text-blue-800 dark:text-blue-200">
                         <strong>Setting your first password:</strong> You signed
