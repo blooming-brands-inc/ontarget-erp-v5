@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer";
 import { decrypt } from "./encryption";
+import { deriveSesSmtpPassword } from "./email/ses-smtp";
 import { db } from "./db";
 import { createAuditLog, AUDIT_ACTIONS, ENTITY_TYPES } from "@/lib/audit-log";
 
@@ -239,7 +240,11 @@ function createTransporter(provider: EmailProvider) {
       secure: false,
       auth: {
         user: decrypt(provider.awsAccessKey),
-        pass: decrypt(provider.awsSecretKey),
+        // SES SMTP auth is a SigV4-derived password, not the IAM secret.
+        pass: deriveSesSmtpPassword(
+          decrypt(provider.awsSecretKey),
+          provider.awsRegion
+        ),
       },
       connectionTimeout: 15000,
       socketTimeout: 15000,
