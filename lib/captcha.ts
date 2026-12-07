@@ -1,5 +1,6 @@
 import { db } from "./db";
-import { decrypt } from "./encryption";
+import { decrypt, migrateLegacyRowSecrets } from "./encryption";
+import type { Prisma } from "@prisma/client";
 
 export type CaptchaProvider = "GOOGLE_RECAPTCHA";
 
@@ -12,10 +13,24 @@ export type CaptchaSettings = {
 } | null;
 
 interface CaptchaRecord {
+  id: string;
   siteKey?: string | null;
   secretKey?: string | null;
   scope: string;
   isActive: boolean;
+}
+
+/**
+ * Re-encrypt a legacy CBC secret key as AES-256-GCM before it is handed to the
+ * reCAPTCHA verification call.
+ */
+async function migrateLegacySecret(record: CaptchaRecord): Promise<void> {
+  await migrateLegacyRowSecrets(record, ["secretKey"] as const, (id, updates) =>
+    db.captchaProvider.update({
+      where: { id },
+      data: updates as Prisma.CaptchaProviderUpdateInput,
+    })
+  );
 }
 
 interface CaptchaRepo {
@@ -37,11 +52,13 @@ export async function getCaptchaForScope(
     const companyProvider = await repo.findFirst({
       where: { scope: companyId, isActive: true },
     });
+    if (companyProvider) await migrateLegacySecret(companyProvider);
+
     if (companyProvider?.siteKey && companyProvider?.secretKey) {
       return {
         provider: "GOOGLE_RECAPTCHA",
         siteKey: companyProvider.siteKey,
-        secretKey: decrypt(companyProvider.secretKey!),
+        secretKey: decrypt(companyProvider.secretKey),
         scope: companyProvider.scope,
         isActive: companyProvider.isActive,
       };
@@ -51,11 +68,13 @@ export async function getCaptchaForScope(
   const globalProvider = await repo.findFirst({
     where: { scope: "GLOBAL", isActive: true },
   });
+  if (globalProvider) await migrateLegacySecret(globalProvider);
+
   if (globalProvider?.siteKey && globalProvider?.secretKey) {
     return {
       provider: "GOOGLE_RECAPTCHA",
       siteKey: globalProvider.siteKey,
-      secretKey: decrypt(globalProvider.secretKey!),
+      secretKey: decrypt(globalProvider.secretKey),
       scope: globalProvider.scope,
       isActive: globalProvider.isActive,
     };
