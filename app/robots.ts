@@ -12,7 +12,6 @@ export default function robots(): MetadataRoute.Robots {
           "/api/*",
           "/dashboard/*",
           "/admin/*",
-          "/hashora-corp",
           "/onboarding/*",
           "/oauth-setup/*",
           "/auth/*",
