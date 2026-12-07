@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { validateSessionForAPI } from "@/lib/validate-session";
 import { encrypt, decrypt } from "@/lib/encryption";
+import { maskSecret, isUnchangedSecret } from "@/lib/secret-masking";
 
 // GET - Retrieve payment gateways for a company
 export async function GET(request: NextRequest) {
@@ -59,17 +60,22 @@ export async function GET(request: NextRequest) {
       orderBy: { createdAt: "desc" },
     });
 
-    // Decrypt keys to send back (they're stored encrypted)
+    // Credentials are write-only here: the secret key and webhook signing
+    // secret are returned masked, with a flag saying one is stored. Decrypting
+    // them into the response let any company ADMIN or MANAGER read the live
+    // Stripe/PayPal secret from devtools -- and a webhook signing secret lets
+    // them forge payment events. The publishable key is safe to return: it is
+    // already shipped to the browser by the checkout flow.
     const safeGateways = gateways.map((gateway) => ({
       id: gateway.id,
       provider: gateway.provider,
       isEnabled: gateway.isEnabled,
       isTestMode: gateway.isTestMode,
       publicKey: gateway.publicKey ? decrypt(gateway.publicKey) : null,
-      secretKey: gateway.secretKey ? decrypt(gateway.secretKey) : null,
-      webhookSecret: gateway.webhookSecret
-        ? decrypt(gateway.webhookSecret)
-        : null,
+      secretKey: maskSecret(gateway.secretKey),
+      webhookSecret: maskSecret(gateway.webhookSecret),
+      hasSecretKey: Boolean(gateway.secretKey),
+      hasWebhookSecret: Boolean(gateway.webhookSecret),
       lastTestedAt: gateway.lastTestedAt,
       lastTestResult: gateway.lastTestResult,
       createdAt: gateway.createdAt,
@@ -151,9 +157,14 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    // Validate Stripe requires all 3 keys on initial creation
+    // Validate Stripe requires all 3 keys on initial creation. A masked value
+    // counts as missing: on create there is nothing stored to fall back to.
     if (!existingGateway && provider === "stripe") {
-      if (!publicKey || !secretKey || !webhookSecret) {
+      if (
+        isUnchangedSecret(publicKey) ||
+        isUnchangedSecret(secretKey) ||
+        isUnchangedSecret(webhookSecret)
+      ) {
         return NextResponse.json(
           {
             error:
@@ -174,14 +185,16 @@ export async function POST(request: NextRequest) {
         configuredBy: user.id,
       };
 
-      // Update keys only if provided (non-empty strings)
+      // Update keys only if a real value was provided. The read path returns a
+      // mask, so a round-tripped form posts that mask back for secrets the user
+      // did not touch; storing it would destroy the working credential.
       if (publicKey && publicKey.trim()) {
         updateData.publicKey = encrypt(publicKey);
       }
-      if (secretKey && secretKey.trim()) {
+      if (!isUnchangedSecret(secretKey)) {
         updateData.secretKey = encrypt(secretKey);
       }
-      if (webhookSecret && webhookSecret.trim()) {
+      if (!isUnchangedSecret(webhookSecret)) {
         updateData.webhookSecret = encrypt(webhookSecret);
       }
 
@@ -196,8 +209,10 @@ export async function POST(request: NextRequest) {
           companyId,
           provider,
           publicKey: publicKey ? encrypt(publicKey) : null,
-          secretKey: secretKey ? encrypt(secretKey) : null,
-          webhookSecret: webhookSecret ? encrypt(webhookSecret) : null,
+          secretKey: isUnchangedSecret(secretKey) ? null : encrypt(secretKey),
+          webhookSecret: isUnchangedSecret(webhookSecret)
+            ? null
+            : encrypt(webhookSecret),
           isTestMode: isTestMode ?? true,
           configuredBy: user.id,
         },
