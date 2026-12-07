@@ -85,10 +85,10 @@ export async function GET(request: NextRequest) {
     }
 
     if (email) {
-      where.email = { contains: email };
+      where.email = { contains: email, mode: "insensitive" };
     }
     if (ipAddress) {
-      where.ipAddress = { contains: ipAddress };
+      where.ipAddress = { contains: ipAddress, mode: "insensitive" };
     }
     if (startDate || endDate) {
       where.attemptedAt = {};

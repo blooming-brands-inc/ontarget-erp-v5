@@ -9,8 +9,8 @@ const globalForPrisma = globalThis as unknown as {
  *
  * The live deployment answered every Prisma query with
  * `error: Error validating datasource `db`: the URL must start with the
- * protocol `mysql://`` because `DATABASE_URL` held
- * `mysql: //user:pass@host:3306/db` — one stray space after the scheme. A
+ * protocol `<scheme>://`` because `DATABASE_URL` held
+ * `postgres: //user:pass@host:5432/db` — one stray space after the scheme. A
  * hosting dashboard keeps characters that a `.env` parser would normalise,
  * quotes included, and Prisma refuses the value before it ever dials.
  *
@@ -36,8 +36,8 @@ export function normalizeDatabaseUrl(
     value = value.slice(1, -1).trim();
   }
 
-  // `mysql: //host` -> `mysql://host`. Only the gap between the scheme and the
-  // authority is touched; a space inside credentials stays and is rejected.
+  // `postgres: //host` -> `postgres://host`. Only the gap between the scheme and
+  // the authority is touched; a space inside credentials stays and is rejected.
   value = value.replace(/^([A-Za-z][A-Za-z0-9+.-]*):\s+\/\//, "$1://");
 
   return value;

@@ -33,25 +33,32 @@ export type EnsureSchemaResult = {
 /** A single table that exists in every supported version of this schema. */
 const PROBE_TABLE = "User";
 
-const MIGRATIONS_TABLE = `CREATE TABLE IF NOT EXISTS \`_prisma_migrations\` (
-  \`id\` VARCHAR(36) NOT NULL,
-  \`checksum\` VARCHAR(64) NOT NULL,
-  \`finished_at\` DATETIME(3) NULL,
-  \`migration_name\` VARCHAR(255) NOT NULL,
-  \`logs\` TEXT NULL,
-  \`rolled_back_at\` DATETIME(3) NULL,
-  \`started_at\` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-  \`applied_steps_count\` INT UNSIGNED NOT NULL DEFAULT 0,
-  PRIMARY KEY (\`id\`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`;
+/**
+ * Prisma's bookkeeping table, in PostgreSQL's shape. Prisma creates this
+ * itself during `migrate deploy`; the bootstrap has to create it so a later
+ * CLI run sees an up-to-date database instead of replaying migrations against
+ * tables that exist.
+ */
+const MIGRATIONS_TABLE = `CREATE TABLE IF NOT EXISTS "_prisma_migrations" (
+  "id" VARCHAR(36) NOT NULL,
+  "checksum" VARCHAR(64) NOT NULL,
+  "finished_at" TIMESTAMPTZ,
+  "migration_name" VARCHAR(255) NOT NULL,
+  "logs" TEXT,
+  "rolled_back_at" TIMESTAMPTZ,
+  "started_at" TIMESTAMPTZ NOT NULL DEFAULT now(),
+  "applied_steps_count" INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY ("id")
+)`;
 
 /**
- * Split a Prisma-generated MySQL script into single statements.
+ * Split a Prisma-generated PostgreSQL script into single statements.
  *
- * A naive `split(";")` breaks on semicolons inside string defaults, so quotes
- * are tracked and escaped characters are skipped. `-- comment` lines are
- * dropped, since the raw comment text would otherwise become part of the next
- * statement.
+ * A naive `split(";")` breaks on semicolons inside string literals and inside
+ * dollar-quoted bodies (`$$ … $$`, `$tag$ … $tag$`), which Prisma emits for
+ * enum guards and functions. Single, double and backtick quotes are tracked
+ * too, and `-- comment` lines are dropped so the comment text cannot leak into
+ * the next statement.
  */
 export function splitSqlStatements(sql: string): string[] {
   const statements: string[] = [];
@@ -63,7 +70,7 @@ export function splitSqlStatements(sql: string): string[] {
 
     if (quote) {
       current += char;
-      if (char === "\\") {
+      if (char === "\\" && quote === "'") {
         index += 1;
         current += sql[index] ?? "";
         continue;
@@ -76,6 +83,21 @@ export function splitSqlStatements(sql: string): string[] {
       quote = char;
       current += char;
       continue;
+    }
+
+    // Dollar-quoted body: $tag$ … $tag$
+    if (char === "$") {
+      const rest = sql.slice(index);
+      const opening = rest.match(/^\$[A-Za-z0-9_]*\$/);
+      if (opening) {
+        const tag = opening[0];
+        const closeAt = sql.indexOf(tag, index + tag.length);
+        if (closeAt !== -1) {
+          current += sql.slice(index, closeAt + tag.length);
+          index = closeAt + tag.length - 1;
+          continue;
+        }
+      }
     }
 
     if (char === "-" && sql[index + 1] === "-") {
@@ -103,10 +125,40 @@ export function splitSqlStatements(sql: string): string[] {
   );
 }
 
+/**
+ * PostgreSQL has no `CREATE TYPE IF NOT EXISTS` and no `ADD CONSTRAINT IF NOT
+ * EXISTS`, so a retry of a partially applied bootstrap reports duplicates.
+ * Those specific SQLSTATEs mean "already there", everything else is real.
+ */
+function isBenignDuplicate(error: unknown): boolean {
+  const candidate = error as {
+    code?: string;
+    meta?: { code?: string };
+    message?: string;
+  };
+  const code = candidate?.meta?.code ?? candidate?.code;
+  if (code === "42710" || code === "42P07" || code === "42P06") return true;
+  return /already exists/i.test(candidate?.message ?? "");
+}
+
+function addIfNotExists(statement: string): string {
+  if (/^CREATE TABLE\s+/i.test(statement)) {
+    return statement.replace(/^CREATE TABLE\s+/i, "CREATE TABLE IF NOT EXISTS ");
+  }
+  if (/^CREATE (UNIQUE )?INDEX\s+/i.test(statement)) {
+    return statement.replace(
+      /^CREATE (UNIQUE )?INDEX\s+/i,
+      (_match, unique: string | undefined) =>
+        `CREATE ${unique ?? ""}INDEX IF NOT EXISTS `
+    );
+  }
+  return statement;
+}
+
 export async function getSchemaState(): Promise<SchemaState> {
   try {
     const rows = await db.$queryRawUnsafe<Array<{ present: bigint | number }>>(
-      "SELECT COUNT(*) AS present FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = ?",
+      "SELECT COUNT(*) AS present FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = $1",
       PROBE_TABLE
     );
     return Number(rows?.[0]?.present ?? 0) > 0 ? "ready" : "uninitialized";
@@ -119,9 +171,10 @@ export async function getSchemaState(): Promise<SchemaState> {
 /**
  * Create the schema on an empty database and record the migrations as applied.
  *
- * Idempotent: tables are created with IF NOT EXISTS and migration rows are only
- * inserted when that name is missing, so a half-finished bootstrap can be
- * retried from the setup page without damage.
+ * Idempotent: types, tables and indexes are created only when missing,
+ * duplicate-constraint errors are tolerated, and migration rows are inserted
+ * only when that name is absent — so a half-finished bootstrap can be retried
+ * from the setup page.
  */
 export async function ensureDatabaseSchema(): Promise<EnsureSchemaResult> {
   const state = await getSchemaState();
@@ -133,49 +186,62 @@ export async function ensureDatabaseSchema(): Promise<EnsureSchemaResult> {
       state,
       applied: 0,
       error:
-        "The database is not reachable. Check DATABASE_URL (it must start with mysql://) and that the server accepts connections from this host.",
+        "The database is not reachable. Check DATABASE_URL (it must start with postgres:// or postgresql://) and that the server accepts connections from this host.",
     };
   }
 
   const statements = splitSqlStatements(SETUP_SCHEMA_SQL);
-  const creates = statements
-    .filter((statement) => /^CREATE\s+TABLE/i.test(statement))
-    .map((statement) =>
-      statement.replace(/^CREATE\s+TABLE\s+/i, "CREATE TABLE IF NOT EXISTS ")
-    );
-  const alters = statements.filter(
-    (statement) => !/^CREATE\s+TABLE/i.test(statement)
-  );
 
+  // Enums first (tables reference them), then tables, then indexes, then the
+  // foreign keys and other alterations that need every table to exist.
+  const types: string[] = [];
+  const tables: string[] = [];
+  const indexes: string[] = [];
+  const rest: string[] = [];
+
+  for (const statement of statements) {
+    if (/^CREATE TYPE\s+/i.test(statement)) types.push(statement);
+    else if (/^CREATE TABLE\s+/i.test(statement)) tables.push(addIfNotExists(statement));
+    else if (/^CREATE (UNIQUE )?INDEX\s+/i.test(statement))
+      indexes.push(addIfNotExists(statement));
+    else rest.push(statement);
+  }
+
+  let pending = [...types, ...tables, ...indexes, ...rest];
+  const total = pending.length;
   let applied = 0;
 
   try {
-    for (const statement of creates) {
-      await db.$executeRawUnsafe(statement);
-      applied += 1;
+    // Two passes: the second picks up anything that failed only because a
+    // dependency had not been created yet in the first.
+    for (let pass = 0; pass < 2 && pending.length > 0; pass += 1) {
+      const failed: string[] = [];
+      for (const statement of pending) {
+        try {
+          await db.$executeRawUnsafe(statement);
+          applied += 1;
+        } catch (error) {
+          if (isBenignDuplicate(error)) continue;
+          failed.push(statement);
+        }
+      }
+      pending = failed;
     }
 
-    // Foreign keys and indexes last, once every table exists. A statement that
-    // already ran on a previous attempt is not an error here.
-    for (const statement of alters) {
-      try {
-        await db.$executeRawUnsafe(statement);
-        applied += 1;
-      } catch (error) {
-        console.warn(
-          "[setup] skipping a constraint that already exists:",
-          (error as Error)?.message?.split("\n")[0]
-        );
-      }
+    if (pending.length > 0) {
+      const first = pending[0].replace(/\s+/g, " ").slice(0, 160);
+      throw new Error(
+        `${pending.length} of ${total} schema statements failed; first: ${first}`
+      );
     }
 
     await db.$executeRawUnsafe(MIGRATIONS_TABLE);
 
     for (const migration of SETUP_MIGRATIONS) {
       await db.$executeRawUnsafe(
-        "INSERT INTO `_prisma_migrations` (`id`, `checksum`, `finished_at`, `migration_name`, `logs`, `rolled_back_at`, `started_at`, `applied_steps_count`) " +
-          "SELECT ?, ?, NOW(3), ?, NULL, NULL, NOW(3), 1 FROM DUAL " +
-          "WHERE NOT EXISTS (SELECT 1 FROM `_prisma_migrations` WHERE `migration_name` = ?)",
+        'INSERT INTO "_prisma_migrations" ("id", "checksum", "finished_at", "migration_name", "logs", "rolled_back_at", "started_at", "applied_steps_count") ' +
+          "SELECT $1, $2, now(), $3, NULL, NULL, now(), 1 " +
+          'WHERE NOT EXISTS (SELECT 1 FROM "_prisma_migrations" WHERE "migration_name" = $4)',
         randomUUID(),
         migration.checksum,
         migration.name,

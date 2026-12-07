@@ -171,10 +171,10 @@ export async function GET(request: NextRequest) {
       { hour: string; count: bigint }[]
     >`
       SELECT 
-        DATE_FORMAT(attemptedAt, '%Y-%m-%d %H:00:00') as hour,
+        to_char("attemptedAt", 'YYYY-MM-DD HH24:00:00') as hour,
         COUNT(*) as count
-      FROM FailedLoginAttempt
-      WHERE attemptedAt >= ${oneDayAgo}
+      FROM "FailedLoginAttempt"
+      WHERE "attemptedAt" >= ${oneDayAgo}
       GROUP BY hour
       ORDER BY hour ASC
     `;
