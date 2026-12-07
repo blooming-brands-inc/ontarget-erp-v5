@@ -233,12 +233,12 @@ export function UserManagementTable({
               <p className="font-medium dark:text-black">
                 Account Disable Feature
               </p>
-              <p className="dark:text-purple-500">
+              <p className="dark:text-primary">
                 Disabled accounts cannot log in or access any system features.
                 Use this to temporarily suspend user access without deleting
                 their data.
               </p>
-              <p className="text-sm text-purple-700 dark:text-emerald-600 mt-2">
+              <p className="text-sm text-primary dark:text-emerald-600 mt-2">
                 <strong>Note:</strong> You cannot disable your own account. Data
                 retention policies still apply to disabled accounts.
               </p>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DashboardLayout } from "@/components/dashboard-layout";
 import {
@@ -59,7 +59,9 @@ export default function HederaAdminPage() {
     fetchUser();
   }, []);
 
-  const fetchData = async () => {
+  const router = useRouter();
+
+  const fetchData = useCallback(async () => {
     setLoading(true);
     try {
       const res = await fetch("/api/admin/hedera");
@@ -85,13 +87,11 @@ export default function HederaAdminPage() {
     } finally {
       setLoading(false);
     }
-  };
-
-  const router = useRouter();
+  }, [router]);
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [fetchData]);
 
   const toggleSelect = (companyId: string) => {
     setSelectedCompanies((prev) =>
@@ -146,7 +146,7 @@ export default function HederaAdminPage() {
         <h1 className="text-2xl font-bold mb-2">
           Hedera Blockchain Management
         </h1>
-        <p className="mb-6 text-gray-700">
+        <p className="mb-6 text-muted-foreground">
           Enable or disable Hedera blockchain anchoring for your companies.
         </p>
         <div className="mb-6">

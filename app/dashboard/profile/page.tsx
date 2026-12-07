@@ -471,7 +471,15 @@ export default function ProfilePage() {
 
   return (
     <DashboardLayout user={user}>
-      <div className="p-6 max-w-6xl text-black">
+      <div className="p-6 max-w-6xl text-foreground">
+        {/* Page header lives outside the tabs so it stays put on every tab */}
+        <div className="mb-6">
+          <h1 className="text-3xl font-bold mb-2">My Profile</h1>
+          <p className="dark:text-gray-200">
+            Manage your personal information and preferences
+          </p>
+        </div>
+
         <Tabs defaultValue="profile">
           <TabsList>
             <TabsTrigger value="profile">Profile information</TabsTrigger>
@@ -480,13 +488,6 @@ export default function ProfilePage() {
           </TabsList>
 
           <TabsContent value="profile">
-            <div className="mb-6">
-              <h1 className="text-3xl font-bold mb-2">My Profile</h1>
-              <p className="dark:text-gray-200">
-                Manage your personal information and preferences
-              </p>
-            </div>
-
             {/* Profile Completion Progress */}
             <Card className="mb-6">
               <CardHeader>
@@ -697,10 +698,11 @@ export default function ProfilePage() {
                   </p>
 
                   {formData.addressLine1 && (
-                    <div className="mt-4 p-4 bg-green-400/80 text-black rounded-lg">
-                      <p className="text-sm font-medium border-b-2 border-black pb-4 mb-4">
-                        Current Stored Address:
-                      </p>
+                    <div className="mt-4 rounded-lg border bg-muted/50 p-4">
+                      <div className="mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                        Current stored address
+                      </div>
                       <p className="text-sm">{formData.addressLine1}</p>
                       {formData.addressLine2 && (
                         <p className="text-sm">{formData.addressLine2}</p>

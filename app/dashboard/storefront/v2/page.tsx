@@ -13,7 +13,6 @@ import {
 import React, { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { AiStorefrontRendererV2 } from "@/components/storefront/v2/ai-storefront-renderer-v2";
-import { AiStorefrontRenderer } from "@/components/storefront/ai-storefront-renderer";
 import { ContentWizard } from "@/components/storefront/content-wizard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -46,9 +45,6 @@ export default function FrontstoreV2Page() {
     summary: string;
   }> | null>(null);
   const [diffSummary, setDiffSummary] = useState<string | null>(null);
-  const [previewMode, setPreviewMode] = useState<"preview" | "diffs">(
-    "preview"
-  );
   const [themeSections, setThemeSections] = useState<ThemeSection[] | null>(
     null
   );
@@ -88,7 +84,7 @@ export default function FrontstoreV2Page() {
       const exportData = sessionStorage.getItem("v3-export-data");
       if (exportData) {
         try {
-          const { sections, companyData, metadata } = JSON.parse(exportData);
+          const { sections, metadata } = JSON.parse(exportData);
           setThemeSections(sections);
           toast.success(
             `Loaded ${metadata.sectionCount} sections from V3 export`,
@@ -183,7 +179,7 @@ export default function FrontstoreV2Page() {
           const errorData = await res.json();
           errorMessage = errorData.error || errorData.message || errorMessage;
           console.error("API Error:", errorData);
-        } catch (e) {
+        } catch {
           // If response is not JSON, try to get text
           try {
             const errorText = await res.text();
@@ -194,7 +190,7 @@ export default function FrontstoreV2Page() {
                 100
               )}`;
             }
-          } catch (textErr) {
+          } catch {
             console.error("Could not read error response");
           }
         }
@@ -278,7 +274,6 @@ export default function FrontstoreV2Page() {
                         )
                       );
                       setDiffSummary(d.summary || null);
-                      setPreviewMode("diffs");
                     }
                   })
                   .catch((e) => console.warn("Failed to fetch diffs", e));
@@ -378,7 +373,6 @@ export default function FrontstoreV2Page() {
         }))
       );
       setDiffSummary(data.summary || null);
-      setPreviewMode("diffs");
       toast.success(
         "Dry-run complete. Review changes before confirming Apply."
       );
@@ -413,14 +407,12 @@ export default function FrontstoreV2Page() {
           try {
             const data = await res.json();
             errorMessage = data.error || data.message || errorMessage;
-          } catch (e) {
+          } catch {
             const text = await res.text();
             errorMessage = text || errorMessage;
           }
           throw new Error(errorMessage);
         }
-
-        const data = await res.json();
 
         // Get company slug to show the store link
         const selectedCompany = companies.find((c) => c.id === companyId);
@@ -443,7 +435,6 @@ export default function FrontstoreV2Page() {
         // Clear diffs after successful apply
         setDiffs(null);
         setDiffSummary(null);
-        setPreviewMode("preview");
       } catch (e) {
         console.error("Apply error:", e);
         const errorMsg = e instanceof Error ? e.message : "Apply failed";
@@ -546,7 +537,7 @@ export default function FrontstoreV2Page() {
       )}
 
       {/* Debug Panel */}
-      <div className="p-3 bg-gray-100 border rounded text-xs space-y-1">
+      <div className="p-3 bg-muted border rounded text-xs space-y-1">
         <div>
           <strong>Debug State:</strong>
         </div>
@@ -667,7 +658,7 @@ export default function FrontstoreV2Page() {
                       ].map((t) => (
                         <button
                           key={t}
-                          className="px-3 py-1 bg-white border border-amber-300 hover:border-amber-400 rounded-md text-xs transition-colors"
+                          className="px-3 py-1 bg-card text-card-foreground border border-amber-300 hover:border-amber-400 rounded-md text-xs transition-colors"
                           onClick={() => setPrompt(t)}
                         >
                           {t}
@@ -682,7 +673,7 @@ export default function FrontstoreV2Page() {
                     className={`p-3 rounded-lg ${
                       m.role === "user"
                         ? "bg-blue-50 border border-blue-200 ml-8"
-                        : "bg-purple-50 border border-purple-200 mr-8"
+                        : "bg-accent border border-primary/25 mr-8"
                     }`}
                   >
                     <div className="flex items-center gap-2 mb-1">
@@ -717,7 +708,7 @@ export default function FrontstoreV2Page() {
                     ].map((t) => (
                       <button
                         key={t}
-                        className="px-3 py-1 bg-white border border-amber-300 hover:border-amber-400 rounded-md text-xs transition-colors"
+                        className="px-3 py-1 bg-card text-card-foreground border border-amber-300 hover:border-amber-400 rounded-md text-xs transition-colors"
                         onClick={() => continueConversation(t)}
                         disabled={!conversationId || loading}
                       >
@@ -851,7 +842,7 @@ export default function FrontstoreV2Page() {
             )}
             {/* Diffs & apply controls */}
             {diffSummary && (
-              <div className="mt-4 border rounded p-3 bg-white">
+              <div className="mt-4 border rounded p-3 bg-card text-card-foreground">
                 <h3 className="font-medium mb-2">Proposed changes</h3>
                 <div className="text-sm dark:text-gray-200 mb-2">
                   {diffSummary}
@@ -899,7 +890,7 @@ export default function FrontstoreV2Page() {
           </div>
 
           {themeSections && (
-            <div className="mt-4 border rounded p-3 bg-white">
+            <div className="mt-4 border rounded p-3 bg-card text-card-foreground">
               <h3 className="font-medium mb-2">
                 Content Wizard (Edit AI output)
               </h3>

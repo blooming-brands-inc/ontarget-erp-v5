@@ -67,7 +67,7 @@
 
 //           {/* Project Management */}
 //           <div className="p-10 flex flex-col items-center text-center group md:lg:xl:border-r hover:bg-slate-50 cursor-pointer transition-colors">
-//             <span className="p-5 rounded-full bg-purple-500 text-white shadow-lg shadow-purple-200">
+//             <span className="p-5 rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary">
 //               <BarChart3 className="h-10 w-10" />
 //             </span>
 //             <p className="text-xl font-medium text-slate-700 mt-3">
@@ -171,7 +171,7 @@ import {
 
 export function PowerfulFeaturesSection() {
   return (
-    <section className="relative overflow-hidden py-32 bg-linear-to-b from-slate-950 via-purple-950/50 to-slate-900 text-white">
+    <section className="relative overflow-hidden py-32 bg-linear-to-b from-slate-950 via-accent/50 to-slate-900 text-white">
       {/* Dramatic Spacey Smokey Background */}
       <div className="absolute inset-0 opacity-60">
         <div
@@ -192,7 +192,7 @@ export function PowerfulFeaturesSection() {
 
       {/* Subtle Floating Particles Overlay */}
       <div className="absolute inset-0 pointer-events-none">
-        <div className="absolute top-10 left-20 w-96 h-96 bg-purple-600/20 rounded-full blur-3xl animate-ping slow" />
+        <div className="absolute top-10 left-20 w-96 h-96 bg-primary/20 rounded-full blur-3xl animate-ping slow" />
         <div className="absolute bottom-20 right-30 w-80 h-80 bg-cyan-600/20 rounded-full blur-3xl animate-ping delay-1000" />
         <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-72 h-72 bg-indigo-600/10 rounded-full blur-2xl animate-pulse" />
       </div>
@@ -200,7 +200,7 @@ export function PowerfulFeaturesSection() {
       <div className="relative max-w-7xl mx-auto px-6 z-10">
         {/* Epic Heading - Apple-style Clean Typography + Material Elevation */}
         <div className="text-center mb-24">
-          <h2 className="text-5xl md:text-7xl font-bold tracking-tight bg-linear-to-r from-cyan-400 to-purple-400 bg-clip-text text-transparent">
+          <h2 className="text-5xl md:text-7xl font-bold tracking-tight bg-linear-to-r from-cyan-400 to-primary bg-clip-text text-transparent">
             Powerful Features
             <br />
             for the Modern Enterprise
@@ -214,7 +214,7 @@ export function PowerfulFeaturesSection() {
         {/* Floating Glassmorphic Cards Grid - 3x2 with Subtle Movements */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           {/* Card 1 */}
-          <div className="group relative bg-white/5 backdrop-blur-xl rounded-3xl p-10 border border-white/10 shadow-2xl hover:shadow-purple-500/30 hover:-translate-y-4 transition-all duration-700">
+          <div className="group relative bg-white/5 backdrop-blur-xl rounded-3xl p-10 border border-white/10 shadow-2xl hover:shadow-primary/30 hover:-translate-y-4 transition-all duration-700">
             <div className="absolute inset-0 bg-linear-to-br from-indigo-600/10 to-transparent rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity" />
             <div className="relative flex flex-col items-center text-center">
               <div className="p-6 bg-indigo-600/30 rounded-2xl mb-6 group-hover:scale-110 group-hover:rotate-6 transition-transform duration-500">
@@ -265,11 +265,11 @@ export function PowerfulFeaturesSection() {
           </div>
 
           {/* Card 4 */}
-          <div className="group relative bg-white/5 backdrop-blur-xl rounded-3xl p-10 border border-white/10 shadow-2xl hover:shadow-purple-500/30 hover:-translate-y-4 transition-all duration-700">
-            <div className="absolute inset-0 bg-linear-to-br from-purple-600/10 to-transparent rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity" />
+          <div className="group relative bg-white/5 backdrop-blur-xl rounded-3xl p-10 border border-white/10 shadow-2xl hover:shadow-primary/30 hover:-translate-y-4 transition-all duration-700">
+            <div className="absolute inset-0 bg-linear-to-br from-primary/10 to-transparent rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity" />
             <div className="relative flex flex-col items-center text-center">
-              <div className="p-6 bg-purple-600/30 rounded-2xl mb-6 group-hover:scale-110 group-hover:-rotate-6 transition-transform duration-500">
-                <BarChart3 className="h-16 w-16 text-purple-300" />
+              <div className="p-6 bg-primary/30 rounded-2xl mb-6 group-hover:scale-110 group-hover:-rotate-6 transition-transform duration-500">
+                <BarChart3 className="h-16 w-16 text-primary" />
               </div>
               <h3 className="text-2xl font-semibold mb-4">
                 Project & Task Management
@@ -317,7 +317,7 @@ export function PowerfulFeaturesSection() {
         </div>
 
         {/* Dramatic CTA Banner - Elevated with Glow */}
-        <div className="relative mt-24 bg-linear-to-r from-indigo-600/50 to-purple-600/50 backdrop-blur-2xl rounded-3xl p-12 shadow-2xl border border-white/20 overflow-hidden">
+        <div className="relative mt-24 bg-linear-to-r from-indigo-600/50 to-primary/50 backdrop-blur-2xl rounded-3xl p-12 shadow-2xl border border-white/20 overflow-hidden">
           <div className="absolute inset-0 bg-white/5 animate-pulse" />
           <div className="relative flex flex-col md:flex-row justify-between items-center gap-8 text-center md:text-left">
             <div>

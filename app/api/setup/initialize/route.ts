@@ -241,9 +241,9 @@ export async function POST(request: NextRequest) {
       // Don't fail the setup if audit logging fails
     }
 
-    // Return success without password
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { password: _, ...userWithoutPassword } = result.user;
+    // Return success without the password hash
+    const userWithoutPassword = { ...result.user };
+    delete (userWithoutPassword as { password?: string }).password;
 
     // Create response
     const response = NextResponse.json(

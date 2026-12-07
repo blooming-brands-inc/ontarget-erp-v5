@@ -1,14 +1,5 @@
 import React from "react";
 import Image from "next/image";
-import { cache } from "react";
-import dynamic from "next/dynamic";
-import { db } from "@/lib/db";
-
-const ApprovedTestimonials = dynamic(() =>
-  import("@/components/homepage/ApprovedTestimonials").then((m) => ({
-    default: m.ApprovedTestimonials,
-  }))
-);
 interface TestimonialProps {
   name: string;
   title: string;
@@ -120,10 +111,10 @@ const Homepage3: React.FC = () => {
           backgroundImage="https://lh3.googleusercontent.com/aida-public/AB6AXuAnxPZO1Z71-RjeZPP8W9uqBJIm7HBUOXGRd9Pf1TXzuuEqp7WOhi9OqgUeW3PKz2SPVrYh712izDQGq70QA8_Uz20qs3hA_3KL4gDBWkoEeL5dsAQpCsubLmwKVG4rOU8YhvIx3Ar1t9xXCxW8AuSf4BjT6yVkMZ-FEJ9aV_qbXEEBCEbcDQkSSvBLUa1z36X1vnW49D-OZpkFc4bz-9bob9ZxHvQ2wMs9-qADTWasa4d6YH5hFbGyMvAXh4RJYt3wj-70bxkGKJuT"
         >
           <div className="text-center">
-            <div className="w-52 mx-auto px-4 py-2 rounded-full bg-primary/10 border border-primary/20 text-purple-500 dark:text-primary text-xs font-bold mb-4 mx-auto md:mx-0">
+            <div className="w-52 mx-auto px-4 py-2 rounded-full bg-primary/10 border border-primary/20 text-primary dark:text-primary text-xs font-bold mb-4 mx-auto md:mx-0">
               <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-500 dark:bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-purple-400 dark:bg-emerald-300"></span>
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary dark:bg-emerald-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-primary dark:bg-emerald-300"></span>
               </span>
               CHAPTER I: THE VISION
             </div>
@@ -159,7 +150,7 @@ const Homepage3: React.FC = () => {
           backgroundImage="https://lh3.googleusercontent.com/aida-public/AB6AXuChrJOR8k-faGUnwNZ8-5W7tMQAbLOc1DieztWgSoQRppKE7IUc_P3ffU2A-PULwEUNQ-SrNT-8Xjydj0Vxfgl9hjaqqEgGoY24vFI6pCTH8dHtsiAjZnnyMrVZPmepx1m88O-R_Pbetxo6Y2mrisZi0K4phSvlMFGITGQGWkjDiElH1mzbiEO20aUKma8_l3sSkqgbwvr-mTI3QfwU5jZVc0zluBlcWdg1P0xZxZnranUuAx7k0SrU0p8N9KJ9JdUknc1bS5f68TUq"
         >
           <div className="text-center mb-16">
-            <div className="w-52 mx-auto px-4 py-2 rounded-full bg-primary/10 border border-primary/20 text-purple-500 dark:text-primary text-xs font-bold mb-4 mx-auto md:mx-0">
+            <div className="w-52 mx-auto px-4 py-2 rounded-full bg-primary/10 border border-primary/20 text-primary dark:text-primary text-xs font-bold mb-4 mx-auto md:mx-0">
               <span className="material-symbols-outlined text-sm">
                 auto_awesome
               </span>
@@ -207,7 +198,7 @@ const Homepage3: React.FC = () => {
         >
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
             <div className="flex flex-col gap-8 text-center lg:text-left">
-              <div className="w-52 mx-auto px-4 py-2 rounded-full bg-primary/10 border border-primary/20 text-purple-500 dark:text-primary text-xs font-bold mb-4 mx-auto lg:mx-0">
+              <div className="w-52 mx-auto px-4 py-2 rounded-full bg-primary/10 border border-primary/20 text-primary dark:text-primary text-xs font-bold mb-4 mx-auto lg:mx-0">
                 <span className="material-symbols-outlined text-sm">
                   psychology
                 </span>
@@ -300,7 +291,7 @@ const Homepage3: React.FC = () => {
           backgroundImage="https://lh3.googleusercontent.com/aida-public/AB6AXuCtqtcTuubHr-Mvzn2WXo0d9toJyalpk0gDGdHlg7ByXCevOb9B3mlEAlK34cf170T-JafuoWN67b_jyYt_jUV6NJan88bFNhg8b3_jI2KcY1nN_mH2Dw21gnS91l666eiaPZP_denSm9_2yGo56YSJ_1axG_G7cnhl5i5B0gkYiZN-q7m0k_rZVwH8wLS1RI82YmWTrNF67yjONNpqsZXSb99v1UtJg7Q2XG7hZyVv2tFhKKdoqPY_qYwcjlewCXdUAFXV98SRrEJq"
         >
           <div className="text-center">
-            <div className="w-52 mx-auto px-4 py-2 rounded-full bg-primary/10 border border-primary/20 text-purple-500 dark:text-primary text-xs font-bold mb-4 mx-auto md:mx-0">
+            <div className="w-52 mx-auto px-4 py-2 rounded-full bg-primary/10 border border-primary/20 text-primary dark:text-primary text-xs font-bold mb-4 mx-auto md:mx-0">
               <span className="material-symbols-outlined text-sm">
                 verified_user
               </span>
@@ -364,7 +355,7 @@ const Homepage3: React.FC = () => {
           <div className="section-content">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
               <div className="lg:col-span-7 flex flex-col gap-8">
-                <div className="w-52 mx-auto px-4 py-2 rounded-full bg-primary/10 border border-primary/20 text-purple-500 dark:text-primary text-xs font-bold mb-4 mx-auto md:mx-0">
+                <div className="w-52 mx-auto px-4 py-2 rounded-full bg-primary/10 border border-primary/20 text-primary dark:text-primary text-xs font-bold mb-4 mx-auto md:mx-0">
                   <span className="material-symbols-outlined text-sm">
                     link
                   </span>
@@ -465,7 +456,7 @@ const Homepage3: React.FC = () => {
         {/* Testimonials Section */}
         <Section id="testimonials" className="section-bg-linear-6">
           <div className="text-center">
-            <div className="w-52 mx-auto px-4 py-2 rounded-full bg-primary/10 border border-primary/20 text-purple-500 dark:text-primary text-xs font-bold mb-4 mx-auto md:mx-0">
+            <div className="w-52 mx-auto px-4 py-2 rounded-full bg-primary/10 border border-primary/20 text-primary dark:text-primary text-xs font-bold mb-4 mx-auto md:mx-0">
               <span className="material-symbols-outlined text-sm">stars</span>
               CHAPTER VI: THE ONTARGET ADVANTAGE
             </div>

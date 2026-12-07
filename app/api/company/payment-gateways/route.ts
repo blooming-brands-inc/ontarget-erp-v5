@@ -168,7 +168,7 @@ export async function POST(request: NextRequest) {
 
     if (existingGateway) {
       // Update existing gateway - only update keys if provided (non-empty)
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+       
       const updateData: Record<string, any> = {
         isTestMode: isTestMode ?? existingGateway.isTestMode,
         configuredBy: user.id,

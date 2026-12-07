@@ -97,10 +97,7 @@ export default async function StorefrontInnerPage({ params }: PageProps) {
     : null;
 
   // header links
-  const postsCount = await db.storefrontPost.count({
-    where: { companyId: companyCheck.id, status: "PUBLISHED" },
-  });
-  const headerLinksToPass = computeHeaderLinks(slug, postsCount);
+  const headerLinksToPass = computeHeaderLinks(slug);
 
   return (
     <StorefrontLayout
@@ -132,7 +129,7 @@ export default async function StorefrontInnerPage({ params }: PageProps) {
               // Basic anchor normalizations
               try {
                 html = html.replace(/href=\"#\"/gi, `href=\"/store/${slug}\"`);
-              } catch (e) {
+              } catch {
                 // noop
               }
 

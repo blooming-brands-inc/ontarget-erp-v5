@@ -2,7 +2,29 @@ import { NextRequest, NextResponse } from "next/server";
 import { promises as fs } from "fs";
 import path from "path";
 import { db } from "@/lib/db";
-import { getStorageConfig } from "@/lib/storage-config";
+import { getSuperAdminStorage } from "@/lib/storage-service";
+import { createStorageAdapter } from "@/lib/storage/adapters";
+
+const CONTENT_TYPES: Record<string, string> = {
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".png": "image/png",
+  ".gif": "image/gif",
+  ".webp": "image/webp",
+  ".svg": "image/svg+xml",
+};
+
+function imageResponse(buffer: Buffer, filename: string) {
+  return new NextResponse(new Uint8Array(buffer), {
+    status: 200,
+    headers: {
+      "Content-Type":
+        CONTENT_TYPES[path.extname(filename).toLowerCase()] ||
+        "application/octet-stream",
+      "Cache-Control": "public, max-age=31536000, immutable",
+    },
+  });
+}
 
 /**
  * GET - Serve logo files from cold storage or database base64
@@ -81,65 +103,47 @@ export async function GET(
       }
     }
 
-    // Get storage configuration using the helper
-    const storageConfig = await getStorageConfig();
+    // Read through the active storage provider (LOCAL, S3, Spaces, Drive, OneDrive)
+    const storage = await getSuperAdminStorage();
+    const key = `logos/${companyId}/${filename}`;
 
-    if (!storageConfig) {
-      console.log(
-        `[Logo Serve] No storage configured and no base64 logo found for ${companyId}/${filename}`
-      );
-      return NextResponse.json(
-        { error: "Storage not configured and logo not found in database" },
-        { status: 404 }
-      );
+    if (storage) {
+      try {
+        const adapter = createStorageAdapter(
+          storage.provider,
+          storage.config as Record<string, unknown>
+        );
+        const buffer = await adapter.download(key);
+        console.log(
+          `[Logo Serve] Served ${key} from ${storage.provider}, ${buffer.length} bytes`
+        );
+        return imageResponse(buffer, filename);
+      } catch (error) {
+        console.log(
+          `[Logo Serve] ${storage.provider} lookup failed for ${key}:`,
+          error instanceof Error ? error.message : error
+        );
+      }
     }
 
-    const basePath = storageConfig.basePath;
+    // Legacy: logos written to public/uploads before the adapter was wired in
+    const legacyPath = path.join(
+      process.cwd(),
+      "public",
+      "uploads",
+      "logos",
+      companyId,
+      filename
+    );
 
-    if (!basePath) {
-      return NextResponse.json(
-        { error: "Storage path not configured" },
-        { status: 404 }
-      );
-    }
-
-    // Construct file path
-    const filePath = path.join(basePath, "logos", companyId, filename);
-
-    // Check if file exists and read it
     try {
-      const fileBuffer = await fs.readFile(filePath);
-
-      // Determine content type from extension
-      const ext = path.extname(filename).toLowerCase();
-      const contentTypeMap: Record<string, string> = {
-        ".jpg": "image/jpeg",
-        ".jpeg": "image/jpeg",
-        ".png": "image/png",
-        ".gif": "image/gif",
-        ".webp": "image/webp",
-        ".svg": "image/svg+xml",
-      };
-
-      const contentType = contentTypeMap[ext] || "application/octet-stream";
-
+      const buffer = await fs.readFile(legacyPath);
       console.log(
-        `[Logo Serve] Serving file logo for ${companyId}/${filename}, size: ${fileBuffer.length} bytes`
+        `[Logo Serve] Served legacy file ${companyId}/${filename}, ${buffer.length} bytes`
       );
-
-      // Return file with proper headers
-      return new NextResponse(fileBuffer, {
-        status: 200,
-        headers: {
-          "Content-Type": contentType,
-          "Cache-Control": "public, max-age=31536000, immutable",
-        },
-      });
-    } catch (error) {
-      console.error(
-        `[Logo Serve] File read error for ${companyId}/${filename}:`,
-        error
-      );
+      return imageResponse(buffer, filename);
+    } catch {
+      console.error(`[Logo Serve] Not found: ${key} (and no legacy copy)`);
       return NextResponse.json({ error: "File not found" }, { status: 404 });
     }
   } catch (error) {

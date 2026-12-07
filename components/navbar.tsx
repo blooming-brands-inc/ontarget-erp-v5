@@ -16,14 +16,13 @@ import {
 } from "@/components/ui/sheet";
 import { ThemeToggle } from "@/components/theme-toggle";
 
+// Section ids match the current homepage design.
 const navItems = [
-  { href: "/#home", label: "VISION" },
-  { href: "/#features", label: "CAPABILITIES" },
-  { href: "/#ai-integration", label: "AI" },
-  { href: "/#security", label: "ADVANTAGE" },
+  { href: "/#trust-chain", label: "TRUST CHAIN" },
+  { href: "/#capabilities", label: "CAPABILITIES" },
+  { href: "/#ledger-log", label: "LIVE PROOF" },
   { href: "/#pricing", label: "PRICING" },
   { href: "/about", label: "ABOUT" },
-  { href: "/#contact", label: "CONTACT" },
 ];
 
 export function Navbar() {
@@ -196,7 +195,7 @@ export function Navbar() {
             <Link href="/login">Login</Link>
           </Button>
           <Button
-            className="hidden md:inline-flex bg-purple-500 text-white hover:bg-purple-600 dark:bg-[#2bee79] dark:text-black"
+            className="hidden md:inline-flex bg-primary text-primary-foreground hover:bg-primary dark:bg-primary dark:text-black"
             size="sm"
             asChild
           >
@@ -303,7 +302,7 @@ export function Navbar() {
                   <Button
                     onClick={() => setIsOpen(false)}
                     asChild
-                    className="bg-purple-500 text-white hover:bg-purple-600 dark:bg-[#2bee79] dark:text-black"
+                    className="bg-primary text-primary-foreground hover:bg-primary dark:bg-primary dark:text-black"
                   >
                     <Link href="/register">Get Started</Link>
                   </Button>

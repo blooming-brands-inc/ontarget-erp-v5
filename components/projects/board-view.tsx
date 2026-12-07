@@ -11,12 +11,10 @@ import {
   useSensor,
   useSensors,
   closestCenter,
-  DragOverEvent,
 } from "@dnd-kit/core";
 import {
   SortableContext,
   verticalListSortingStrategy,
-  arrayMove,
 } from "@dnd-kit/sortable";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -112,9 +110,6 @@ export function BoardView({
 }: BoardViewProps) {
   const [activeProject, setActiveProject] = useState<Project | null>(null);
   const [isUpdating, setIsUpdating] = useState(false);
-  const [activeStatus, setActiveStatus] = useState<Project["status"] | null>(
-    null
-  );
 
   // Configure drag sensors
   const sensors = useSensors(
@@ -147,14 +142,12 @@ export function BoardView({
     const project = projects.find((p) => p.id === event.active.id);
     if (project) {
       setActiveProject(project);
-      setActiveStatus(project.status);
     }
   };
 
   const handleDragEnd = async (event: DragEndEvent) => {
     const { active, over } = event;
     setActiveProject(null);
-    setActiveStatus(null);
 
     if (!over) {
       return;

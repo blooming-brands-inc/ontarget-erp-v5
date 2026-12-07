@@ -92,7 +92,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
               scope: "GLOBAL",
             },
           }));
-      } catch (e) {
+      } catch {
         notificationTemplate = null;
       }
 

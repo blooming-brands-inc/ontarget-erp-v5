@@ -34,10 +34,7 @@ function mapSectionType(v3Type: string): ThemeSection["type"] {
 /**
  * Convert V3 section content to Content Wizard format
  */
-function convertSectionContent(
-  section: V3Section,
-  _pageSlug: string
-): ThemeSection["content"] {
+function convertSectionContent(section: V3Section): ThemeSection["content"] {
   const content = section.content as any;
   const type = section.type;
 
@@ -224,7 +221,7 @@ export function convertV3PageToThemeSections(page: V3Page): ThemeSection[] {
       type: mapSectionType(section.type),
       enabled: true,
       order: index,
-      content: convertSectionContent(section, page.slug),
+      content: convertSectionContent(section),
       styling: {
         backgroundColor: undefined,
         textColor: undefined,

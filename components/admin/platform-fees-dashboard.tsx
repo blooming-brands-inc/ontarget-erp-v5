@@ -60,27 +60,27 @@ export function PlatformFeesAdminDashboard() {
   const [timeRange, setTimeRange] = useState("30"); // days
 
   useEffect(() => {
+    const fetchStats = async () => {
+      try {
+        setLoading(true);
+        const response = await fetch(
+          `/api/admin/platform-fees/stats?days=${timeRange}`
+        );
+        if (!response.ok) {
+          throw new Error("Failed to fetch stats");
+        }
+        const data = await response.json();
+        setStats(data);
+      } catch (error) {
+        console.error("Error fetching platform fee stats:", error);
+        toast.error("Failed to load platform fee statistics");
+      } finally {
+        setLoading(false);
+      }
+    };
+
     fetchStats();
   }, [timeRange]);
-
-  const fetchStats = async () => {
-    try {
-      setLoading(true);
-      const response = await fetch(
-        `/api/admin/platform-fees/stats?days=${timeRange}`
-      );
-      if (!response.ok) {
-        throw new Error("Failed to fetch stats");
-      }
-      const data = await response.json();
-      setStats(data);
-    } catch (error) {
-      console.error("Error fetching platform fee stats:", error);
-      toast.error("Failed to load platform fee statistics");
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const formatCurrency = (cents: number) => {
     return new Intl.NumberFormat("en-US", {

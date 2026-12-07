@@ -2,7 +2,7 @@
 
 import { Clock, Coffee, LogOut, Loader2 } from "lucide-react";
 import { useState, useEffect, useCallback } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 
@@ -197,19 +197,14 @@ export function ClockInOutWidget({ companyId }: ClockInOutWidgetProps) {
     <Card className="overflow-hidden border-2 shadow-lg">
       {/* Gradient Header */}
       <div
-        className={`relative px-6 py-8 text-white transition-all duration-500 ${
+        className={`relative px-6 py-8 transition-all duration-500 ${
           status === "CLOCKED_IN"
-            ? "bg-gradient-to-br from-green-500 to-emerald-600"
+            ? "bg-primary text-primary-foreground"
             : status === "ON_BREAK"
-            ? "bg-gradient-to-br from-yellow-500 to-orange-600"
-            : "bg-gradient-to-br from-slate-500 to-slate-600"
+            ? "bg-secondary text-secondary-foreground"
+            : "bg-muted text-muted-foreground"
         }`}
       >
-        {/* Background decoration */}
-        <div className="absolute inset-0 bg-white/10 backdrop-blur-3xl" />
-        <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -mr-16 -mt-16" />
-        <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/5 rounded-full -ml-12 -mb-12" />
-
         {/* Content */}
         <div className="relative text-center space-y-3">
           <div className="flex items-center justify-center gap-2">
@@ -218,9 +213,9 @@ export function ClockInOutWidget({ companyId }: ClockInOutWidgetProps) {
           </div>
 
           {/* Status Badge */}
-          <div className="inline-flex items-center gap-2 bg-white/20 backdrop-blur-sm rounded-full px-5 py-2 border border-white/30">
+          <div className="inline-flex items-center gap-2 bg-foreground/10 backdrop-blur-sm rounded-full px-5 py-2 border border-foreground/20">
             <div
-              className={`h-3 w-3 rounded-full bg-white shadow-lg ${
+              className={`h-3 w-3 rounded-full bg-current shadow-lg ${
                 status !== "CLOCKED_OUT" ? "animate-pulse" : ""
               }`}
             />
@@ -236,7 +231,7 @@ export function ClockInOutWidget({ companyId }: ClockInOutWidgetProps) {
             <div className="text-5xl font-bold tracking-tight drop-shadow-2xl">
               {elapsedTime || "0h 0m"}
             </div>
-            <div className="text-sm font-medium text-white/80 mt-1">
+            <div className="text-sm font-medium opacity-70 mt-1">
               {status === "ON_BREAK"
                 ? "break duration"
                 : status === "CLOCKED_IN"
@@ -254,7 +249,7 @@ export function ClockInOutWidget({ companyId }: ClockInOutWidgetProps) {
             <Button
               onClick={handleClockIn}
               disabled={actionLoading}
-              className="w-full h-14 text-lg font-semibold shadow-lg hover:shadow-xl transition-all duration-200 bg-linear-to-r from-green-500 to-emerald-600 hover:to-emerald-400 "
+              className="w-full h-14 text-lg font-semibold shadow-lg hover:shadow-xl transition-all duration-200"
               size="lg"
             >
               {actionLoading ? (
@@ -272,7 +267,7 @@ export function ClockInOutWidget({ companyId }: ClockInOutWidgetProps) {
                 onClick={handleBreakStart}
                 disabled={actionLoading}
                 variant="outline"
-                className="w-full h-12 font-semibold border-2 hover:bg-yellow-50 hover:border-yellow-400 hover:text-yellow-700 dark:hover:bg-yellow-900/20 transition-all duration-200"
+                className="w-full h-12 font-semibold border-2 hover:bg-accent hover:border-primary/40 hover:text-accent-foreground transition-all duration-200"
               >
                 {actionLoading ? (
                   <Loader2 className="h-5 w-5 mr-2 animate-spin" />
@@ -285,7 +280,7 @@ export function ClockInOutWidget({ companyId }: ClockInOutWidgetProps) {
                 onClick={handleClockOut}
                 disabled={actionLoading}
                 variant="destructive"
-                className="w-full h-14 text-lg font-semibold shadow-lg hover:shadow-xl transition-all duration-200 bg-linear-to-r from-purple-500 to-pink-600 dark:from-green-500 dark:to-emerald-600 dark:hover:from-green-600 dark:hover:to-emerald-700"
+                className="w-full h-14 text-lg font-semibold shadow-lg hover:shadow-xl transition-all duration-200 bg-destructive text-destructive-foreground hover:bg-destructive/90"
               >
                 {actionLoading ? (
                   <Loader2 className="h-5 w-5 mr-2 animate-spin" />
@@ -301,7 +296,7 @@ export function ClockInOutWidget({ companyId }: ClockInOutWidgetProps) {
             <Button
               onClick={handleBreakEnd}
               disabled={actionLoading}
-              className="w-full h-14 text-lg font-semibold shadow-lg hover:shadow-xl transition-all duration-200 bg-linear-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700"
+              className="w-full h-14 text-lg font-semibold shadow-lg hover:shadow-xl transition-all duration-200"
               size="lg"
             >
               {actionLoading ? (

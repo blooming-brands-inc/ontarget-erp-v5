@@ -5,10 +5,7 @@ import { verifyAndCompletePayment } from "@/lib/storefront-payment";
  * Verify payment completion and update order
  * POST /api/store/[slug]/verify-payment
  */
-export async function POST(
-  request: NextRequest,
-  { params }: { params: Promise<{ slug: string }> }
-) {
+export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const { paymentIntentId, orderId, companyId } = body;

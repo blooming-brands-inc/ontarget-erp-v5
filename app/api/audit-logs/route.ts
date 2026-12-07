@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Build query based on role
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+     
     let whereClause: any = {};
 
     if (userWithMemberships.role === "SUPER_ADMIN") {

@@ -6,7 +6,6 @@ import {
   ArrowRight,
   ArrowLeft,
   CheckCircle2,
-  Plus,
   AlertCircle,
 } from "lucide-react";
 import React, { useState } from "react";

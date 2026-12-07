@@ -1,9 +1,7 @@
 import type { NextRequest } from "next/server";
 import type {
   AcceptRequest,
-  AcceptResponseBody,
   SessionUser,
-  GeneratedPageDraft,
   GeneratedSection,
 } from "../../../../../../../lib/frontstore/v5-types";
 
@@ -12,22 +10,6 @@ export async function POST(
   context: { params: Promise<{ sectionId: string }> }
 ) {
   const params = await context.params;
-  let NextResponseLocal: any;
-  try {
-    const mod = await import("next/server");
-    NextResponseLocal = mod.NextResponse;
-  } catch {
-    NextResponseLocal = {
-      json: (body: any, init: any = {}) =>
-        new Response(JSON.stringify(body), {
-          status: init?.status,
-          headers: {
-            "Content-Type": "application/json",
-            ...(init?.headers || {}),
-          },
-        }),
-    };
-  }
   const { pathToFileURL } = await import("url");
   const vs = await import(
     pathToFileURL(`${process.cwd()}/lib/validate-session.ts`).href

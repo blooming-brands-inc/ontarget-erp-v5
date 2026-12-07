@@ -380,8 +380,11 @@ export function HederaSettingsForm() {
                       });
 
                       if (!response.ok) {
-                        const err = await response.json();
-                        throw new Error(err.error || "Failed to create topic");
+                        const err = await response.json().catch(() => ({}));
+                        throw Object.assign(
+                          new Error(err.error || "Failed to create topic"),
+                          { description: err.details as string | undefined }
+                        );
                       }
 
                       const data = await response.json();
@@ -392,7 +395,11 @@ export function HederaSettingsForm() {
                       toast.error(
                         err instanceof Error
                           ? err.message
-                          : "Failed to create topic"
+                          : "Failed to create topic",
+                        {
+                          description:
+                            (err as { description?: string })?.description,
+                        }
                       );
                     } finally {
                       setSaving(false);

@@ -81,7 +81,7 @@ const actionMeta: Record<
   },
   SUPER_ADMIN_CREATED: {
     label: "OnTarget ERP SUPER ADMIN Account Created",
-    color: "bg-purple-100 text-purple-700 border-purple-200",
+    color: "bg-accent text-primary border-primary/25",
     icon: UserPlus,
   },
   USER_UPDATED: {
@@ -96,7 +96,7 @@ const actionMeta: Record<
   },
   PASSWORD_CHANGED: {
     label: "Password Changed",
-    color: "bg-purple-100 text-purple-700 border-purple-200",
+    color: "bg-accent text-primary border-primary/25",
     icon: Key,
   },
   PASSWORD_RESET_REQUESTED: {
@@ -253,7 +253,7 @@ const actionMeta: Record<
   // File actions
   FILE_UPLOADED: {
     label: "File Uploaded",
-    color: "bg-purple-100 text-purple-700 border-purple-200",
+    color: "bg-accent text-primary border-primary/25",
     icon: Upload,
   },
   FILE_DOWNLOADED: {

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
@@ -71,11 +71,7 @@ export function CompanyEnableHederaModal({
   const [enableBudget, setEnableBudget] = useState(false);
   const [monthlyBudget, setMonthlyBudget] = useState("1");
 
-  useEffect(() => {
-    fetchStatus();
-  }, [companyId]);
-
-  const fetchStatus = async () => {
+  const fetchStatus = useCallback(async () => {
     try {
       const res = await fetch(
         `/api/company/hedera/status?companyId=${companyId}`
@@ -89,7 +85,11 @@ export function CompanyEnableHederaModal({
     } finally {
       setLoading(false);
     }
-  };
+  }, [companyId]);
+
+  useEffect(() => {
+    fetchStatus();
+  }, [companyId, fetchStatus]);
 
   const handleEnable = async () => {
     if (confirmText.toLowerCase() !== "enable blockchain") {

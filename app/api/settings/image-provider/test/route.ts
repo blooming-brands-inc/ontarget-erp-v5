@@ -16,14 +16,13 @@ export async function POST(req: NextRequest) {
     const user = validation.user;
 
     const body = await req.json();
-    const { provider, apiKey, apiSecret } = body as ImageProviderRequestBody;
+    const { provider, apiKey } = body as ImageProviderRequestBody;
 
     // Only SUPER_ADMIN can test global settings
     if (user.role !== "SUPER_ADMIN")
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     let key = apiKey;
-    let secret = apiSecret;
 
     // If no key provided in body, load GLOBAL from DB
     if (!key) {
@@ -32,9 +31,6 @@ export async function POST(req: NextRequest) {
       });
       if (setting?.apiKey) {
         key = decrypt(setting.apiKey);
-      }
-      if (setting?.apiSecret) {
-        secret = decrypt(setting.apiSecret);
       }
     }
 

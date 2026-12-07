@@ -1,5 +1,4 @@
 import { db } from "@/lib/db";
-import { countryCodeToFlag, lookupGeoByIp } from "@/lib/ip-lookup";
 import { triggerStaffStatusUpdate } from "@/lib/staff-status-events";
 
 export interface CreateAuditLogParams {
@@ -67,7 +66,7 @@ export async function createAuditLog(params: CreateAuditLogParams) {
       try {
         const u = await db.user.findUnique({ where: { id: auditUserId } });
         if (!u) auditUserId = null;
-      } catch (e) {
+      } catch {
         auditUserId = null;
       }
     }

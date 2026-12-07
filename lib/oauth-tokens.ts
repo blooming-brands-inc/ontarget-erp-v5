@@ -57,7 +57,9 @@ export async function refreshOAuthToken(
         break;
 
       case "microsoft":
-        tokenUrl = "https://login.microsoftonline.com/common/oauth2/v2.0/token";
+        tokenUrl = `https://login.microsoftonline.com/${encodeURIComponent(
+          oauthSettings.tenantId?.trim() || "common"
+        )}/oauth2/v2.0/token`;
         requestBody = {
           client_id: oauthSettings.clientId,
           client_secret: oauthSettings.clientSecret,

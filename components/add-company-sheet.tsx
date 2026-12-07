@@ -32,11 +32,7 @@ import {
   TAX_ID_TYPE_LABELS,
   requiresBusinessTaxId,
 } from "@/lib/validations/company-tax";
-import {
-  COMPANY_INDUSTRY_LABELS,
-  getIndustriesByCategory,
-} from "@/lib/validations/company-industry";
-import { CompanyIndustry } from "@prisma/client";
+import { getIndustriesByCategory } from "@/lib/validations/company-industry";
 
 interface AddCompanySheetProps {
   open: boolean;

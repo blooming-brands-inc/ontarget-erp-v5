@@ -14,7 +14,7 @@ export default function VariantsPanel({
   onRegenerateVariant: (kind: string, prompt: string) => void;
 }) {
   return (
-    <div className="p-4 bg-white rounded shadow mt-4">
+    <div className="p-4 bg-card text-card-foreground rounded shadow mt-4">
       <h4 className="text-md font-semibold">Generated Sections & Variations</h4>
       <p className="text-sm dark:text-gray-200">
         Drag a variant into the canvas to add it to the page.
@@ -34,7 +34,7 @@ export default function VariantsPanel({
               {group.map((v) => (
                 <div
                   key={v.variantId}
-                  className="border rounded p-2 bg-gray-50"
+                  className="border rounded p-2 bg-muted/40"
                   draggable
                   onDragStart={(e) => {
                     try {
@@ -56,7 +56,7 @@ export default function VariantsPanel({
                   }}
                 >
                   <div className="flex items-start gap-2">
-                    <div className="w-12 h-12 bg-gray-100 rounded overflow-hidden flex items-center justify-center">
+                    <div className="w-12 h-12 bg-muted rounded overflow-hidden flex items-center justify-center">
                       {v.assets && v.assets.length > 0 ? (
                         (() => {
                           const a = v.assets![0] as Asset;

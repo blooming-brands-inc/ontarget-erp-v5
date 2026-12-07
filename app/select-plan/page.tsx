@@ -599,7 +599,7 @@ export default function SelectPlanPage() {
   // Step 0: Set Password (for OAuth users)
   if (step === 0) {
     return (
-      <div className="min-h-screen bg-linear-to-br from-blue-50 via-white to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
+      <div className="min-h-screen bg-linear-to-br from-blue-50 via-white to-accent dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
         <div className="container mx-auto px-4 py-16 max-w-md">
           <Card>
             <CardHeader>
@@ -720,7 +720,7 @@ export default function SelectPlanPage() {
     const selectedPlanData = plans.find((p) => p.id === selectedPlan);
 
     return (
-      <div className="min-h-screen bg-linear-to-br from-blue-50 via-white to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
+      <div className="min-h-screen bg-linear-to-br from-blue-50 via-white to-accent dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
         <div className="container mx-auto px-4 py-16 max-w-2xl">
           <Button variant="ghost" onClick={handleBackToPlan} className="mb-6">
             <ChevronLeft className="h-4 w-4 mr-2" />
@@ -869,7 +869,7 @@ export default function SelectPlanPage() {
 
   // Step 1: Select Plan
   return (
-    <div className="min-h-screen bg-linear-to-br from-blue-50 via-white to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
+    <div className="min-h-screen bg-linear-to-br from-blue-50 via-white to-accent dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
       <div className="container mx-auto px-4 py-16">
         <div className="text-center mb-8">
           <h3 className="text-4xl font-bold mb-4"> Choose Your Plan</h3>
@@ -968,7 +968,7 @@ export default function SelectPlanPage() {
             onClick={() => setBillingCycle("monthly")}
             className={`px-6 py-2 rounded-lg transition-all ${
               billingCycle === "monthly"
-                ? "bg-primary text-white shadow-lg"
+                ? "bg-primary text-primary-foreground shadow-lg"
                 : "bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600"
             }`}
           >
@@ -979,7 +979,7 @@ export default function SelectPlanPage() {
             onClick={() => setBillingCycle("annual")}
             className={`px-6 py-2 rounded-lg relative transition-all ${
               billingCycle === "annual"
-                ? "bg-primary text-white shadow-lg"
+                ? "bg-primary text-primary-foreground shadow-lg"
                 : "bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600"
             }`}
           >

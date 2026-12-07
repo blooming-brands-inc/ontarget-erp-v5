@@ -65,8 +65,12 @@ export async function GET(request: NextRequest) {
     // Exchange authorization code for access token
     const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/auth/microsoft/callback`;
 
+    // Must match the tenant used to start the flow (see microsoft/login).
+    const tenant = oauthSettings.tenantId?.trim() || "common";
     const tokenResponse = await fetch(
-      "https://login.microsoftonline.com/common/oauth2/v2.0/token",
+      `https://login.microsoftonline.com/${encodeURIComponent(
+        tenant
+      )}/oauth2/v2.0/token`,
       {
         method: "POST",
         headers: {

@@ -207,7 +207,7 @@ const actionMeta: Record<
   // File actions
   FILE_UPLOADED: {
     label: "File Uploaded",
-    color: "bg-purple-100 text-purple-700 border-purple-200",
+    color: "bg-accent text-primary border-primary/25",
     icon: Upload,
   },
   FILE_DOWNLOADED: {
@@ -336,7 +336,7 @@ export async function AuditLogServer() {
   }
 
   // Build query based on role
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   let whereClause: any = {};
 
   if (userWithMemberships.role === "SUPER_ADMIN") {

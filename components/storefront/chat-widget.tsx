@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { MessageSquare, X, Send, Minimize2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,7 +30,6 @@ interface ChatWidgetProps {
 
 export function ChatWidget({
   companySlug,
-  companyId,
   companyName = "Company",
   config,
   mountInside = false,
@@ -43,8 +42,6 @@ export function ChatWidget({
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    console.log("ChatWidget mounted for", companySlug, "config:", config);
-
     // Load last conversation messages
     (async () => {
       try {
@@ -73,7 +70,7 @@ export function ChatWidget({
             document.cookie = `widgetConversationId_${companySlug}=${convId}; Path=/; Max-Age=${
               60 * 60 * 24 * 30
             }`;
-          } catch (e) {
+          } catch {
             // noop in environments where cookies aren't available
           }
         }
@@ -81,22 +78,6 @@ export function ChatWidget({
         console.error("Failed to load chat conversation", e);
       }
     })();
-
-    // Setup event batching flush interval
-    const flushInterval = setInterval(() => {
-      flushEventQueue();
-    }, 5000);
-
-    // Flush on unload
-    const onUnload = () => {
-      flushEventQueue(true);
-    };
-    window.addEventListener("beforeunload", onUnload);
-
-    return () => {
-      clearInterval(flushInterval);
-      window.removeEventListener("beforeunload", onUnload);
-    };
   }, [companySlug]);
 
   useEffect(() => {
@@ -117,7 +98,7 @@ export function ChatWidget({
     if (eventQueueRef.current.length >= 10) flushEventQueue();
   };
 
-  const flushEventQueue = async (useBeacon = false) => {
+  const flushEventQueue = useCallback(async (useBeacon = false) => {
     if (eventQueueRef.current.length === 0) return;
     const batch = eventQueueRef.current.splice(0, eventQueueRef.current.length);
     const payload = {
@@ -143,7 +124,24 @@ export function ChatWidget({
       // re-queue
       eventQueueRef.current.unshift(...batch);
     }
-  };
+  }, [companySlug]);
+
+  // Flush queued telemetry on an interval and before the page unloads.
+  useEffect(() => {
+    const flushInterval = setInterval(() => {
+      flushEventQueue();
+    }, 5000);
+
+    const onUnload = () => {
+      flushEventQueue(true);
+    };
+    window.addEventListener("beforeunload", onUnload);
+
+    return () => {
+      clearInterval(flushInterval);
+      window.removeEventListener("beforeunload", onUnload);
+    };
+  }, [flushEventQueue]);
 
   const sendMessage = async () => {
     if (!input.trim() || isLoading) return;
@@ -180,7 +178,7 @@ export function ChatWidget({
               document.cookie = `widgetConversationId_${companySlug}=${convId}; Path=/; Max-Age=${
                 60 * 60 * 24 * 30
               }`;
-            } catch (e) {
+            } catch {
               // noop
             }
           }

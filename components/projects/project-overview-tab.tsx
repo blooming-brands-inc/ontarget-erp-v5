@@ -420,7 +420,7 @@ export function ProjectOverviewTab({ project }: ProjectOverviewTabProps) {
             </div>
             <div className="flex items-center justify-between text-sm">
               <div className="flex items-center gap-2">
-                <div className="h-3 w-3 rounded-full bg-purple-500" />
+                <div className="h-3 w-3 rounded-full bg-primary" />
                 <span>In Review</span>
               </div>
               <span className="font-medium">{inReviewTasks}</span>

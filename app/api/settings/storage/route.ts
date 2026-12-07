@@ -1,6 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { validateSessionForAPI } from "@/lib/validate-session";
+import {
+  encryptStorageSecrets,
+  maskStorageSecrets,
+} from "@/lib/storage/adapters";
+
+/** The placeholder the UI shows in place of a stored secret. */
+const SECRET_MASK = "••••••••";
+const SECRET_FIELDS = ["secretAccessKey", "secretKey", "clientSecret", "refreshToken"];
 
 // GET - Fetch storage providers
 export async function GET(request: NextRequest) {
@@ -22,7 +30,7 @@ export async function GET(request: NextRequest) {
     const companyId = searchParams.get("companyId");
 
     // Super admin can view all, admins can only view their company storage
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+     
     const where: any = { isActive: true }; // Only get active provider
 
     if (user.role === "SUPER_ADMIN") {
@@ -58,11 +66,18 @@ export async function GET(request: NextRequest) {
     // Parse config if provider exists
     if (provider && provider.config) {
       try {
-        const parsedConfig = JSON.parse(provider.config);
+        const parsedConfig = JSON.parse(provider.config) as Record<
+          string,
+          unknown
+        >;
         return NextResponse.json({
           provider: {
             ...provider,
-            config: parsedConfig,
+            config: {
+              // Never send stored secrets to the browser.
+              ...maskStorageSecrets(parsedConfig),
+              hasRefreshToken: Boolean(parsedConfig.refreshToken),
+            },
           },
         });
       } catch {
@@ -142,11 +157,35 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    // The form shows stored secrets as a mask. Treat that as "keep the stored
+    // value" instead of encrypting the mask and destroying the credential.
+    const previousProvider = await db.storageProvider.findFirst({
+      where: {
+        provider,
+        scope: scope || "GLOBAL",
+        companyId: companyId ?? null,
+        isActive: true,
+      },
+      orderBy: { updatedAt: "desc" },
+    });
+
+    const mergedConfig: Record<string, unknown> = { ...config };
+    if (previousProvider) {
+      const previousConfig = JSON.parse(
+        previousProvider.config || "{}"
+      ) as Record<string, unknown>;
+      for (const field of SECRET_FIELDS) {
+        if (mergedConfig[field] === SECRET_MASK) {
+          mergedConfig[field] = previousConfig[field] ?? null;
+        }
+      }
+    }
+
     // Create or update storage provider
     const storageProvider = await db.storageProvider.create({
       data: {
         provider,
-        config: JSON.stringify(config),
+        config: JSON.stringify(encryptStorageSecrets(mergedConfig)),
         scope: scope || "GLOBAL",
         companyId,
         createdById: userId,

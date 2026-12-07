@@ -4,8 +4,6 @@ import {
   MapPin,
   Info,
   Key,
-  CheckCircle2,
-  XCircle,
   TrendingUp,
   Database,
   Users,
@@ -80,6 +78,7 @@ interface OAuthProvider {
   enabled: boolean;
   clientId: string;
   clientSecret: string | null;
+  tenantId?: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -90,7 +89,12 @@ export default function SettingsPage() {
   // OAuth Providers state
   const [oauthProviders, setOauthProviders] = useState<{
     google: { enabled: boolean; clientId: string; clientSecret: string };
-    microsoft: { enabled: boolean; clientId: string; clientSecret: string };
+    microsoft: {
+      enabled: boolean;
+      clientId: string;
+      clientSecret: string;
+      tenantId?: string;
+    };
     github: { enabled: boolean; clientId: string; clientSecret: string };
     linkedin: { enabled: boolean; clientId: string; clientSecret: string };
     yahoo: { enabled: boolean; clientId: string; clientSecret: string };
@@ -99,7 +103,12 @@ export default function SettingsPage() {
     wechat: { enabled: boolean; clientId: string; clientSecret: string };
   }>({
     google: { enabled: false, clientId: "", clientSecret: "" },
-    microsoft: { enabled: false, clientId: "", clientSecret: "" },
+    microsoft: {
+      enabled: false,
+      clientId: "",
+      clientSecret: "",
+      tenantId: "",
+    },
     github: { enabled: false, clientId: "", clientSecret: "" },
     linkedin: { enabled: false, clientId: "", clientSecret: "" },
     yahoo: { enabled: false, clientId: "", clientSecret: "" },
@@ -325,6 +334,7 @@ export default function SettingsPage() {
             enabled: microsoftProvider?.enabled || false,
             clientId: microsoftProvider?.clientId || "",
             clientSecret: microsoftProvider?.clientSecret || "",
+            tenantId: microsoftProvider?.tenantId || "",
           },
           github: {
             enabled: githubProvider?.enabled || false,
@@ -403,9 +413,6 @@ export default function SettingsPage() {
   }, [user.role]);
 
   // Video Provider (LTX/Hugging Face) settings - Super Admin only
-  const [videoLoading, setVideoLoading] = useState(false);
-  const [videoSaving, setVideoSaving] = useState(false);
-  const [videoTesting, setVideoTesting] = useState(false);
   const [videoPrimary, setVideoPrimary] = useState("ltx");
 
   const [ltxKey, setLtxKey] = useState("");
@@ -428,7 +435,6 @@ export default function SettingsPage() {
 
     const loadVideoProvider = async () => {
       try {
-        setVideoLoading(true);
         const resp = await fetch("/api/settings/video-provider");
         if (!resp.ok) return;
         const data = await resp.json();
@@ -442,8 +448,6 @@ export default function SettingsPage() {
         }
       } catch (err) {
         console.error("Failed to load video provider settings:", err);
-      } finally {
-        setVideoLoading(false);
       }
     };
 
@@ -453,7 +457,6 @@ export default function SettingsPage() {
   const saveVideoProvider = async () => {
     if (user.role !== "SUPER_ADMIN") return;
     try {
-      setVideoSaving(true);
       const resp = await fetch("/api/settings/video-provider", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -477,15 +480,12 @@ export default function SettingsPage() {
     } catch (err) {
       console.error("Save video provider failed:", err);
       toast.error("Failed to save video provider settings");
-    } finally {
-      setVideoSaving(false);
     }
   };
 
   const testVideoProvider = async () => {
     if (user.role !== "SUPER_ADMIN") return;
     try {
-      setVideoTesting(true);
       const resp = await fetch("/api/settings/video-provider/test", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -507,8 +507,6 @@ export default function SettingsPage() {
       console.error("Test video provider failed:", err);
       setTestResult({ ok: false, error: String(err) });
       toast.error("Video provider test failed");
-    } finally {
-      setVideoTesting(false);
     }
   };
 
@@ -802,6 +800,9 @@ export default function SettingsPage() {
           enabled: checked,
           clientId: oauthProviders[provider].clientId || null,
           clientSecret: oauthProviders[provider].clientSecret || null,
+          ...(provider === "microsoft" && {
+            tenantId: oauthProviders.microsoft.tenantId ?? "",
+          }),
         }),
       });
 
@@ -878,6 +879,9 @@ export default function SettingsPage() {
           enabled: oauthProviders[provider].enabled,
           clientId: oauthProviders[provider].clientId,
           ...(shouldSendSecret && { clientSecret: secret }),
+          ...(provider === "microsoft" && {
+            tenantId: oauthProviders.microsoft.tenantId ?? "",
+          }),
         }),
       });
 
@@ -1009,14 +1013,14 @@ export default function SettingsPage() {
                         and create COMPANY_CUSTOMER accounts, not ERP platform
                         accounts.
                       </p>
-                      <div className="rounded-lg bg-purple-50 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-900 p-4 mb-4">
+                      <div className="rounded-lg bg-accent dark:bg-accent/30 border border-primary/25 dark:border-primary/25 p-4 mb-4">
                         <div className="flex items-start gap-3">
-                          <Info className="h-5 w-5 text-purple-600 dark:text-purple-400 mt-0.5" />
+                          <Info className="h-5 w-5 text-primary dark:text-primary mt-0.5" />
                           <div className="flex-1">
-                            <p className="text-sm font-medium text-purple-900 dark:text-purple-100">
+                            <p className="text-sm font-medium text-primary dark:text-primary">
                               What are storefront customers?
                             </p>
-                            <p className="text-sm text-purple-800 dark:text-purple-200 mt-1">
+                            <p className="text-sm text-primary dark:text-primary mt-1">
                               Storefront customers (COMPANY_CUSTOMER role) are
                               your end customers who shop at your online store.
                               They are different from ERP platform users who
@@ -1081,18 +1085,6 @@ export default function SettingsPage() {
                         </div>
                       </div>
                       <div className="flex items-center gap-3">
-                        <div className="flex items-center gap-2">
-                          {oauthProviders.google.enabled ? (
-                            <CheckCircle2 className="h-4 w-4 text-green-500" />
-                          ) : (
-                            <XCircle className="h-4 w-4 text-gray-400" />
-                          )}
-                          <span className="text-sm text-green-500 font-medium">
-                            {oauthProviders.google.enabled
-                              ? "Enabled"
-                              : "Disabled"}
-                          </span>
-                        </div>
                         <Switch
                           checked={oauthProviders.google.enabled}
                           onCheckedChange={(checked) =>
@@ -1261,18 +1253,6 @@ export default function SettingsPage() {
                         </div>
                       </div>
                       <div className="flex items-center gap-3">
-                        <div className="flex items-center gap-2">
-                          {oauthProviders.microsoft.enabled ? (
-                            <CheckCircle2 className="h-4 w-4 text-green-500" />
-                          ) : (
-                            <XCircle className="h-4 w-4 text-gray-400" />
-                          )}
-                          <span className="text-sm font-medium">
-                            {oauthProviders.microsoft.enabled
-                              ? "Enabled"
-                              : "Disabled"}
-                          </span>
-                        </div>
                         <Switch
                           checked={oauthProviders.microsoft.enabled}
                           onCheckedChange={(checked) =>
@@ -1345,6 +1325,11 @@ export default function SettingsPage() {
                               Create a secret, copy the value immediately, and
                               paste it below
                             </li>
+                            <li>
+                              If the registration is single-tenant, copy the
+                              &quot;Directory (tenant) ID&quot; from the app
+                              overview and paste it below as well
+                            </li>
                           </ol>
                         </div>
 
@@ -1410,6 +1395,36 @@ export default function SettingsPage() {
                             </button>
                           </div>
                         </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="microsoft-tenant-id">
+                            Directory (Tenant) ID
+                          </Label>
+                          <Input
+                            id="microsoft-tenant-id"
+                            placeholder="common"
+                            value={oauthProviders.microsoft.tenantId || ""}
+                            onChange={(e) =>
+                              setOauthProviders({
+                                ...oauthProviders,
+                                microsoft: {
+                                  ...oauthProviders.microsoft,
+                                  tenantId: e.target.value,
+                                },
+                              })
+                            }
+                          />
+                          <p className="text-xs dark:text-gray-300">
+                            Leave blank to use{" "}
+                            <code className="bg-black/10 dark:bg-white/10 px-1 py-0.5 rounded">
+                              common
+                            </code>
+                            , which accepts accounts from any Microsoft
+                            directory. If your app registration is
+                            single-tenant, paste its Directory (tenant) ID here
+                            — sign-in through <code>common</code> is rejected
+                            for single-tenant apps.
+                          </p>
+                        </div>
                         <Button
                           onClick={() => handleOAuthUpdate("microsoft")}
                           disabled={oauthLoading.microsoft}
@@ -1442,18 +1457,6 @@ export default function SettingsPage() {
                         </div>
                       </div>
                       <div className="flex items-center gap-3">
-                        <div className="flex items-center gap-2">
-                          {oauthProviders.github.enabled ? (
-                            <CheckCircle2 className="h-4 w-4 text-green-500" />
-                          ) : (
-                            <XCircle className="h-4 w-4 text-gray-400" />
-                          )}
-                          <span className="text-sm font-medium">
-                            {oauthProviders.github.enabled
-                              ? "Enabled"
-                              : "Disabled"}
-                          </span>
-                        </div>
                         <Switch
                           checked={oauthProviders.github.enabled}
                           onCheckedChange={(checked) =>
@@ -1622,18 +1625,6 @@ export default function SettingsPage() {
                         </div>
                       </div>
                       <div className="flex items-center gap-3">
-                        <div className="flex items-center gap-2">
-                          {oauthProviders.linkedin.enabled ? (
-                            <CheckCircle2 className="h-4 w-4 text-green-500" />
-                          ) : (
-                            <XCircle className="h-4 w-4 text-gray-400" />
-                          )}
-                          <span className="text-sm font-medium">
-                            {oauthProviders.linkedin.enabled
-                              ? "Enabled"
-                              : "Disabled"}
-                          </span>
-                        </div>
                         <Switch
                           checked={oauthProviders.linkedin.enabled}
                           onCheckedChange={(checked) =>
@@ -1807,18 +1798,6 @@ export default function SettingsPage() {
                         </div>
                       </div>
                       <div className="flex items-center gap-3">
-                        <div className="flex items-center gap-2">
-                          {oauthProviders.yahoo.enabled ? (
-                            <CheckCircle2 className="h-4 w-4 text-green-500" />
-                          ) : (
-                            <XCircle className="h-4 w-4 text-gray-400" />
-                          )}
-                          <span className="text-sm font-medium">
-                            {oauthProviders.yahoo.enabled
-                              ? "Enabled"
-                              : "Disabled"}
-                          </span>
-                        </div>
                         <Switch
                           checked={oauthProviders.yahoo.enabled}
                           onCheckedChange={(checked) =>
@@ -1994,18 +1973,6 @@ export default function SettingsPage() {
                         </div>
                       </div>
                       <div className="flex items-center gap-3">
-                        <div className="flex items-center gap-2">
-                          {oauthProviders.line.enabled ? (
-                            <CheckCircle2 className="h-4 w-4 text-green-500" />
-                          ) : (
-                            <XCircle className="h-4 w-4 text-gray-400" />
-                          )}
-                          <span className="text-sm font-medium">
-                            {oauthProviders.line.enabled
-                              ? "Enabled"
-                              : "Disabled"}
-                          </span>
-                        </div>
                         <Switch
                           checked={oauthProviders.line.enabled}
                           onCheckedChange={(checked) =>
@@ -2182,18 +2149,6 @@ export default function SettingsPage() {
                         </div>
                       </div>
                       <div className="flex items-center gap-3">
-                        <div className="flex items-center gap-2">
-                          {oauthProviders.yandex.enabled ? (
-                            <CheckCircle2 className="h-4 w-4 text-green-500" />
-                          ) : (
-                            <XCircle className="h-4 w-4 text-gray-400" />
-                          )}
-                          <span className="text-sm font-medium">
-                            {oauthProviders.yandex.enabled
-                              ? "Enabled"
-                              : "Disabled"}
-                          </span>
-                        </div>
                         <Switch
                           checked={oauthProviders.yandex.enabled}
                           onCheckedChange={(checked) =>
@@ -2378,18 +2333,6 @@ export default function SettingsPage() {
                         </div>
                       </div>
                       <div className="flex items-center gap-3">
-                        <div className="flex items-center gap-2">
-                          {oauthProviders.wechat.enabled ? (
-                            <CheckCircle2 className="h-4 w-4 text-green-500" />
-                          ) : (
-                            <XCircle className="h-4 w-4 text-gray-400" />
-                          )}
-                          <span className="text-sm font-medium">
-                            {oauthProviders.wechat.enabled
-                              ? "Enabled"
-                              : "Disabled"}
-                          </span>
-                        </div>
                         <Switch
                           checked={oauthProviders.wechat.enabled}
                           onCheckedChange={(checked) =>
@@ -3209,7 +3152,7 @@ export default function SettingsPage() {
 
                   {/* SUPER_ADMIN View: Global Hedera Configuration + Company List */}
                   {user.role === "SUPER_ADMIN" && (
-                    <div className="space-y-6 bg-slate-100 border border-black rounded-2xl">
+                    <div className="space-y-6 bg-muted/40 border rounded-2xl">
                       {/* Blockchain Hedera Integration */}
                       <div className="border-t pt-6 px-4">
                         <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
@@ -3259,7 +3202,7 @@ export default function SettingsPage() {
                               href="https://portal.hedera.com"
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="text-blue-500 hover:text-purple-500 dark:text-green-500 dark:hover:text-green-300"
+                              className="text-blue-500 hover:text-primary dark:text-green-500 dark:hover:text-green-300"
                             >
                               <Button
                                 variant="default"

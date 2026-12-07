@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { validateSessionForAPI } from "@/lib/validate-session";
 
+// Returned to the client in place of a stored key, so the real key never leaves
+// the server. If it comes back in a request it means "keep what you have".
+const MASKED_API_KEY = "••••••••";
+
 export async function GET(request: NextRequest) {
   try {
     const validation = await validateSessionForAPI(request);
@@ -21,12 +25,10 @@ export async function GET(request: NextRequest) {
 
     const settings = await db.geoTrackingSetting.findFirst();
 
-    console.log("[Geo Tracking GET] Settings:", settings);
-
     return NextResponse.json({
       enabled: settings?.enabled || false,
       provider: settings?.provider || "IP_API",
-      apiKey: settings?.apiKey ? "••••••••" : "", // Mask API key
+      apiKey: settings?.apiKey ? MASKED_API_KEY : "",
     });
   } catch (error) {
     console.error("Error fetching geo tracking settings:", error);
@@ -40,13 +42,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    console.log("[Geo Tracking POST] Starting...");
-
     const validation = await validateSessionForAPI(request);
-    console.log("[Geo Tracking POST] Validation result:", {
-      valid: validation.valid,
-      role: validation.valid ? validation.user.role : "N/A",
-    });
 
     if (!validation.valid) {
       console.error(
@@ -65,9 +61,11 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    console.log("[Geo Tracking POST] Request body:", body);
 
-    const { enabled, provider, apiKey } = body;
+    const { enabled, provider, apiKey: submittedApiKey } = body;
+    // Never persist the mask: an untouched field must keep the stored key.
+    const apiKey =
+      submittedApiKey === MASKED_API_KEY ? undefined : submittedApiKey;
 
     // Validate provider
     const validProviders = ["IP_API", "IPINFO", "IPGEOLOCATION"];

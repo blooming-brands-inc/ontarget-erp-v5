@@ -210,6 +210,10 @@ export async function POST(request: NextRequest) {
           webhookSecret: webhookSecret ? encrypt(webhookSecret) : null,
           stripeConnectClientId: stripeConnectClientId || null,
           isTestMode: isTestMode ?? true,
+          // Saving is the activation step (the button reads "Save & Activate");
+          // without this the create path left the gateway disabled and checkout
+          // still reported "Payment provider not configured".
+          isEnabled: true,
           configuredBy: user.id,
         },
       });

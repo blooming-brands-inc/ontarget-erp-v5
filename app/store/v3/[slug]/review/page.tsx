@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+ 
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { ReviewPageClient } from "@/components/review-page-client";

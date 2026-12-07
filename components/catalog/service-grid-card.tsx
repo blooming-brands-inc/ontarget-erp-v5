@@ -59,7 +59,6 @@ interface ServiceGridCardProps {
   onToggleFeatured: (id: string, currentValue: boolean) => void;
   onToggleActive: (id: string, currentValue: boolean) => void;
   readOnly?: boolean;
-  onAddToCart?: (service: Service) => void;
 }
 
 export function ServiceGridCard({
@@ -71,7 +70,6 @@ export function ServiceGridCard({
   onToggleFeatured,
   onToggleActive,
   readOnly = false,
-  onAddToCart,
 }: ServiceGridCardProps) {
   const { addItem } = useCart();
 
@@ -107,7 +105,7 @@ export function ServiceGridCard({
             <Button
               variant="secondary"
               size="icon"
-              className="h-8 w-8 bg-purple-500 hover:bg-purple-600 dark:bg-green-500 dark:hover:bg-green-600 text-white shadow-lg"
+              className="h-8 w-8 bg-primary hover:bg-primary dark:bg-green-500 dark:hover:bg-green-600 text-white shadow-lg"
               onClick={() => onDuplicate(service)}
               title="Duplicate"
             >
@@ -117,7 +115,7 @@ export function ServiceGridCard({
               <Button
                 variant="secondary"
                 size="icon"
-                className="h-8 w-8 bg-purple-500 hover:bg-purple-600 dark:bg-green-500 dark:hover:bg-green-600 text-white shadow-lg"
+                className="h-8 w-8 bg-primary hover:bg-primary dark:bg-green-500 dark:hover:bg-green-600 text-white shadow-lg"
                 onClick={() => onEdit(service)}
                 title="Edit"
               >

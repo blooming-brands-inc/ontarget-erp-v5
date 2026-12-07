@@ -35,7 +35,7 @@ export function TechStackSection() {
     <section className="py-24 bg-gradient-to-b from-slate-50 to-white dark:from-slate-950 dark:to-slate-900">
       <div className="max-w-7xl mx-auto px-6">
         <div className="text-center mb-16">
-          <h2 className="text-4xl sm:text-5xl font-bold mb-4 bg-gradient-to-r from-purple-600 to-indigo-600 bg-clip-text text-transparent">
+          <h2 className="text-4xl sm:text-5xl font-bold mb-4 bg-gradient-to-r from-primary to-indigo-600 bg-clip-text text-transparent">
             Built with Modern Technology
           </h2>
           <p className="text-xl text-gray-600 dark:text-gray-400 max-w-4xl mx-auto">
@@ -58,7 +58,7 @@ export function TechStackSection() {
                   className="object-contain"
                 />
               </div>
-              <span className="text-sm font-medium text-gray-600 dark:text-gray-400 group-hover:text-purple-600 dark:group-hover:text-purple-400">
+              <span className="text-sm font-medium text-gray-600 dark:text-gray-400 group-hover:text-primary dark:group-hover:text-primary">
                 {tech.name}
               </span>
             </div>

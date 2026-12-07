@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { validateSessionForAPI } from "@/lib/validate-session";
+import { createStorageAdapter } from "@/lib/storage/adapters";
 
-// POST - Test storage provider connection
+// POST - Test storage provider connection.
+// Every provider performs a real network round trip; nothing here is a
+// presence check of the form fields any more.
 export async function POST(request: NextRequest) {
   try {
     const validation = await validateSessionForAPI(request);
-    if (!validation.valid) {
-      return validation.response;
-    }
+    if (!validation.valid) return validation.response;
 
     const user = validation.user;
 
@@ -16,72 +17,35 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { provider, config } = body;
+    const { provider, config } = body as {
+      provider?: string;
+      config?: Record<string, unknown>;
+    };
 
-    // Test connection based on provider type
-    let isConnected = false;
-    let error = null;
-
-    try {
-      switch (provider) {
-        case "LOCAL":
-          // Test local storage (check if directory exists/writable)
-          isConnected = true; // Assume local storage is always available
-          break;
-
-        case "AWS_S3":
-          // TODO: Test S3 connection using AWS SDK
-          // For now, just validate required fields
-          if (config.accessKeyId && config.secretAccessKey && config.bucket) {
-            isConnected = true;
-          } else {
-            error = "Missing required S3 credentials";
-          }
-          break;
-
-        case "GOOGLE_DRIVE":
-          // TODO: Test Google Drive API connection
-          if (config.apiKey || config.clientId) {
-            isConnected = true;
-          } else {
-            error = "Missing Google Drive credentials";
-          }
-          break;
-
-        case "ONEDRIVE":
-          // TODO: Test OneDrive connection
-          if (config.clientId && config.clientSecret) {
-            isConnected = true;
-          } else {
-            error = "Missing OneDrive credentials";
-          }
-          break;
-
-        case "DIGITALOCEAN":
-          // TODO: Test DigitalOcean Spaces
-          if (config.accessKey && config.secretKey && config.space) {
-            isConnected = true;
-          } else {
-            error = "Missing DigitalOcean credentials";
-          }
-          break;
-
-        default:
-          error = "Unknown provider type";
-      }
-    } catch (err) {
-      error = err instanceof Error ? err.message : "Connection test failed";
-      isConnected = false;
+    if (!provider || !config) {
+      return NextResponse.json(
+        { error: "Provider and config are required" },
+        { status: 400 }
+      );
     }
 
-    return NextResponse.json({
-      success: isConnected,
-      isConnected,
-      error,
-      message: isConnected
-        ? "Connection successful"
-        : error || "Connection failed",
-    });
+    try {
+      const adapter = createStorageAdapter(provider, config);
+      const message = await adapter.test();
+      return NextResponse.json({
+        success: true,
+        connected: true,
+        message,
+      });
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Connection test failed";
+      console.error(`Storage connection test failed for ${provider}:`, message);
+      return NextResponse.json(
+        { success: false, connected: false, error: message },
+        { status: 400 }
+      );
+    }
   } catch (error) {
     console.error("Error testing storage connection:", error);
     return NextResponse.json(

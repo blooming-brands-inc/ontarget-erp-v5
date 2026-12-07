@@ -268,7 +268,7 @@ export default function GoogleOAuthSetupArticle() {
                 </li>
                 <li>
                   Enter exactly:{" "}
-                  <code className="bg-gray-100 px-2 py-1 rounded">
+                  <code className="bg-muted px-2 py-1 rounded text-foreground">
                     https://developers.google.com/oauthplayground
                   </code>
                 </li>
@@ -391,7 +391,7 @@ export default function GoogleOAuthSetupArticle() {
             </li>
             <li>
               Select the scope:{" "}
-              <code className="bg-gray-100 px-2 py-1 rounded">
+              <code className="bg-muted px-2 py-1 rounded text-foreground">
                 https://mail.google.com/
               </code>
             </li>
@@ -509,7 +509,7 @@ export default function GoogleOAuthSetupArticle() {
             <li>Edit your OAuth client</li>
             <li>
               Make sure{" "}
-              <code className="bg-gray-100 px-2 py-1 rounded">
+              <code className="bg-muted px-2 py-1 rounded text-foreground">
                 https://developers.google.com/oauthplayground
               </code>{" "}
               is in Authorized redirect URIs

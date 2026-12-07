@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import {
   Clock,
   Users,
@@ -58,7 +58,7 @@ export function InteractiveFeatures() {
         "Task assignments",
         "Progress monitoring",
       ],
-      color: "from-purple-500 to-indigo-600",
+      color: "from-primary to-indigo-600",
     },
     {
       id: "ecommerce",
@@ -128,11 +128,9 @@ export function InteractiveFeatures() {
         "Storefront themes",
         "Multi-company support",
       ],
-      color: "from-violet-500 to-purple-600",
+      color: "from-violet-500 to-primary",
     },
   ];
-
-  const [activeFeature, setActiveFeature] = useState(features[0]);
 
   return (
     <section
@@ -142,7 +140,7 @@ export function InteractiveFeatures() {
       <div className="max-w-7xl mx-auto px-6">
         {/* Section header */}
         <div className="text-center mb-16">
-          <h2 className="text-4xl sm:text-5xl font-bold mb-4 bg-linear-to-r from-purple-600 to-indigo-600 bg-clip-text text-transparent">
+          <h2 className="text-4xl sm:text-5xl font-bold mb-4 bg-linear-to-r from-primary to-indigo-600 bg-clip-text text-transparent">
             Everything You Need to Run Your Business
           </h2>
           <p className="text-xl text-gray-600 dark:text-gray-400 max-w-4xl mx-auto">
@@ -158,8 +156,7 @@ export function InteractiveFeatures() {
               <TabsTrigger
                 key={feature.id}
                 value={feature.id}
-                onClick={() => setActiveFeature(feature)}
-                className="flex flex-col items-center gap-2 px-4 py-3 data-[state=active]:bg-linear-to-br data-[state=active]:from-purple-500 data-[state=active]:to-indigo-600 data-[state=active]:text-white rounded-xl transition-all duration-300 hover:scale-105"
+                className="flex flex-col items-center gap-2 px-4 py-3 data-[state=active]:bg-linear-to-br data-[state=active]:from-primary data-[state=active]:to-indigo-600 data-[state=active]:text-white rounded-xl transition-all duration-300 hover:scale-105"
               >
                 <feature.icon className="h-6 w-6" />
                 <span className="text-xs font-medium text-center">

@@ -52,9 +52,9 @@ export function ThemeGallery({
       case "minimal":
         return "from-gray-700 to-gray-900";
       case "bold":
-        return "from-pink-500 to-purple-600";
+        return "from-pink-500 to-primary";
       case "creative":
-        return "from-purple-500 to-indigo-600";
+        return "from-primary to-indigo-600";
       default:
         return "from-gray-500 to-gray-700";
     }
@@ -71,7 +71,7 @@ export function ThemeGallery({
       case "bold":
         return "bg-pink-100 text-pink-700 dark:bg-pink-900 dark:text-pink-300";
       case "creative":
-        return "bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300";
+        return "bg-accent text-primary dark:bg-accent dark:text-primary";
       default:
         return "bg-gray-100 text-gray-700";
     }

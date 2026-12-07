@@ -1032,8 +1032,8 @@ export function ManagerWorkforceView() {
             </div>
 
             {/* Storefront Display */}
-            <div className="space-y-4 border-2 border-purple-300 p-4 rounded-lg bg-purple-50 dark:bg-purple-950/20">
-              <h3 className="font-semibold text-lg text-purple-700 dark:text-purple-400">
+            <div className="space-y-4 border-2 border-primary/25 p-4 rounded-lg bg-accent dark:bg-accent/20">
+              <h3 className="font-semibold text-lg text-primary dark:text-primary">
                 🌟 Storefront Display (Meet the Team)
               </h3>
               <div className="flex items-center space-x-2">
@@ -1398,8 +1398,8 @@ export function ManagerWorkforceView() {
             </div>
 
             {/* Storefront Display */}
-            <div className="space-y-4 border-2 border-purple-300 p-4 rounded-lg bg-purple-50 dark:bg-purple-950/20">
-              <h3 className="font-semibold text-lg text-purple-700 dark:text-purple-400">
+            <div className="space-y-4 border-2 border-primary/25 p-4 rounded-lg bg-accent dark:bg-accent/20">
+              <h3 className="font-semibold text-lg text-primary dark:text-primary">
                 🌟 Storefront Display (Meet the Team)
               </h3>
               <div className="flex items-center space-x-2">

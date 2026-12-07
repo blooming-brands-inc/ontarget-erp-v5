@@ -402,7 +402,7 @@ export default function FrontstoreV2Page() {
                       className={`p-3 rounded-lg ${
                         m.role === "user"
                           ? "bg-blue-50 border border-blue-200 ml-8"
-                          : "bg-purple-50 border border-purple-200 mr-8"
+                          : "bg-accent border border-primary/25 mr-8"
                       }`}
                     >
                       <div className="flex items-center gap-2 mb-1">
