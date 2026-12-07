@@ -272,7 +272,7 @@ export function ContactSection() {
                 </Link>
 
                 <Link
-                  href="https://github.com/mhafez1978"
+                  href="https://github.com/alexarslan"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-4 p-4 rounded-lg border bg-card hover:bg-accent hover:border-primary/50 transition-all group"
@@ -283,7 +283,7 @@ export function ContactSection() {
                   <div className="flex-1">
                     <div className="font-semibold">GitHub</div>
                     <div className="text-sm dark:text-gray-200">
-                      @mhafez1978 • 75+ repositories
+                      @alexarslan • 75+ repositories
                     </div>
                   </div>
                 </Link>
