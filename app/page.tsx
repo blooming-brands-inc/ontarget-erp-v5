@@ -18,11 +18,11 @@ const PLAN_ORDER: PlanType[] = ["ESSENTIAL", "GROWTH", "ENTERPRISE"];
 
 const PLAN_SUMMARY: Record<string, string> = {
   ESSENTIAL:
-    "Core ERP, Hedera Consensus notarization, and the public Trust Score badge.",
+    "Core ERP, Hedera Consensus notarization, and the public Trust Score badge. HR, accounting, projects, hosting, CMS and AI site builder replace about $430/month of separate tools.",
   GROWTH:
-    "Multi-party revenue splits, zero-knowledge lender portals, and custom branding.",
+    "Multi-party revenue splits, zero-knowledge lender portals, and custom branding. Adds the ecommerce storefront and multi-entity books: about $1,600/month of tools replaced.",
   ENTERPRISE:
-    "Dedicated Hedera topic isolation, 24/7 support, and custom cold-storage vaults.",
+    "Dedicated Hedera topic isolation, 24/7 support, and custom cold-storage vaults. Unlimited entities and users replace roughly $3,600/month of separate systems.",
 };
 
 type PricingRow = Awaited<ReturnType<typeof getAllPlanPricing>>[number];

@@ -196,10 +196,9 @@ export const PLAN_PRICING: Record<PlanType, PlanPricing> = {
   },
   ESSENTIAL: {
     name: "Essential",
-    monthlyPrice: 49.99, // Original price (shown with strikethrough)
-    monthlyPromoPrice: 45.99, // Promo price
-    annualPrice: 509.88, // 42.49 * 12
-    annualPriceMonthly: 42.49, // Monthly equivalent when paid annually
+    monthlyPrice: 149,
+    annualPrice: 1490, // Ten months for twelve
+    annualPriceMonthly: 124.17, // Monthly equivalent when paid annually
     transactionFee: "3.9% + $0.99",
     transactionFeePercent: 3.9,
     transactionFeeFixed: 0.99,
@@ -209,9 +208,9 @@ export const PLAN_PRICING: Record<PlanType, PlanPricing> = {
   },
   GROWTH: {
     name: "Growth",
-    monthlyPrice: 299.99,
-    annualPrice: 3479.88, // 289.99 * 12
-    annualPriceMonthly: 289.99, // Monthly equivalent when paid annually
+    monthlyPrice: 499,
+    annualPrice: 4990, // Ten months for twelve
+    annualPriceMonthly: 415.83, // Monthly equivalent when paid annually
     transactionFee: "3.2% + $0.49",
     transactionFeePercent: 3.2,
     transactionFeeFixed: 0.49,
@@ -222,9 +221,9 @@ export const PLAN_PRICING: Record<PlanType, PlanPricing> = {
   },
   ENTERPRISE: {
     name: "Enterprise",
-    monthlyPrice: 999.99,
-    annualPrice: 11639.88, // 969.99 * 12
-    annualPriceMonthly: 969.99, // Monthly equivalent when paid annually
+    monthlyPrice: 1499,
+    annualPrice: 14990, // Ten months for twelve
+    annualPriceMonthly: 1249.17, // Monthly equivalent when paid annually
     transactionFee: "2.9% + $0.20",
     transactionFeePercent: 2.9,
     transactionFeeFixed: 0.2,

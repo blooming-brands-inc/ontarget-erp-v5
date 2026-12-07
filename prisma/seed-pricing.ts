@@ -2,14 +2,20 @@ import { PrismaClient } from "@prisma/client";
 
 const db = new PrismaClient();
 
+/**
+ * Default list prices. Each plan replaces a stack of separate tools (HR,
+ * accounting, hosting, project management, CMS, AI site builder, storefront and
+ * the immutable ledger), so the price is set against the cost of that stack,
+ * not against per-seat software. Annual billing is ten months for twelve.
+ */
 async function seedPricing() {
   const pricingData = [
     {
       plan: "ESSENTIAL",
-      monthlyPrice: 49.99,
-      monthlyPromoPrice: 45.99,
-      annualPrice: 509.88,
-      annualPriceMonthly: 42.49,
+      monthlyPrice: 149,
+      monthlyPromoPrice: null,
+      annualPrice: 1490,
+      annualPriceMonthly: 124.17,
       transactionFeePercent: 3.9,
       transactionFeeFixed: 0.99,
       baseStorageGB: 50,
@@ -19,10 +25,10 @@ async function seedPricing() {
     },
     {
       plan: "GROWTH",
-      monthlyPrice: 299.99,
+      monthlyPrice: 499,
       monthlyPromoPrice: null,
-      annualPrice: 3479.88,
-      annualPriceMonthly: 289.99,
+      annualPrice: 4990,
+      annualPriceMonthly: 415.83,
       transactionFeePercent: 3.2,
       transactionFeeFixed: 0.49,
       baseStorageGB: 250,
@@ -32,10 +38,10 @@ async function seedPricing() {
     },
     {
       plan: "ENTERPRISE",
-      monthlyPrice: 999.99,
+      monthlyPrice: 1499,
       monthlyPromoPrice: null,
-      annualPrice: 11639.88,
-      annualPriceMonthly: 969.99,
+      annualPrice: 14990,
+      annualPriceMonthly: 1249.17,
       transactionFeePercent: 2.9,
       transactionFeeFixed: 0.2,
       baseStorageGB: 1000,
