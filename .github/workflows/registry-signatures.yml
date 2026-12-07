@@ -1,0 +1,54 @@
+name: registry-signatures
+
+# The strict counterpart to the signature step in `checks`.
+#
+# `checks` runs `npm audit signatures` on every pull request but tolerates one
+# npm-side error: EMISSINGSIGNATUREKEY, where npm's key directory has no public
+# key for a package that does carry attestations. That error blocked three PRs on
+# 2026-12-07 on three different packages while the same audit verified all 1236
+# packages locally, so gating merges on it was gating on npm's key directory
+# rather than on our dependency tree.
+#
+# This job keeps the check meaningful without putting it on the critical path:
+# nothing is tolerated here, and it runs on a schedule, so a genuine signature
+# mismatch or a key directory that stays broken past a week is visible as a red
+# workflow rather than as a merge blocked at an inconvenient moment.
+#
+# Not wired into branch protection on purpose -- it is a monitor, not a gate.
+
+on:
+  schedule:
+    # Mondays at 07:47 UTC, offset from CodeQL's 07:23 so the two do not queue
+    # against each other on a shared runner pool.
+    - cron: "47 7 * * 1"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: registry-signatures
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    name: audit signatures (strict)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Verify registry signatures
+        # The one diff against `checks`: no retry loop and no tolerance. A stale
+        # key directory fails here so someone looks, and a real mismatch fails
+        # here loudly.
+        run: npm audit signatures
