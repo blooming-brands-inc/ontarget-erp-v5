@@ -91,7 +91,8 @@ export async function GET(
     // Download file from storage
     const fileBuffer = await downloadDocument(
       file.primaryPath,
-      file.storageProvider
+      file.storageProvider,
+      file.folder.companyId
     );
 
     // Return file with appropriate headers
@@ -198,12 +199,20 @@ export async function DELETE(
     }
 
     // Delete file from storage
-    await deleteDocument(file.primaryPath, file.storageProvider);
+    await deleteDocument(
+      file.primaryPath,
+      file.storageProvider,
+      file.folder.companyId
+    );
 
     // Delete backup if exists
     if (file.backupPath) {
       try {
-        await deleteDocument(file.backupPath, file.storageProvider);
+        await deleteDocument(
+          file.backupPath,
+          file.storageProvider,
+          file.folder.companyId
+        );
       } catch (error) {
         console.error("Failed to delete backup file:", error);
         // Continue even if backup deletion fails

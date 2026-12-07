@@ -167,9 +167,23 @@ export function HierarchicalFileExplorer({
       );
       if (storageResponse.ok) {
         const storageData = await storageResponse.json();
+        // When the provider reports its own capacity (Google Drive: 15 GB on a
+        // free account), that is what the bar shows. The plan's storageLimit is
+        // a billing allowance and only applies when the provider has no quota
+        // API (local disk, S3).
+        const toGB = (bytes: number) => bytes / (1024 * 1024 * 1024);
+        const quota = storageData.driveQuota as
+          | { limitBytes: number; usedBytes: number }
+          | null
+          | undefined;
+
         setStorageInfo({
-          used: storageData.company?.storageUsedGB || 0,
-          limit: storageData.storageLimit || 10,
+          used: quota
+            ? Math.round(toGB(quota.usedBytes) * 100) / 100
+            : storageData.company?.storageUsedGB || 0,
+          limit: quota
+            ? Math.round(toGB(quota.limitBytes) * 10) / 10
+            : storageData.storageLimit || 10,
           plan: storageData.company?.plan || "ESSENTIAL",
         });
       }

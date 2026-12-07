@@ -88,6 +88,25 @@ async function getGlobalStorage(): Promise<{
 /**
  * Get company-specific storage configuration from StorageProvider table
  */
+/**
+ * A company that authorizes its own Google Drive reuses the platform's OAuth
+ * client, so its row stores only the refresh token. Fill the client id/secret
+ * in from the global row; never duplicate the secret per tenant.
+ */
+function withSharedDriveCredentials(
+  provider: string,
+  config: Record<string, unknown>,
+  globalConfig: Record<string, unknown>
+): Record<string, unknown> {
+  if (provider.toUpperCase() !== "GOOGLE_DRIVE") return config;
+
+  return {
+    ...config,
+    clientId: config.clientId ?? globalConfig.clientId,
+    clientSecret: config.clientSecret ?? globalConfig.clientSecret,
+  };
+}
+
 async function getCompanySpecificStorage(companyId: string): Promise<{
   provider: string;
   config: Record<string, unknown>;
@@ -153,86 +172,47 @@ export async function getCompanyStorage(
   // Get company-specific storage if exists
   const companyStorage = await getCompanySpecificStorage(companyId);
 
-  // ESSENTIAL PLAN: Must use global storage only
-  if (plan === "ESSENTIAL") {
-    if (!globalStorage) {
-      throw new Error(
-        "Global storage not configured. Contact system administrator."
-      );
-    }
-
-    return {
+  // A company that connected its own provider always uses it. An ERP customer
+  // who authorized their own Google Drive expects their files in their Drive,
+  // so the plan decides whether global storage ALSO keeps a copy — not whether
+  // their own storage is used at all.
+  if (companyStorage) {
+    const result: StorageDestination = {
       primary: {
+        provider: companyStorage.provider,
+        path: "HR-Docs",
+        config: withSharedDriveCredentials(
+          companyStorage.provider,
+          companyStorage.config,
+          globalStorage?.config ?? {}
+        ),
+      },
+    };
+
+    if (
+      company.storageBackupEnabled &&
+      companyStorage.enableGlobalBackup &&
+      globalStorage
+    ) {
+      result.backup = {
         provider: globalStorage.provider,
         path: `${company.name}/HR-Docs`,
         config: globalStorage.config,
-      },
-    };
-  }
-
-  // GROWTH PLAN: Can use custom storage + optional backup
-  if (plan === "GROWTH") {
-    if (companyStorage) {
-      // Company has custom storage configured
-      const result: StorageDestination = {
-        primary: {
-          provider: companyStorage.provider,
-          path: `HR-Docs`,
-          config: companyStorage.config,
-        },
-      };
-
-      // Add backup if enabled (charged feature)
-      if (
-        company.storageBackupEnabled &&
-        companyStorage.enableGlobalBackup &&
-        globalStorage
-      ) {
-        result.backup = {
-          provider: globalStorage.provider,
-          path: `${company.name}/HR-Docs`,
-          config: globalStorage.config,
-        };
-      }
-
-      return result;
-    } else {
-      // No custom storage, use global
-      if (!globalStorage) {
-        throw new Error(
-          "Global storage not configured. Contact system administrator."
-        );
-      }
-
-      return {
-        primary: {
-          provider: globalStorage.provider,
-          path: `${company.name}/HR-Docs`,
-          config: globalStorage.config,
-        },
       };
     }
+
+    return result;
   }
 
-  // ENTERPRISE PLAN: Must use custom storage, no backup
+  // No company storage: the company uses the platform drive. ENTERPRISE is the
+  // one plan that must bring its own, so it cannot fall back.
   if (plan === "ENTERPRISE") {
-    if (!companyStorage) {
-      throw new Error(
-        "Enterprise plan requires custom storage configuration. Please configure storage in Settings."
-      );
-    }
-
-    return {
-      primary: {
-        provider: companyStorage.provider,
-        path: `HR-Docs`,
-        config: companyStorage.config,
-      },
-      // No backup for Enterprise - they manage their own redundancy
-    };
+    throw new Error(
+      "Enterprise plan requires custom storage configuration. Please configure storage in Settings."
+    );
   }
 
-  // Fallback to global storage
+  // Global storage for every other plan
   if (!globalStorage) {
     throw new Error(
       "Global storage not configured. Contact system administrator."
@@ -263,6 +243,68 @@ export async function getSuperAdminStorage(): Promise<StorageConfig | null> {
     provider: globalStorage.provider,
     config: globalStorage.config as StorageConfig["config"],
   };
+}
+
+/**
+ * Mirrors the ERP folder tree onto providers that model real folders.
+ *
+ * Google Drive has no paths: until now the folder tree existed only as
+ * FileFolder rows in MySQL, so a customer opening their Drive saw one flat
+ * folder with no Employees/, Contractors/ or Projects/. Local disk and object
+ * stores create directories implicitly, so they report `folders: false` and the
+ * caller can stay quiet about it.
+ */
+export async function ensureStorageFolders(
+  companyId: string,
+  paths: string[]
+): Promise<{ provider: string; synced: number; folders: boolean }> {
+  const storage = await getCompanyStorage(companyId);
+  const adapter = createStorageAdapter(
+    storage.primary.provider,
+    storage.primary.config
+  );
+
+  if (!adapter.ensureFolder) {
+    return { provider: storage.primary.provider, synced: 0, folders: false };
+  }
+
+  let synced = 0;
+  for (const path of paths) {
+    await adapter.ensureFolder(path.replace(/^\/+/, ""));
+    synced += 1;
+  }
+
+  return { provider: storage.primary.provider, synced, folders: true };
+}
+
+/**
+ * Storage quota as reported by the provider. Google Drive reports the account's
+ * own allowance (15 GB on a free account), which is what the files page should
+ * show — the plan's storageGB is a billing allowance, not the disk size.
+ */
+export async function getStorageQuota(companyId: string): Promise<{
+  provider: string;
+  limitBytes: number;
+  usedBytes: number;
+  account?: string;
+} | null> {
+  try {
+    const storage = await getCompanyStorage(companyId);
+    const adapter = createStorageAdapter(
+      storage.primary.provider,
+      storage.primary.config
+    );
+    if (!adapter.quota) return null;
+
+    const quota = await adapter.quota();
+    return { provider: storage.primary.provider, ...quota };
+  } catch (error) {
+    console.warn(
+      `[storage] quota lookup failed for ${companyId}:`,
+      error instanceof Error ? error.message : error
+    );
+    return null;
+  }
 }
 
 /**
@@ -318,19 +360,46 @@ async function uploadToProvider(
  * callers that only know the provider name stored on the file record.
  */
 async function findProviderConfig(
-  provider: string
+  provider: string,
+  companyId?: string
 ): Promise<Record<string, unknown>> {
-  const row = await db.storageProvider.findFirst({
-    where: {
-      provider: provider.toUpperCase() as PrismaStorageProvider,
-      isActive: true,
-    },
-    orderBy: { updatedAt: "desc" },
-  });
+  const type = provider.toUpperCase() as PrismaStorageProvider;
+
+  // A company that authorized its own drive holds the only refresh token that
+  // can see its files, so its row wins over the global one.
+  const companyRow = companyId
+    ? await db.storageProvider.findFirst({
+        where: { provider: type, companyId, isActive: true },
+        orderBy: { updatedAt: "desc" },
+      })
+    : null;
+
+  const row =
+    companyRow ??
+    (await db.storageProvider.findFirst({
+      where: { provider: type, isActive: true },
+      orderBy: { updatedAt: "desc" },
+    }));
+
   if (!row) {
     throw new Error(`No active ${provider} storage provider is configured`);
   }
-  return JSON.parse(row.config || "{}");
+
+  const config = JSON.parse(row.config || "{}") as Record<string, unknown>;
+  if (!row.companyId) return config;
+
+  const globalRow = await db.storageProvider.findFirst({
+    where: { provider: type, scope: "GLOBAL", isActive: true },
+    orderBy: { updatedAt: "desc" },
+  });
+
+  return withSharedDriveCredentials(
+    row.provider,
+    config,
+    globalRow
+      ? (JSON.parse(globalRow.config || "{}") as Record<string, unknown>)
+      : {}
+  );
 }
 
 /**
@@ -404,7 +473,8 @@ export async function uploadDocument(
  */
 export async function downloadDocument(
   filePath: string,
-  provider: string
+  provider: string,
+  companyId?: string
 ): Promise<Buffer> {
   if (provider.toUpperCase() === "LOCAL") {
     const { promises: fs } = await import("fs");
@@ -413,7 +483,7 @@ export async function downloadDocument(
     if (filePath.startsWith("/")) return fs.readFile(filePath);
   }
 
-  const config = await findProviderConfig(provider);
+  const config = await findProviderConfig(provider, companyId);
   const adapter = createStorageAdapter(provider, config);
   return adapter.download(filePath);
 }
@@ -423,7 +493,8 @@ export async function downloadDocument(
  */
 export async function deleteDocument(
   filePath: string,
-  provider: string
+  provider: string,
+  companyId?: string
 ): Promise<void> {
   if (provider.toUpperCase() === "LOCAL") {
     const { promises: fs } = await import("fs");
@@ -431,7 +502,7 @@ export async function deleteDocument(
     return;
   }
 
-  const config = await findProviderConfig(provider);
+  const config = await findProviderConfig(provider, companyId);
   const adapter = createStorageAdapter(provider, config);
   await adapter.remove(filePath);
 }

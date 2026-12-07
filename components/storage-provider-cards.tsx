@@ -616,7 +616,13 @@ export function StorageProviderCards({ userRole }: StorageProviderCardsProps) {
                     variant="outline"
                     onClick={() =>
                       window.open(
-                        "/api/settings/storage/google-drive/authorize",
+                        // Company connections authorize that company's own
+                        // drive with the shared platform OAuth client.
+                        `/api/settings/storage/google-drive/authorize${
+                          selectedCompanyId && selectedCompanyId !== "GLOBAL"
+                            ? `?scope=${encodeURIComponent(selectedCompanyId)}`
+                            : ""
+                        }`,
                         "google-drive-oauth",
                         "noopener,width=520,height=700"
                       )

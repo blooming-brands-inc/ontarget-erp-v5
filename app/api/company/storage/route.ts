@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { validateSessionForAPI } from "@/lib/validate-session";
 import { db } from "@/lib/db";
+import { PLAN_LIMITS } from "@/lib/plan-limits";
+import { getStorageQuota } from "@/lib/storage-service";
 
 // GET - Fetch company storage configuration
 export async function GET(request: NextRequest) {
@@ -71,6 +73,17 @@ export async function GET(request: NextRequest) {
       },
     });
 
+    // The plan allowance (billing) and the provider's own capacity (Google
+    // Drive reports 15 GB on a free account) are different numbers. The files
+    // page needs both: the bar shows the provider's capacity when it has one.
+    const owner = await db.company.findUnique({
+      where: { id: company.id },
+      select: { owner: { select: { plan: true } } },
+    });
+    const plan = owner?.owner.plan ?? "ESSENTIAL";
+    const planLimits =
+      PLAN_LIMITS[plan as keyof typeof PLAN_LIMITS] ?? PLAN_LIMITS.ESSENTIAL;
+
     return NextResponse.json({
       company: {
         id: company.id,
@@ -79,6 +92,10 @@ export async function GET(request: NextRequest) {
         storageConfig: company.storageConfig,
         storageConfiguredAt: company.storageConfiguredAt,
       },
+      storageLimit: Number.isFinite(planLimits.storageGB)
+        ? planLimits.storageGB
+        : null,
+      driveQuota: await getStorageQuota(company.id),
       globalStorage: {
         provider: rootCompany?.storageProvider || "LOCAL",
         isConfigured: !!rootCompany?.storageProvider,
