@@ -74,6 +74,7 @@ function buildPlans(rows: PricingRow[]): PlanCard[] {
       summary: PLAN_SUMMARY[plan],
       monthly,
       promoMonthly: row?.monthlyPromoPrice ?? fallback.monthlyPromoPrice ?? null,
+      promoAppliesTo: row?.promoAppliesTo ?? null,
       annualMonthly,
       annualSavings: Math.max(0, monthly * 12 - annualTotal),
       popular: row?.isPopular ?? Boolean(fallback.isPopular),

@@ -3,7 +3,12 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { validateSessionForAPI } from "@/lib/validate-session";
 import { clearPricingCache } from "@/lib/pricing";
-import { annualMonthlyEquivalent, roundMoney } from "@/lib/fees";
+import {
+  annualMonthlyEquivalent,
+  applyDiscountRule,
+  roundMoney,
+  type DiscountRule,
+} from "@/lib/fees";
 
 export async function GET() {
   try {
@@ -41,6 +46,14 @@ type NumericField = (typeof NUMERIC_FIELDS)[number];
 /** Fields measured as a percentage, validated 0–100. */
 const FEE_PERCENT_FIELDS = new Set<NumericField>(["transactionFeePercent"]);
 
+type PromoUpdate = {
+  promoDiscountType?: string | null;
+  promoValue?: number | null;
+  promoAppliesTo?: string | null;
+  monthlyPromoPrice?: number | null;
+  isPopular?: boolean;
+};
+
 export async function POST(req: NextRequest) {
   try {
     // Validate session and check for SUPER_ADMIN
@@ -74,10 +87,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Invalid plan" }, { status: 400 });
     }
 
-    const updates: Partial<Record<NumericField, number>> & {
-      monthlyPromoPrice?: number | null;
-      isPopular?: boolean;
-    } = {};
+    const updates: Partial<Record<NumericField, number>> & PromoUpdate = {};
 
     for (const field of NUMERIC_FIELDS) {
       const raw = pricing[field];
@@ -113,8 +123,78 @@ export async function POST(req: NextRequest) {
       updates.annualPriceMonthly = annualMonthlyEquivalent(updates.annualPrice);
     }
 
-    // Only the promo price may be cleared.
-    if ("monthlyPromoPrice" in pricing) {
+    const existing = await db.planPricing.findUnique({ where: { plan } });
+    const effectiveMonthly = updates.monthlyPrice ?? existing?.monthlyPrice ?? 0;
+    const effectiveAnnual = updates.annualPrice ?? existing?.annualPrice ?? 0;
+
+    // Flexible promotion. This is the source of truth; monthlyPromoPrice is
+    // derived from it so the marketing surfaces keep showing a promo price.
+    if ("promoDiscountType" in pricing) {
+      const rawType =
+        typeof pricing.promoDiscountType === "string"
+          ? pricing.promoDiscountType.trim().toUpperCase()
+          : "";
+
+      if (
+        rawType === "" ||
+        rawType === "NONE" ||
+        pricing.promoDiscountType === null
+      ) {
+        updates.promoDiscountType = null;
+        updates.promoValue = null;
+        updates.promoAppliesTo = null;
+        updates.monthlyPromoPrice = null;
+      } else {
+        if (rawType !== "PERCENT" && rawType !== "FLAT") {
+          return NextResponse.json(
+            { error: "promoDiscountType must be PERCENT or FLAT" },
+            { status: 400 }
+          );
+        }
+
+        const value = Number(pricing.promoValue);
+        if (!Number.isFinite(value) || value <= 0) {
+          return NextResponse.json(
+            { error: "promoValue must be greater than 0" },
+            { status: 400 }
+          );
+        }
+        if (rawType === "PERCENT" && value > 100) {
+          return NextResponse.json(
+            { error: "A percentage promotion must be between 0 and 100" },
+            { status: 400 }
+          );
+        }
+        if (rawType === "FLAT" && value > effectiveMonthly) {
+          return NextResponse.json(
+            { error: "A flat promotion cannot exceed the monthly price" },
+            { status: 400 }
+          );
+        }
+
+        const appliesTo =
+          pricing.promoAppliesTo === "EVERY_MONTH"
+            ? "EVERY_MONTH"
+            : "FIRST_MONTH";
+
+        const rule: DiscountRule = {
+          discountType: rawType,
+          value,
+          appliesTo,
+        };
+
+        updates.promoDiscountType = rawType;
+        updates.promoValue = value;
+        updates.promoAppliesTo = appliesTo;
+        updates.monthlyPromoPrice = applyDiscountRule(
+          effectiveMonthly,
+          effectiveAnnual,
+          "MONTHLY",
+          rule
+        ).firstPeriod;
+      }
+    } else if ("monthlyPromoPrice" in pricing) {
+      // Legacy path: a bare promo price with no rule behind it.
       const raw = pricing.monthlyPromoPrice;
       if (raw === null || raw === "") {
         updates.monthlyPromoPrice = null;
@@ -163,6 +243,9 @@ export async function POST(req: NextRequest) {
         extraStoragePricePer100GB: updates.extraStoragePricePer100GB ?? 0,
         extraStoragePricePerGB: updates.extraStoragePricePerGB ?? 0,
         monthlyPromoPrice: updates.monthlyPromoPrice ?? null,
+        promoDiscountType: updates.promoDiscountType ?? null,
+        promoValue: updates.promoValue ?? null,
+        promoAppliesTo: updates.promoAppliesTo ?? null,
         isPopular: updates.isPopular ?? false,
         createdBy: user.id,
       },
