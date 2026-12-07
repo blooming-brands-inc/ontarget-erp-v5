@@ -1,57 +1,127 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 
-export async function GET() {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3001";
-  const currentDate = new Date().toUTCString();
+import { db } from "@/lib/db";
+import { renderFeed, type FeedItem } from "@/lib/rss";
 
-  const rss = `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
-  <channel>
-    <title>OnTarget ERP</title>
-    <link>${baseUrl}</link>
-    <description>Enterprise Resource Planning System - Manage your business operations efficiently</description>
-    <language>en-us</language>
-    <lastBuildDate>${currentDate}</lastBuildDate>
-    <atom:link href="${baseUrl}/rss.xml" rel="self" type="application/rss+xml"/>
-    
-    <item>
-      <title>Welcome to OnTarget ERP</title>
-      <link>${baseUrl}</link>
-      <description>OnTarget ERP is your complete business management solution for tracking operations, managing customers, and streamlining workflows.</description>
-      <pubDate>${currentDate}</pubDate>
-      <guid>${baseUrl}</guid>
-    </item>
-    
-    <item>
-      <title>About OnTarget ERP</title>
-      <link>${baseUrl}/about</link>
-      <description>Learn more about OnTarget ERP - our mission, features, and how we help businesses streamline operations with blockchain-backed security.</description>
-      <pubDate>${currentDate}</pubDate>
-      <guid>${baseUrl}/about</guid>
-    </item>
-    
-    <item>
-      <title>Register for an Account</title>
-      <link>${baseUrl}/register</link>
-      <description>Sign up for OnTarget ERP to start managing your business operations with our powerful platform.</description>
-      <pubDate>${currentDate}</pubDate>
-      <guid>${baseUrl}/register</guid>
-    </item>
-    
-    <item>
-      <title>Login to Your Account</title>
-      <link>${baseUrl}/login</link>
-      <description>Access your OnTarget ERP dashboard to manage your business operations.</description>
-      <pubDate>${currentDate}</pubDate>
-      <guid>${baseUrl}/login</guid>
-    </item>
-  </channel>
-</rss>`;
+/**
+ * RSS 2.0 feed for published storefront posts.
+ *
+ * The previous version served four hard-coded items (home, about, register,
+ * login) stamped with the request time, so every poll looked like new content
+ * and nothing anyone published was ever in the feed.
+ *
+ * Only posts whose public page actually renders are emitted: the detail route
+ * requires the company to have a slug and `storeBlogEnabled`, and the post to be
+ * `PUBLISHED`. A reader must never receive a link that 404s. Deactivated
+ * companies are excluded as well - a suspended tenant is not platform content.
+ */
 
-  return new NextResponse(rss, {
+// The database is unreachable during `next build`; without this the route is
+// prerendered at build time and the build fails.
+export const dynamic = "force-dynamic";
+
+const MAX_ITEMS = 50;
+const FEED_PATH = "/rss.xml";
+const CACHE_CONTROL =
+  "public, max-age=600, s-maxage=600, stale-while-revalidate=86400";
+
+export async function GET(request: NextRequest) {
+  const root = (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(
+    /\/+$/,
+    ""
+  );
+
+  const posts = await db.storefrontPost
+    .findMany({
+      where: {
+        status: "PUBLISHED",
+        publishedAt: { not: null },
+        company: {
+          isActive: true,
+          storeBlogEnabled: true,
+          slug: { not: null },
+        },
+      },
+      orderBy: { publishedAt: "desc" },
+      take: MAX_ITEMS,
+      select: {
+        id: true,
+        title: true,
+        slug: true,
+        excerpt: true,
+        seoDescription: true,
+        tags: true,
+        publishedAt: true,
+        updatedAt: true,
+        company: { select: { slug: true } },
+      },
+    })
+    .catch((error: unknown) => {
+      // Serving an empty 200 would tell every subscriber the archive was
+      // deleted. A 503 keeps their last good copy and surfaces the failure in
+      // logs instead of hiding it.
+      console.error("[rss] could not load published posts:", error);
+      return null;
+    });
+
+  if (!posts) {
+    return new NextResponse("Feed temporarily unavailable\n", {
+      status: 503,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-store",
+      },
+    });
+  }
+
+  const newestUpdate = posts[0]?.updatedAt ?? null;
+  const etag = `W/"rss-${posts.length}-${newestUpdate ? newestUpdate.getTime() : 0}"`;
+
+  // Conditional GET: polling readers get a 304 instead of the same body.
+  const ifNoneMatch = request.headers.get("if-none-match");
+  if (ifNoneMatch && ifNoneMatch.split(",").some((tag) => tag.trim() === etag)) {
+    return new NextResponse(null, {
+      status: 304,
+      headers: { ETag: etag, "Cache-Control": CACHE_CONTROL },
+    });
+  }
+
+  const items: FeedItem[] = posts.flatMap((post) => {
+    const companySlug = post.company.slug;
+    if (!companySlug) return [];
+
+    return [
+      {
+        id: post.id,
+        title: post.title,
+        link: new URL(
+          `/store/${companySlug}/posts/${post.slug}`,
+          root
+        ).toString(),
+        description: (post.seoDescription || post.excerpt || "").trim() || null,
+        categories: (post.tags ?? "")
+          .split(",")
+          .map((tag) => tag.trim())
+          .filter(Boolean),
+        publishedAt: post.publishedAt ?? post.updatedAt,
+      },
+    ];
+  });
+
+  const body = renderFeed({
+    title: "OnTarget Brands",
+    link: root,
+    description: "Product updates and articles from OnTarget Brands.",
+    selfLink: new URL(FEED_PATH, root).toString(),
+    lastBuildDate: newestUpdate ?? new Date(),
+    items,
+  });
+
+  return new NextResponse(body, {
     headers: {
-      "Content-Type": "application/xml; charset=utf-8",
-      "Cache-Control": "public, max-age=3600, s-maxage=3600",
+      "Content-Type": "application/rss+xml; charset=utf-8",
+      ETag: etag,
+      "Cache-Control": CACHE_CONTROL,
     },
   });
 }

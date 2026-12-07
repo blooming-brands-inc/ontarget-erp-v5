@@ -84,6 +84,41 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       },
     });
 
+    // Published posts are public pages (the detail route requires a company slug,
+    // `storeBlogEnabled`, and `status: PUBLISHED`), but they were missing from the
+    // sitemap entirely, so nothing linked them to search engines.
+    const posts = await db.storefrontPost.findMany({
+      where: {
+        status: "PUBLISHED",
+        publishedAt: { not: null },
+        company: {
+          isActive: true,
+          storeBlogEnabled: true,
+          slug: { not: null },
+        },
+      },
+      orderBy: { publishedAt: "desc" },
+      take: 5000,
+      select: {
+        slug: true,
+        updatedAt: true,
+        company: { select: { slug: true } },
+      },
+    });
+
+    const postRoutes: MetadataRoute.Sitemap = posts.flatMap((post) => {
+      const companySlug = post.company.slug;
+      if (!companySlug) return [];
+      return [
+        {
+          url: `${baseUrl}/store/${companySlug}/posts/${post.slug}`,
+          lastModified: post.updatedAt,
+          changeFrequency: "monthly" as const,
+          priority: 0.6,
+        },
+      ];
+    });
+
     const storeRoutes: MetadataRoute.Sitemap = companies.flatMap((company) => [
       {
         url: `${baseUrl}/store/${company.slug}`,
@@ -105,7 +140,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       },
     ]);
 
-    return [...staticRoutes, ...storeRoutes];
+    return [...staticRoutes, ...storeRoutes, ...postRoutes];
   } catch (error) {
     console.error("Error generating sitemap:", error);
     // Return static routes if database query fails
