@@ -10,11 +10,50 @@ import {
   type DiscountRule,
 } from "@/lib/fees";
 
+/**
+ * Columns every deployment has, used when the promotion columns are not in the
+ * database yet (a deploy that lands before its migration). The plan picker and
+ * pricing management read this endpoint, so it must not 500 in that window.
+ */
+const LEGACY_COLUMNS = {
+  plan: true,
+  monthlyPrice: true,
+  monthlyPromoPrice: true,
+  annualPrice: true,
+  annualPriceMonthly: true,
+  transactionFeePercent: true,
+  transactionFeeFixed: true,
+  baseStorageGB: true,
+  extraStoragePricePer100GB: true,
+  extraStoragePricePerGB: true,
+  isPopular: true,
+} as const;
+
 export async function GET() {
   try {
-    const pricing = await db.planPricing.findMany({
-      orderBy: { monthlyPrice: "asc" },
-    });
+    let pricing;
+
+    try {
+      pricing = await db.planPricing.findMany({
+        orderBy: { monthlyPrice: "asc" },
+      });
+    } catch (error) {
+      console.error(
+        "Pricing read failed, retrying legacy columns:",
+        error
+      );
+      const rows = await db.planPricing.findMany({
+        orderBy: { monthlyPrice: "asc" },
+        select: LEGACY_COLUMNS,
+      });
+      pricing = rows.map((row) => ({
+        id: row.plan,
+        ...row,
+        promoDiscountType: null,
+        promoValue: null,
+        promoAppliesTo: null,
+      }));
+    }
 
     return NextResponse.json({ pricing });
   } catch (error) {

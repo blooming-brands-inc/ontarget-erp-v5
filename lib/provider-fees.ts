@@ -37,7 +37,14 @@ const SOURCE_DESCRIPTIONS: Record<string, string> = {
 
 /** Current provider fee: the stored row, or the published rate before one exists. */
 export async function getProviderFeeInfo(): Promise<ProviderFeeInfo> {
-  const row = await db.providerFee.findUnique({ where: { provider: PROVIDER } });
+  let row: Awaited<ReturnType<typeof db.providerFee.findUnique>> = null;
+  try {
+    row = await db.providerFee.findUnique({ where: { provider: PROVIDER } });
+  } catch (error) {
+    // The table arrives with a migration. Until then the published rate is the
+    // honest answer, and pricing management should still load.
+    console.error("Provider fee table unavailable, using published rate:", error);
+  }
 
   if (!row) {
     return {
