@@ -9,6 +9,11 @@
 # 1. Update to Node 22 (Alpine version recommended for small size)
 FROM node:22-alpine AS base
 
+# Keep the npm CLI current. Deliberately on the 11.x line: npm 12 blocks
+# dependency lifecycle scripts by default (Prisma's engine download, sharp's
+# native build) and would break `npm ci` without an allowScripts migration.
+RUN npm install -g npm@11
+
 # Install dependencies only when needed
 FROM base AS deps
 # libc6-compat is needed for many Node native packages on Alpine
