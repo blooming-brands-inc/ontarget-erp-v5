@@ -22,7 +22,7 @@ export async function GET() {
         needsSetup: true,
         schema,
         error:
-          "The database is not reachable. Check DATABASE_URL (it must start with mysql://) and that the server accepts connections from this host.",
+          "The database is not reachable. Check DATABASE_URL (it must start with postgres:// or postgresql://) and that the server accepts connections from this host.",
       });
     }
 

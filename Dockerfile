@@ -116,6 +116,11 @@ RUN chmod +x ./docker-entrypoint.sh
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 
+# `npm run build:workers` bundles the job worker into dist/. The compose `worker`
+# service runs `node ./dist/lib/frontstore/v6-job-worker.js` from this same image,
+# so without this copy it crash-looped with MODULE_NOT_FOUND.
+COPY --from=builder --chown=nextjs:nodejs /app/dist ./dist
+
 # 4. Switch to the non-root user
 USER nextjs
 
