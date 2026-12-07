@@ -114,7 +114,7 @@ export function Pricing({ plans }: { plans: PlanCard[] }) {
                       <h3 className="font-ot-display text-ot-title text-ot-fg">
                         {plan.name}
                       </h3>
-                      {/* "3 entities • 50 users • 250 GB storage" wraps to two
+                      {/* "3 companies • 50 people • 250 GB storage" wraps to two
                           lines at this width while the other two plans fit on
                           one, which pushed the Growth price down and broke the
                           alignment across the row. Reserve both lines. */}

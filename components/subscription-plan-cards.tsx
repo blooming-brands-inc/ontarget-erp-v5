@@ -23,6 +23,7 @@ import { cn } from "@/lib/utils";
 import {
   PLAN_PRICING,
   PLAN_LIMITS,
+  formatStorageLimit,
   getTotalUserLimit,
 } from "@/lib/plan-limits";
 
@@ -50,7 +51,7 @@ const PLANS: PlanConfig[] = [
       `${PLAN_LIMITS.ESSENTIAL.companies} Company`,
       `${getTotalUserLimit("ESSENTIAL")} total users`,
       `${PLAN_LIMITS.ESSENTIAL.customers} customers`,
-      `${PLAN_LIMITS.ESSENTIAL.storageGB} GB storage`,
+      `${formatStorageLimit(PLAN_LIMITS.ESSENTIAL.storageGB)} storage`,
       "Email support",
       "Standard security",
     ],
@@ -67,7 +68,7 @@ const PLANS: PlanConfig[] = [
       `Up to ${PLAN_LIMITS.GROWTH.companies} Companies`,
       `${getTotalUserLimit("GROWTH")} total users`,
       `${PLAN_LIMITS.GROWTH.customers} customers`,
-      `${PLAN_LIMITS.GROWTH.storageGB} GB storage`,
+      `${formatStorageLimit(PLAN_LIMITS.GROWTH.storageGB)} storage`,
       "Priority support",
       "Enhanced security",
       "Custom branding",
@@ -83,16 +84,16 @@ const PLANS: PlanConfig[] = [
     type: "ENTERPRISE",
     color: "from-[#8B5CF6] to-[#7C3AED]",
     features: [
-      "Unlimited Companies",
+      `Up to ${PLAN_LIMITS.ENTERPRISE.companies} Companies`,
       `${getTotalUserLimit("ENTERPRISE")} users included, then per-seat`,
-      "Unlimited customers",
-      `${PLAN_LIMITS.ENTERPRISE.storageGB} GB storage`,
+      `${PLAN_LIMITS.ENTERPRISE.customers} customers`,
+      `${formatStorageLimit(PLAN_LIMITS.ENTERPRISE.storageGB)} storage`,
       "24/7 dedicated support",
       "Advanced security & compliance",
       "White-label options",
       "Custom integrations",
     ],
-    companyLimit: "Unlimited",
+    companyLimit: PLAN_LIMITS.ENTERPRISE.companies,
     badge: "Best Value",
   },
 ];

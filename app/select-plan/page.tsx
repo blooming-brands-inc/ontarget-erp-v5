@@ -24,7 +24,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 import { toast } from "sonner";
-import { PLAN_LIMITS, getTotalUserLimit } from "@/lib/plan-limits";
+import { PLAN_LIMITS, formatStorageLimit, getTotalUserLimit } from "@/lib/plan-limits";
 import { loadStripe, type Stripe } from "@stripe/stripe-js";
 import { Elements } from "@stripe/react-stripe-js";
 import { PaymentForm, type PaymentFormHandle } from "@/components/payment-form";
@@ -307,7 +307,7 @@ export default function SelectPlanPage() {
                   `Create ${planLimits.companies} company`,
                   `${getTotalUserLimit("ESSENTIAL")} total users`,
                   `${planLimits.customers} customers`,
-                  `${planLimits.storageGB} GB storage`,
+                  `${formatStorageLimit(planLimits.storageGB)} storage`,
                   "Customer & order management",
                   "Email support",
                 ];
@@ -316,7 +316,7 @@ export default function SelectPlanPage() {
                   `Create up to ${planLimits.companies} companies`,
                   `${getTotalUserLimit("GROWTH")} total users`,
                   `${planLimits.customers} customers`,
-                  `${planLimits.storageGB} GB storage`,
+                  `${formatStorageLimit(planLimits.storageGB)} storage`,
                   "Advanced analytics",
                   "Priority support",
                   "Custom branding",
@@ -325,8 +325,8 @@ export default function SelectPlanPage() {
                 features = [
                   `${planLimits.companies} companies`,
                   `${getTotalUserLimit("ENTERPRISE")} users included`,
-                  "Unlimited customers",
-                  `${planLimits.storageGB} GB storage`,
+                  `${planLimits.customers} customers`,
+                  `${formatStorageLimit(planLimits.storageGB)} storage`,
                   "Dedicated account manager",
                   "Custom integrations",
                   "24/7 phone support",
