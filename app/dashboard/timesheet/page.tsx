@@ -187,7 +187,10 @@ export default function TimesheetPage() {
   };
 
   const fetchTimeEntries = async () => {
-    if (!user?.companyId) return;
+    // Gate on the company actually being viewed, not on the viewer's default
+    // company: /api/auth/me leaves companyId null for SUPER_ADMIN, which made
+    // the timesheet load nothing for the account that owns the company.
+    if (!selectedCompany) return;
 
     try {
       const params = new URLSearchParams({

@@ -40,10 +40,27 @@ export async function GET(request: NextRequest) {
     });
 
     if (!staff) {
-      return NextResponse.json(
-        { error: "You don't have access to this company" },
-        { status: 403 }
-      );
+      // Company owners (and super admins) can read their company's timesheet
+      // without a CompanyStaff row: /api/time-tracking/status already treats
+      // them as clock-in capable, so refusing here left owners staring at an
+      // empty Timesheet page.
+      const ownedCompany =
+        user.role === "SUPER_ADMIN"
+          ? await db.company.findUnique({
+              where: { id: companyId },
+              select: { id: true },
+            })
+          : await db.company.findFirst({
+              where: { id: companyId, ownerId: user.id },
+              select: { id: true },
+            });
+
+      if (!ownedCompany) {
+        return NextResponse.json(
+          { error: "You don't have access to this company" },
+          { status: 403 }
+        );
+      }
     }
 
     // Build query
@@ -56,19 +73,26 @@ export async function GET(request: NextRequest) {
       };
     } = { companyId };
 
-    // If not admin/manager, only show own entries
-    if (!["ADMIN", "SUPER_ADMIN", "MANAGER"].includes(staff.user.role)) {
+    // Members only see their own entries; admins, managers and owners see all.
+    if (staff && !["ADMIN", "SUPER_ADMIN", "MANAGER"].includes(staff.user.role)) {
       where.staffId = staff.id;
     } else if (staffId) {
       // Admin/manager can filter by specific staff
       where.staffId = staffId;
     }
 
-    // Date filters
+    // Date filters. Dates arrive as YYYY-MM-DD, so an inclusive end date has to
+    // cover that whole day instead of stopping at its midnight.
     if (startDate || endDate) {
       where.clockIn = {};
       if (startDate) where.clockIn.gte = new Date(startDate);
-      if (endDate) where.clockIn.lte = new Date(endDate);
+      if (endDate) {
+        const end = new Date(endDate);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(endDate)) {
+          end.setUTCHours(23, 59, 59, 999);
+        }
+        where.clockIn.lte = end;
+      }
     }
 
     // Fetch entries
