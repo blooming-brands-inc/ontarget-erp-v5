@@ -8,6 +8,10 @@ services:
     environment:
       - NODE_ENV=production
       - PORT=3000
+      # Only the web service provisions the database. The worker shares this
+      # image and starts at the same time, so letting both run `migrate deploy`
+      # would just make them contend for Prisma's migration lock.
+      - RUN_MIGRATIONS=true
     restart: always
 
   worker:
