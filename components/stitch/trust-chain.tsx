@@ -9,37 +9,44 @@ type ChainStep = {
   highlight?: boolean;
 };
 
+/**
+ * The chain the code actually implements: a record is written locally, its hash
+ * is queued in the outbox, and `lib/hedera/service.ts` submits that hash to
+ * Hedera Consensus Service (`anchorHashToHedera`). There is no trust score and
+ * no zero-knowledge proof anywhere in the repository, so neither is described
+ * here.
+ */
 const STEPS: ChainStep[] = [
   {
     index: "01",
-    kicker: "01 / ERP EVENT",
-    title: "Escrow & Split",
-    lines: ["Invoice, payout, or", "tax reserve logged"],
-    footer: "Encrypted S3 / Azure",
+    kicker: "01 / RECORD WRITTEN",
+    title: "Invoice, payroll, entry",
+    lines: ["Saved to your company's", "own database records"],
+    footer: "Stays in Postgres",
   },
   {
     index: "02",
-    kicker: "02 / ZERO-KNOWLEDGE",
-    title: "SHA-256 Digest",
-    lines: ["Proprietary pricing &", "PII stripped locally"],
-    footer: "0 Bytes PII Shared",
+    kicker: "02 / DIGEST",
+    title: "SHA-256 hash",
+    lines: ["One-way hash of the", "record's fields"],
+    footer: "No contents leave",
     footerAccent: true,
   },
   {
     index: "03",
-    kicker: "03 / HEDERA LEDGER",
-    title: "Consensus Notary",
-    lines: ["Immutable sequence", "prevents backdating"],
-    footer: "Topic 0.0.4829104",
+    kicker: "03 / HEDERA",
+    title: "Consensus timestamp",
+    lines: ["The network orders and", "time-stamps the digest"],
+    footer: "Topic per company",
     highlight: true,
     footerAccent: true,
   },
   {
     index: "04",
-    kicker: "04 / PUBLIC PROOF",
-    title: "Trust Score: 94.8",
-    lines: ["Lenders, buyers & IRS", "verify in one click"],
-    footer: "DAPP Explorer Ready",
+    kicker: "04 / CHECK LATER",
+    title: "Re-hash and compare",
+    lines: ["Same digest means the", "record is unchanged"],
+    footer: "Public explorer",
     accent: true,
     footerAccent: true,
   },
@@ -63,18 +70,19 @@ export function TrustChain() {
       <div className="mx-auto flex max-w-7xl flex-col gap-8 px-6">
         <div className="flex max-w-2xl flex-col gap-2">
           <p className="font-ot-display text-ot-label-sm text-ot-accent">
-            TRUST VERIFICATION CHAIN
+            HEDERA ANCHORING, STEP BY STEP
           </p>
           <h2
             id="trust-chain-heading"
             className="text-balance font-ot-display text-ot-headline-sm text-ot-fg md:text-ot-headline"
           >
-            How every transaction earns a verifiable Business Trust Score
+            How a record becomes independently checkable
           </h2>
           <p className="text-pretty font-ot-body text-ot-body text-ot-fg-muted">
-            Hedera Consensus Service acts as a decentralized notary — ordering every
-            financial event without storing sensitive customer or pricing data
-            on-chain.
+            Anchoring is optional and set per company. When it is on, writing a
+            record also publishes a digest of it to Hedera Consensus Service,
+            which orders and time-stamps it. The record itself never leaves your
+            database.
           </p>
         </div>
 
@@ -89,10 +97,10 @@ export function TrustChain() {
               OnTarget ERP Hedera Trust Verification Chain
             </title>
             <desc id="chain-desc">
-              Four-step flow: 1. ERP event recorded locally, 2. SHA-256
-              zero-knowledge hash generated, 3. Hedera Consensus Service orders
-              the timestamp, 4. the public Business Trust Score updates to 94.8
-              without exposing PII.
+              Four-step flow: 1. the record is written to the company database,
+              2. a SHA-256 digest of it is produced, 3. Hedera Consensus Service
+              orders and time-stamps that digest, 4. re-hashing the record later
+              and comparing the digest shows whether it has changed.
             </desc>
 
             <line

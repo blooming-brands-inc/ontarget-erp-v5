@@ -1,4 +1,4 @@
-import { Landmark, ShieldCheck, Boxes } from "lucide-react";
+import { CalendarClock, Landmark, Store } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 type Pillar = {
@@ -8,24 +8,30 @@ type Pillar = {
   icon: LucideIcon;
 };
 
+/**
+ * Each pillar maps to modules that exist in `prisma/schema.prisma`:
+ *   workforce -> CompanyStaff, TimeEntry, PayrollEntry, PayrollJurisdiction
+ *   finance   -> Ledger, LedgerInvoice, AccountingEntry, Invoice, Payment
+ *   commerce  -> Product, Service, Cart, StorefrontOrder, V4Website, FileRecord
+ */
 const PILLARS: Pillar[] = [
   {
-    title: "Multi-Party Revenue Splits",
-    kicker: "ESCROW & PAYOUTS",
-    body: "Automate partner royalties, marketplace disbursements, and third-party funds with cryptographic proof that every party sees the exact same transaction order.",
+    title: "Workforce & payroll",
+    kicker: "HR, TIME & PAY",
+    body: "Staff records with job titles, pay rates and employment documents; clock-in and time entries; payroll runs grouped by jurisdiction so each entity pays the right rates.",
+    icon: CalendarClock,
+  },
+  {
+    title: "Books, invoices & payments",
+    kicker: "LEDGER & CASH",
+    body: "A company ledger with orders, invoices, expenses and accounting entries, plus Stripe payments and per-company gateways — so revenue, payroll and expenses post to the same place you report from.",
     icon: Landmark,
   },
   {
-    title: "Zero-Knowledge Audits",
-    kicker: "PRIVATE DATA, PUBLIC PROOF",
-    body: "Let commercial lenders, enterprise procurement, and regulators verify solvency and compliance without exposing supplier rates or customer identities.",
-    icon: ShieldCheck,
-  },
-  {
-    title: "Unified Mid-Market ERP",
-    kicker: "OPS, HR & COLD STORAGE",
-    body: "Run inventory, workforce scheduling, customer portals, webhooks, and encrypted S3/Azure cold storage from one system with MFA and geo-IP controls.",
-    icon: Boxes,
+    title: "Storefront & publishing",
+    kicker: "SELL & PUBLISH",
+    body: "Products, services, carts and orders alongside a business blog and an AI-assisted site builder. Customer files live in the same system, with encrypted object storage and a cold archive for what you stop touching.",
+    icon: Store,
   },
 ];
 
@@ -39,14 +45,19 @@ export function Pillars() {
       <div className="mx-auto flex max-w-7xl flex-col gap-8 px-6">
         <div className="flex max-w-2xl flex-col gap-2">
           <p className="font-ot-display text-ot-label-sm text-ot-accent">
-            BUILT FOR CREDIBILITY FRICTION
+            WHAT YOU ACTUALLY GET
           </p>
           <h2
             id="capabilities-heading"
             className="text-balance font-ot-display text-ot-headline-sm text-ot-fg md:text-ot-headline"
           >
-            One operational ledger, three verifiable advantages
+            The work that used to need five subscriptions
           </h2>
+          <p className="text-pretty font-ot-body text-ot-body text-ot-fg-muted">
+            One login, one database, one set of permissions. Every company you add
+            keeps its own books, staff and customers while you keep a single view of
+            all of them.
+          </p>
         </div>
 
         <div className="grid grid-cols-1 items-stretch gap-6 md:grid-cols-3">

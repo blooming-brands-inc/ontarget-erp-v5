@@ -6,10 +6,17 @@ const PRIMARY_LINK =
 const SECONDARY_LINK =
   "inline-flex items-center justify-center gap-2 rounded-ot-sm border border-ot-line-strong bg-ot-surface-1 px-5 py-2.5 font-ot-display text-ot-label text-ot-fg transition-colors duration-[120ms] hover:bg-ot-surface-2";
 
+/**
+ * Every figure here is enforced by code, not copied from a design: the 30-day
+ * trial is `trialDays = 30` in `app/api/auth/register/route.ts`, signup runs
+ * without a payment method, and $999 is ESSENTIAL's monthly price in
+ * `lib/plan-prices.ts` (the same constant the Stripe charge is validated
+ * against).
+ */
 const HERO_STATS = [
-  { label: "PII EXPOSED", value: "0 Bytes" },
-  { label: "CONSENSUS FINALITY", value: "3.2 sec" },
-  { label: "AUDIT TRAIL", value: "100%", accent: true },
+  { label: "TRIAL", value: "30 days" },
+  { label: "CARD TO START", value: "None" },
+  { label: "PLANS FROM", value: "$999/mo" },
 ];
 
 export function Hero() {
@@ -27,7 +34,7 @@ export function Hero() {
               className="inline-block h-2 w-2 rounded-full bg-ot-accent"
             />
             <span className="font-ot-display text-ot-label-sm">
-              POWERED BY HEDERA CONSENSUS SERVICE
+              MULTI-ENTITY ERP · BUILT FOR OWNER-LED COMPANIES
             </span>
           </p>
 
@@ -35,23 +42,25 @@ export function Hero() {
             id="hero-heading"
             className="font-ot-display text-ot-display-sm text-balance text-ot-fg md:text-ot-display"
           >
-            Prove operational honesty without exposing your books.
+            Run payroll, projects, books and your storefront from one system.
           </h1>
 
           <p className="max-w-prose text-pretty font-ot-body text-ot-body-lg text-ot-fg-muted">
-            Built for $2M–$200M businesses handling third-party funds, multi-party
-            revenue splits, and strict compliance. Every ledger event is hashed to
-            Hedera to build a verifiable Business Trust Score — winning deals,
-            credit, and regulatory sign-off without leaking customer PII or
-            pricing.
+            OnTarget ERP is one database for a company that has outgrown
+            spreadsheets: HR and payroll, project and time tracking, a ledger with
+            invoices and Stripe payments, CRM, document storage, an online store
+            and an AI site builder. Each company keeps its own books under one
+            login. Optionally, a company can anchor a record&apos;s hash to Hedera
+            so an outsider can confirm the record has not changed since it was
+            written — without ever seeing what is in it.
           </p>
 
           <div className="flex flex-wrap items-center gap-4">
             <Link href="/register" className={PRIMARY_LINK}>
-              Start Free Trial
+              Start 30-day trial
             </Link>
-            <a href="#ledger-log" className={SECONDARY_LINK}>
-              Inspect Sample Ledger
+            <a href="#capabilities" className={SECONDARY_LINK}>
+              See what&apos;s included
             </a>
           </div>
 
@@ -61,11 +70,7 @@ export function Hero() {
                 <dt className="font-ot-display text-ot-label-sm text-ot-fg-muted">
                   {stat.label}
                 </dt>
-                <dd
-                  className={`font-ot-display text-ot-title tabular-nums ${
-                    stat.accent ? "text-ot-accent" : "text-ot-fg"
-                  }`}
-                >
+                <dd className="font-ot-display text-ot-title tabular-nums text-ot-fg">
                   {stat.value}
                 </dd>
               </div>
@@ -78,49 +83,50 @@ export function Hero() {
             <header className="flex flex-wrap items-center justify-between gap-2 border-b border-ot-line pb-4">
               <div>
                 <p className="font-ot-display text-ot-label-sm text-ot-fg-muted">
-                  VERIFICATION BENCHMARK
+                  HEDERA ANCHORING · OPT-IN PER COMPANY
                 </p>
                 <h2 className="text-balance font-ot-display text-ot-title text-ot-fg">
-                  Mid-Market Credibility Gap
+                  What an anchor publishes
                 </h2>
               </div>
-              <span className="inline-flex shrink-0 items-center rounded-full bg-ot-inverse px-3 py-1 font-ot-display text-ot-label-sm tabular-nums text-ot-on-inverse">
-                94.8 / 100
-              </span>
             </header>
 
             <div className="flex flex-col gap-2 rounded-ot-md border border-ot-line bg-ot-surface-2 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-balance font-ot-display text-ot-title text-ot-fg">
-                  Unverified Legacy ERP
+                  Stays in your database
                 </h3>
-                <span className="inline-flex shrink-0 items-center rounded-full bg-ot-danger-soft px-2.5 py-0.5 font-ot-display text-ot-label-sm text-ot-on-danger-soft">
-                  MUTABLE
+                <span className="inline-flex shrink-0 items-center rounded-full bg-ot-surface-1 px-2.5 py-0.5 font-ot-display text-ot-label-sm text-ot-fg-muted">
+                  PRIVATE
                 </span>
               </div>
               <p className="font-ot-body text-ot-body text-ot-fg-muted">
-                Manual CSV exports, 6-week third-party audit cycles, and raw invoice
-                exposure to prove revenue splits.
+                Invoice totals, line items, customer names, supplier rates, staff
+                pay and every attached document. None of it is sent anywhere.
               </p>
             </div>
 
             <div className="flex flex-col gap-2 rounded-ot-md bg-ot-inverse p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-balance font-ot-display text-ot-title text-ot-on-inverse">
-                  OnTarget Trust Ledger
+                  Published to Hedera
                 </h3>
                 <span className="inline-flex shrink-0 items-center rounded-full bg-ot-accent-soft px-2.5 py-0.5 font-ot-display text-ot-label-sm text-ot-accent-soft-fg">
-                  HEDERA VERIFIED
+                  VERIFIABLE
                 </span>
               </div>
               <p className="font-ot-body text-ot-body text-ot-on-inverse-muted">
-                Cryptographic timestamps on Hedera Topic{" "}
-                <span className="font-ot-mono text-ot-label-sm tabular-nums">
-                  0.0.4829104
-                </span>{" "}
-                give lenders and regulators instant proof with zero PII leakage.
+                A SHA-256 digest of one record plus its consensus timestamp. Anyone
+                can look it up on Hedera&apos;s public explorer and hash the record
+                they were given to check it still matches.
               </p>
             </div>
+
+            <p className="font-ot-body text-ot-label-sm text-ot-fg-muted">
+              Anchoring is a per-company setting, off until you enable it. It proves
+              a record existed and has not changed — it is not a credit score, an
+              audit opinion or a regulatory filing.
+            </p>
           </article>
         </div>
       </div>
