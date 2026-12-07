@@ -126,7 +126,9 @@ export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
     staffAccounts: 20,
     contractorAccounts: 20,
     supplierAccounts: 20,
-    customers: Infinity,
+    // Finite like the other plans: an unlimited customer count cannot be
+    // provisioned, priced or defended. Above this the answer is an agreement.
+    customers: 1000,
     storageGB: 1024, // 1 TB base storage
   },
 };
@@ -362,6 +364,17 @@ export function getStorageUsagePercentage(
 /**
  * User limits by plan (consolidated view for total users across all roles)
  */
+/**
+ * Storage copy for plan cards: 1024 GB is "1 TB", never a raw gigabyte count.
+ * A plan cannot include infinite storage, so Infinity is a bug, not a label.
+ */
+export function formatStorageLimit(storageGB: number): string {
+  if (!Number.isFinite(storageGB)) return "finite storage";
+  return storageGB >= 1024
+    ? `${Number((storageGB / 1024).toFixed(2))} TB`
+    : `${storageGB} GB`;
+}
+
 export function getTotalUserLimit(plan: PlanType): number {
   const limits = PLAN_LIMITS[plan];
   const total =
