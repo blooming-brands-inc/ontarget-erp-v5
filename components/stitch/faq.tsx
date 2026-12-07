@@ -1,48 +1,48 @@
 /**
- * Search-intent questions a buyer actually types, answered only with what the
- * code does. Every number here is enforced elsewhere: the seat/entity ladder in
- * lib/plan-limits.ts, the 30-day trial in app/api/auth/register/route.ts, the
- * monthly prices in lib/plan-prices.ts, and anchoring in lib/hedera/service.ts.
+ * Short answers to the questions a buyer actually asks. Every number comes from
+ * code: plan limits (lib/plan-limits.ts), prices (lib/plan-prices.ts), the
+ * 30-day trial (app/api/auth/register/route.ts) and anchoring (lib/hedera).
  *
- * The FAQPage JSON-LD is generated from these same pairs, so a rich result can
- * never say something the page does not.
+ * Written to be understood without reading anything else on the page, and the
+ * FAQPage JSON-LD is generated from this same array so a rich result can never
+ * promise more than the page does.
  */
 
 const FAQS = [
   {
     question: "What is a multi-company ERP?",
     answer:
-      "An ERP that keeps separate books for each legal entity while one login manages all of them. In OnTarget ERP each company has its own staff, customers, ledger, invoices and storefront, and the plan sets how many companies you can run.",
+      "One system for a business that owns more than one company. Each company keeps its own staff, customers, books and shop, and you reach all of them with one login.",
   },
   {
-    question: "Does OnTarget ERP handle payroll?",
+    question: "Does it do payroll?",
     answer:
-      "It records staff with pay rates, clock-in and time entries, and payroll runs grouped by jurisdiction. Each run posts to the company ledger, so payroll cost sits next to the invoices and expenses you report from. It does not file payroll taxes.",
+      "You add staff and their pay details, they clock in and out, and pay runs are grouped by the state or country they work in. The cost lands in your books by itself. It does not file payroll taxes for you.",
   },
   {
-    question: "Can a third party verify a record without seeing it?",
+    question: "Can someone check a record without seeing it?",
     answer:
-      "Yes, when a company turns anchoring on. A SHA-256 digest of the record and a Hedera consensus timestamp are published; the invoice, payroll run or document itself stays in your database. Re-hashing the record later and comparing the digest shows whether it changed.",
+      "Yes, if you turn the ledger on. The invoice or pay run stays with you. Only a fingerprint of it, plus the time, goes to a public ledger. Change the record and the fingerprint stops matching.",
   },
   {
-    question: "What does the audit trail prove?",
+    question: "What does the ledger actually prove?",
     answer:
-      "That a specific record existed at a specific time and has not been altered since. It is not a credit score, an audit opinion or a regulatory filing, and we do not publish one.",
+      "That the record existed at that time and has not been edited since. It does not prove the numbers are right, and it is not a credit score or an audit.",
   },
   {
-    question: "How many companies and users do the plans allow?",
+    question: "How many companies and people can I have?",
     answer:
-      "Essential covers one company and 10 users, Growth three companies and 50 users, and Enterprise ten companies and 100 users.",
+      "Essential is one company and 10 people. Growth is three companies and 50 people. Enterprise is ten companies and 100 people.",
   },
   {
-    question: "How much does OnTarget ERP cost?",
+    question: "What does it cost?",
     answer:
-      "Essential is $999 a month, Growth $3,499 and Enterprise $12,500. Paid annually you are charged for ten months instead of twelve.",
+      "Essential is $999 a month, Growth $3,499 and Enterprise $12,500. Pay a year up front and you are charged for ten months, not twelve.",
   },
   {
-    question: "Is there a free trial?",
+    question: "What happens in the free trial?",
     answer:
-      "Thirty days, with no credit card at signup. The trial tenant is empty on purpose so you set up your own company, staff and first invoice rather than exploring sample data.",
+      "You get 30 days and you do not enter a card. The account starts empty on purpose, so you set up your real company and send a real invoice. If you do nothing, it simply ends.",
   },
 ];
 
@@ -66,13 +66,13 @@ export function Faq() {
       <div className="mx-auto flex max-w-5xl flex-col gap-8 px-6">
         <div className="flex max-w-2xl flex-col gap-2">
           <p className="font-ot-display text-ot-label-sm text-ot-accent">
-            QUESTIONS BUYERS ASK
+            QUESTIONS
           </p>
           <h2
             id="faq-heading"
             className="text-balance font-ot-display text-ot-headline-sm text-ot-fg md:text-ot-headline"
           >
-            Straight answers about the product and the ledger
+            The answers, without the sales voice
           </h2>
         </div>
 

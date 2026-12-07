@@ -19,33 +19,33 @@ type ChainStep = {
 const STEPS: ChainStep[] = [
   {
     index: "01",
-    kicker: "01 / RECORD WRITTEN",
-    title: "Invoice, payroll, entry",
-    lines: ["Saved to your company's", "own database records"],
-    footer: "Stays in Postgres",
+    kicker: "01 / YOU SAVE A RECORD",
+    title: "An invoice or pay run",
+    lines: ["It stays in your", "own database."],
+    footer: "Private to your company",
   },
   {
     index: "02",
-    kicker: "02 / DIGEST",
-    title: "SHA-256 hash",
-    lines: ["One-way hash of the", "record's fields"],
-    footer: "No contents leave",
+    kicker: "02 / WE MAKE A CODE",
+    title: "A fingerprint",
+    lines: ["A long code built", "from that record."],
+    footer: "Nothing private leaves",
     footerAccent: true,
   },
   {
     index: "03",
     kicker: "03 / HEDERA",
-    title: "Consensus timestamp",
-    lines: ["The network orders and", "time-stamps the digest"],
-    footer: "Topic per company",
+    title: "The time is written",
+    lines: ["A public network notes", "when it existed."],
+    footer: "One topic per company",
     highlight: true,
     footerAccent: true,
   },
   {
     index: "04",
     kicker: "04 / CHECK LATER",
-    title: "Re-hash and compare",
-    lines: ["Same digest means the", "record is unchanged"],
+    title: "Anyone can compare",
+    lines: ["Same code means the", "record has not changed."],
     footer: "Public explorer",
     accent: true,
     footerAccent: true,
@@ -70,19 +70,18 @@ export function TrustChain() {
       <div className="mx-auto flex max-w-7xl flex-col gap-8 px-6">
         <div className="flex max-w-2xl flex-col gap-2">
           <p className="font-ot-display text-ot-label-sm text-ot-accent">
-            HEDERA ANCHORING, STEP BY STEP
+            HEDERA, IN PLAIN ENGLISH
           </p>
           <h2
             id="trust-chain-heading"
             className="text-balance font-ot-display text-ot-headline-sm text-ot-fg md:text-ot-headline"
           >
-            How a record becomes independently checkable
+            Four steps from a record to proof
           </h2>
           <p className="text-pretty font-ot-body text-ot-body text-ot-fg-muted">
-            Anchoring is optional and set per company. When it is on, writing a
-            record also publishes a digest of it to Hedera Consensus Service,
-            which orders and time-stamps it. The record itself never leaves your
-            database.
+            This part is optional. Turn it on and saving a record also saves a
+            fingerprint of it to a public ledger. The record itself never leaves
+            your database.
           </p>
         </div>
 
@@ -97,10 +96,9 @@ export function TrustChain() {
               OnTarget ERP Hedera Trust Verification Chain
             </title>
             <desc id="chain-desc">
-              Four-step flow: 1. the record is written to the company database,
-              2. a SHA-256 digest of it is produced, 3. Hedera Consensus Service
-              orders and time-stamps that digest, 4. re-hashing the record later
-              and comparing the digest shows whether it has changed.
+              Four steps: you save a record, we build a fingerprint from it, the
+              Hedera network notes when it existed, and anyone can compare the
+              fingerprint later to see whether the record changed.
             </desc>
 
             <line

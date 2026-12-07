@@ -9,6 +9,7 @@ import { SiteHeader } from "@/components/stitch/site-header";
 import { Hero } from "@/components/stitch/hero";
 import { TrustChain } from "@/components/stitch/trust-chain";
 import { Pillars } from "@/components/stitch/pillars";
+import { Story } from "@/components/stitch/story";
 import { VerificationLog } from "@/components/stitch/verification-log";
 import { Faq } from "@/components/stitch/faq";
 import { Pricing, type PlanCard } from "@/components/stitch/pricing";
@@ -24,11 +25,11 @@ const PLAN_ORDER: PlanType[] = ["ESSENTIAL", "GROWTH", "ENTERPRISE"];
 
 const PLAN_SUMMARY: Record<string, string> = {
   ESSENTIAL:
-    "The full operating stack for one company: HR and payroll, ledger and invoices, projects and time, CRM, online store, document storage and optional Hedera anchoring.",
+    "Everything for one company: staff and pay, invoices and books, projects, customers, your shop and your files. Ledger proof is optional.",
   GROWTH:
-    "Adds two more companies and room for a larger team. Each company keeps its own books, staff and customers under the same login.",
+    "Two more companies and room for a bigger team. Each company keeps its own books, staff and customers.",
   ENTERPRISE:
-    "Ten companies, 100 users included and 1 TB of storage, with more seats available in bands up to 250.",
+    "Ten companies, 100 people included and 1 TB of storage.",
 };
 
 type PricingRow = Awaited<ReturnType<typeof getAllPlanPricing>>[number];
@@ -39,15 +40,19 @@ function describeLimits(plan: PlanType) {
   // card can never advertise a seat count the API will not grant.
   const users = getTotalUserLimit(plan);
 
+  // "Companies", not "entities": a buyer reads this line before they read anything
+  // else, and the plan labels elsewhere say company.
   const companies =
-    limits.companies === Infinity ? "Unlimited entities" : `${limits.companies} ${limits.companies === 1 ? "entity" : "entities"}`;
+    limits.companies === Infinity
+      ? "Unlimited companies"
+      : `${limits.companies} ${limits.companies === 1 ? "company" : "companies"}`;
 
   // Enterprise sells seats above the included 25; calling the included ones a flat
   // cap made the top plan read as smaller than Growth, which allows 50.
   const userLabel =
     users === Infinity
       ? "unlimited users"
-      : `${users} users${plan === "ENTERPRISE" ? " included" : ""}`;
+      : `${users} people${plan === "ENTERPRISE" ? " included" : ""}`;
 
   const storage =
     limits.storageGB === Infinity
@@ -99,6 +104,7 @@ export default async function Homepage() {
         <Hero />
         <TrustChain />
         <Pillars />
+        <Story />
         <VerificationLog />
         <Pricing plans={buildPlans(pricingRows)} />
         <Faq />
