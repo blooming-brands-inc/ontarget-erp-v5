@@ -916,7 +916,7 @@ function RegisterForm() {
         <CardHeader className="space-y-1">
           {/* The brand lockup, not a generic icon: /register is the second door
               onto the product and has to show the same default logo the landing
-              page shows before /setup assigns company branding. */}
+              page shows before /hashora-corp assigns company branding. */}
           <div className="flex items-center justify-center mb-4">
             <BrandLogo className="h-10" />
           </div>

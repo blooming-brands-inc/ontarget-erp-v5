@@ -9,7 +9,7 @@ import {
 /**
  * Why this exists
  * ---------------
- * `/setup` used to assume the database already had the schema, so a fresh
+ * `/hashora-corp` used to assume the database already had the schema, so a fresh
  * database produced "Failed to initialize system" and the only way forward was
  * `prisma migrate deploy` by hand — which defeats the point of a setup wizard
  * that also creates the first super admin.
