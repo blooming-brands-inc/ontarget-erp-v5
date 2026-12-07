@@ -183,6 +183,8 @@ export async function PATCH(request: NextRequest) {
         mfaEnabled: true,
         mfaSetupAt: true,
         image: true,
+        // Needed only to derive hasPassword; never returned below.
+        password: true,
         addressLine1: true,
         addressLine2: true,
         city: true,
@@ -210,6 +212,10 @@ export async function PATCH(request: NextRequest) {
 
     const normalizedUser = {
       ...updatedUser,
+      // Same shape as GET: the profile page uses this to decide whether to ask
+      // for the current password, and PATCH responses used to drop the flag.
+      hasPassword: Boolean(updatedUser.password),
+      password: undefined,
       image: updatedUser.image
         ? updatedUser.image.startsWith("http")
           ? updatedUser.image
