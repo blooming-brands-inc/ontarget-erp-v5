@@ -13,6 +13,10 @@
 !.yarn/versions
 /hedera-agent-app
 /.backups/*
+# Build output for `npm run build:workers`. The Dockerfile builds it inside the
+# image; committing it shipped a stale bundle generated against the old MySQL
+# schema.
+/dist
 /backup
 /coverage
 /documentation
