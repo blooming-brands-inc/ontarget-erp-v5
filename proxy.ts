@@ -36,6 +36,7 @@ const PUBLIC_PATHS = new Set([
   "/platform",
   "/terms",
   "/privacy",
+  "/life-proof",
 ]);
 const PUBLIC_PREFIXES = ["/store", "/brand"];
 
