@@ -24,6 +24,17 @@ async function safeFetch(url: string, options: RequestInit = {}) {
   }
 }
 
+// Pages that stay online before an install is finished: the marketing site, the
+// public storefronts it links to, and the brand assets the press page downloads.
+// The setup gate exists to funnel a fresh install to /setup — not to take the
+// sales site offline because the database has no super admin yet.
+const PUBLIC_PATHS = new Set(["/", "/about", "/careers", "/press", "/platform"]);
+const PUBLIC_PREFIXES = ["/store", "/brand"];
+
+const isPublicPath = (pathname: string) =>
+  PUBLIC_PATHS.has(pathname) ||
+  PUBLIC_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const response = NextResponse.next();
@@ -108,12 +119,17 @@ export async function proxy(request: NextRequest) {
     "</fonts/geist-sans.woff2>; rel=preload; as=font; crossorigin=anonymous"
   );
 
-  // Skip setup check for API routes, static files, and setup page itself
+  // Skip setup check for API routes, static files, the setup page itself, and
+  // the public marketing site. The marketing site is skipped deliberately: it
+  // must render whether or not an admin exists, so it cannot depend on the
+  // internal setup check being reachable (which differs per host - on Netlify
+  // the loopback fetch fails and the gate silently lets everything through).
   if (
     pathname.startsWith("/api") ||
     pathname.startsWith("/_next") ||
     pathname.startsWith("/setup") ||
     pathname.startsWith("/onboarding") ||
+    isPublicPath(pathname) ||
     pathname.includes(".")
   ) {
     return response;
