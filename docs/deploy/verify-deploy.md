@@ -3,8 +3,17 @@
 Run these after a **Deploy** in Coolify finishes, or after the push webhook fires.
 Every command is copy-paste; every "expected" line is what a good deploy prints.
 
-Target: `ontargetbrands.com` on DigitalOcean (`138.197.14.113`, Coolify compose resource
-`xciey7yrswfa9g2jdxjcypqp`).
+Target: `ontargetbrands.com` on DigitalOcean (`138.197.14.113`), Coolify **4.7.10**,
+resource `xciey7yrswfa9g2jdxjcypqp`.
+
+> **This resource is a `dockerfile` build pack, not a compose resource.** Coolify
+> generates its own compose project from the Dockerfile (`com.docker.compose.project`
+> = the uuid), so **`docker-compose.yml` in this repo is not what gets deployed**, and
+> any `healthcheck:` written there is dead config for this resource. The probe has to be
+> set in the Coolify UI — see section 4.
+>
+> It also runs a **single** container: `node server.js`. There is no worker container in
+> production, so `docker-compose.yml`'s `worker` service is not running anywhere.
 
 ---
 
@@ -12,10 +21,10 @@ Target: `ontargetbrands.com` on DigitalOcean (`138.197.14.113`, Coolify compose 
 
 ```bash
 export APP_UUID=xciey7yrswfa9g2jdxjcypqp
-export HOST=138.197.14.113
 export SITE=https://ontargetbrands.com
-export MERGE_SHA=$(git rev-parse --short HEAD)   # run in the repo, on main
-echo "expecting $MERGE_SHA"
+export HEAD_SHA=$(git rev-parse HEAD)          # run in the repo, on main
+export SHORT_SHA=$(git rev-parse --short HEAD)
+echo "expecting ${SHORT_SHA}"
 ```
 
 SSH with the key that already exists:
@@ -26,59 +35,60 @@ ssh -i ~/.ssh/do-hashora root@138.197.14.113
 
 ---
 
-## 1. Wait for the new containers (a build takes ~5–8 minutes)
+## 1. Wait for the new container (a build takes ~5–8 minutes)
 
 ```bash
 docker ps --filter "name=${APP_UUID}" --format '{{.Names}}\t{{.Status}}'
 ```
 
-Expected — two lines, both `Up`, web first:
+Expected — one line, the suffix is the deploy timestamp and changes every deploy:
 
 ```
-web-xciey7yrswfa9g2jdxjcypqp-20261207T231500	Up 2 minutes (health: starting)
-worker-xciey7yrswfa9g2jdxjcypqp-20261207T231500	Up 2 minutes
+xciey7yrswfa9g2jdxjcypqp-20261207T231500	Up 2 minutes (healthy)
 ```
-
-The timestamp suffix changes on every deploy. If the suffix is older than your merge,
-Coolify has not deployed yet: check the resource's Deployments tab.
 
 Poll until the suffix changes:
 
 ```bash
 for i in $(seq 1 40); do
-  docker ps --filter "name=web-${APP_UUID}" --format '{{.Names}} {{.Status}}'
+  docker ps --filter "name=${APP_UUID}" --format '{{.Names}} {{.Status}}'
   sleep 15
 done
 ```
+
+**Fail:** two containers, or the suffix never changes → Coolify has not deployed; check
+the resource's Deployments tab.
 
 ---
 
 ## 2. The running image matches the merge commit
 
 ```bash
-WEB=$(docker ps --filter "name=web-${APP_UUID}" --format '{{.Names}}' | head -1)
+WEB=$(docker ps --filter "name=${APP_UUID}" --format '{{.Names}}' | head -1)
 echo "$WEB"
 docker inspect "$WEB" --format '{{.Config.Image}}'
-docker inspect "$WEB" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}'
 ```
 
-Compose builds a local tag, so `Config.Image` is normally `ontarget-erp-v5:latest` and the
-label may be empty. The authoritative check is the commit the app reports itself:
+Expected — the tag is **the full commit SHA**, so no guessing:
+
+```
+xciey7yrswfa9g2jdxjcypqp:0e3d70e1b9a...  (full 40-char sha)
+```
+
+Compare directly:
+
+```bash
+RUNNING_SHA=$(docker inspect "$WEB" --format '{{.Config.Image}}' | cut -d: -f2)
+[ "$RUNNING_SHA" = "$HEAD_SHA" ] && echo "match $SHORT_SHA" || echo "STALE: running ${RUNNING_SHA:0:7}, expected $SHORT_SHA"
+```
+
+Cross-check what the app reports about itself (needs the image from #307 onward):
 
 ```bash
 curl -sS "${SITE}/api/health" | jq -r '.commit'
 ```
 
-Expected: your merge SHA (or its long form), e.g. `a369578`.
-
-If `.commit` is `null`, the platform injected no commit variable — fall back to the image
-creation time being *after* the merge:
-
-```bash
-docker inspect "$WEB" --format '{{.Created}}'
-```
-
-**Fail:** commit does not match → the deploy is stale, redeploy from the Coolify UI.
+**Fail:** `STALE` → the deploy did not pick up the merge; redeploy from the Coolify UI.
 
 ---
 
@@ -103,20 +113,54 @@ Expected status `200` and body:
 {
   "status": "ok",
   "service": "ontarget-erp-v5",
-  "commit": "<merge sha>",
+  "commit": "<full sha>",
   "uptimeSeconds": 134,
   "checks": { "database": { "ok": true, "latencyMs": 3 } },
   "time": "2026-12-07T23:20:00.000Z"
 }
 ```
 
-**503 with `"status":"degraded"`** means the app cannot reach Postgres: check
-`DATABASE_URL` in the resource's environment and that the database container is up.
+`404` means the deployed image predates #307. `503` with `"status":"degraded"` means the
+app cannot reach Postgres: check `DATABASE_URL` and that the database container is up.
 Do not restart the app first — the database is the suspect.
 
 ---
 
-## 4. Docker health status: healthy
+## 4. Coolify UI: set the health check (this is the only probe that runs)
+
+Application → **Health Checks** (same page as General). Values that match the probe the
+app was built for:
+
+| Field | Value |
+|---|---|
+| Enabled | **on** |
+| Check type | `http` |
+| Scheme | `http` |
+| Host | `localhost` |
+| Port | `3000` |
+| Path | `/api/health` |
+| Method | `GET` |
+| Expected code | `200` |
+| Expected response text | *(empty)* |
+| Interval (seconds) | `30` |
+| Timeout (seconds) | `5` |
+| Retries | `3` |
+| Start period (seconds) | `90` |
+
+Left blank as shipped, the resource has health checks **disabled** with path `/`, port
+empty, interval 5, timeout 5, retries 10, start period 5 — which is why the container
+reports `health=none`.
+
+**Order matters.** These fields are applied by the *next* deploy. If the image currently
+running predates #307, it serves no `/api/health`, so enabling this before deploying would
+mark the next probe unhealthy for the wrong reason. Deploy first, then enable.
+
+`Start period 90` covers `prisma migrate deploy` plus the first cold compile; with the
+default of 5 a slow boot gets marked unhealthy before migrations finish.
+
+---
+
+## 5. Docker health status: healthy
 
 ```bash
 docker inspect "$WEB" --format '{{.State.Health.Status}}'
@@ -124,26 +168,20 @@ docker inspect "$WEB" --format '{{.State.Health.Status}}'
 
 Expected: `healthy`.
 
-`starting` is normal for the first ~90 seconds (`start_period` covers
-`prisma migrate deploy` plus the first cold compile). `unhealthy` after that means the
-probe cannot get a 200 from `/api/health` — read section 3 before touching anything.
+- `none` — Coolify's health check is still disabled (section 4), or the deploy that would
+  have applied it has not run yet. This is the current production state.
+- `starting` — normal for the first 90 seconds after a deploy.
+- `unhealthy` — the probe cannot get a 200 from `/api/health`; read section 3 first.
 
-Probe history, if it is flapping:
+Probe history when it flaps:
 
 ```bash
 docker inspect "$WEB" --format '{{json .State.Health.Log}}' | jq '.[-3:]'
 ```
 
-The worker deliberately has **no** port probe (it serves no HTTP); it is healthy when
-`Up`:
-
-```bash
-docker ps --filter "name=worker-${APP_UUID}" --format '{{.Names}} {{.Status}}'
-```
-
 ---
 
-## 5. Migrations were applied (or already current)
+## 6. Migrations were applied (or already current)
 
 ```bash
 docker logs "$WEB" 2>&1 | grep '\[entrypoint\]'
@@ -173,7 +211,7 @@ migration named in the log; do not edit `_prisma_migrations` by hand.
 
 ---
 
-## 6. The new homepage is what is served
+## 7. The new homepage is what is served
 
 ```bash
 curl -sS -H 'Cache-Control: no-cache' "${SITE}/" -o /tmp/home.html
@@ -203,7 +241,7 @@ re-run section 2.
 
 ---
 
-## 7. Setup stays locked
+## 8. Setup stays locked
 
 ```bash
 curl -sS "${SITE}/api/setup/check" | jq
@@ -215,24 +253,20 @@ page is exposed until they are restored.
 
 ---
 
-## 8. One-shot script
+## 9. One-shot script
 
 ```bash
 #!/usr/bin/env bash
 set -uo pipefail
 APP_UUID=xciey7yrswfa9g2jdxjcypqp
 SITE=https://ontargetbrands.com
-TO=()
-while IFS= read -r line; do TO+=("$line"); done < <(
-  ssh -i ~/.ssh/do-hashora root@138.197.14.113 \
-    "docker ps --filter name=web-${APP_UUID} --format '{{.Names}}' | head -1"
-)
-WEB=${TO[0]:-}
-echo "web container: ${WEB:-NOT FOUND}"
-[ -z "$WEB" ] && { echo "FAIL: no web container for ${APP_UUID}"; exit 1; }
+SSH="ssh -i $HOME/.ssh/do-hashora root@138.197.14.113"
 
-ssh -i ~/.ssh/do-hashora root@138.197.14.113 \
-  "docker inspect '${WEB}' --format 'image={{.Config.Image}} created={{.Created}} health={{.State.Health.Status}}'; docker logs '${WEB}' 2>&1 | grep '\\[entrypoint\\]' | tail -2"
+WEB=$($SSH "docker ps --filter name=${APP_UUID} --format '{{.Names}}' | head -1")
+echo "container: ${WEB:-NOT FOUND}"
+[ -z "$WEB" ] && { echo "FAIL: no container for ${APP_UUID}"; exit 1; }
+
+$SSH "docker inspect '${WEB}' --format 'image={{.Config.Image}} created={{.Created}} health={{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}'; docker logs '${WEB}' 2>&1 | grep '\\[entrypoint\\]' | tail -2"
 
 echo -n "public health: "
 curl -sS -o /tmp/health.json -w '%{http_code}\n' -H 'Cache-Control: no-cache' "${SITE}/api/health"
@@ -244,14 +278,14 @@ for needle in 'Run your whole company in one place' 'We got tired of buying one 
 done
 ```
 
-Expected summary:
+Expected summary, once the health check is enabled and deployed:
 
 ```
-web container: web-xciey7yrswfa9g2jdxjcypqp-20261207T231500
-image=ontarget-erp-v5:latest created=2026-12-07T23:14:52Z health=healthy
+container: xciey7yrswfa9g2jdxjcypqp-20261207T231500
+image=xciey7yrswfa9g2jdxjcypqp:<full sha> created=2026-12-07T23:14:52Z health=healthy
 [entrypoint] migrations up to date
 public health: 200
-{"status":"ok","commit":"a369578","db":{"ok":true,"latencyMs":3}}
+{"status":"ok","commit":"<full sha>","db":{"ok":true,"latencyMs":3}}
 ok   Run your whole company in one place
 ok   We got tired of buying one more tool
 ok   "@type":"FAQPage"
@@ -260,12 +294,14 @@ ok   $999
 
 ---
 
-## 9. If it fails
+## 10. If it fails
 
 | Symptom | First check |
 |---|---|
 | Container restarting (`Restarting (1)`) | `docker logs --tail 60 "$WEB"` — `MODULE_NOT_FOUND` means `dist/` was not copied into the image |
+| Health `unhealthy`, `/api/health` 404 | The running image predates #307; section 2 |
 | Health `unhealthy`, `/api/health` 503 | Database reachable? `DATABASE_URL` correct? (section 3) |
-| Health `starting` for > 5 min | Migrations blocked: section 5, look for `P3009` |
-| Page shows old copy or `$49.99` | Cloudflare cache, or stale image: sections 2 and 6 |
+| Health `starting` for > 5 min | Migrations blocked: section 6, look for `P3009` |
+| Health `none` forever | Coolify health checks still disabled: section 4 |
+| Page shows old copy or `$49.99` | Cloudflare cache, or stale image: sections 2 and 7 |
 | Deploy never starts | The push webhook is not firing; press **Deploy** in Coolify |
