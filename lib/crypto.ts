@@ -1,8 +1,6 @@
 import crypto from "crypto";
+import { getEncryptionKey } from "./encryption-key";
 
-// Use environment variable for encryption key
-const ENCRYPTION_KEY =
-  process.env.ENCRYPTION_KEY || "default-32-character-secret-key!!"; // Must be 32 characters
 const ALGORITHM = "aes-256-cbc";
 const IV_LENGTH = 16;
 
@@ -15,8 +13,7 @@ export function encrypt(text: string): string {
   if (!text) return "";
 
   try {
-    // Ensure key is exactly 32 bytes
-    const key = Buffer.from(ENCRYPTION_KEY.padEnd(32, "0").substring(0, 32));
+    const key = getEncryptionKey();
     const iv = crypto.randomBytes(IV_LENGTH);
     const cipher = crypto.createCipheriv(ALGORITHM, key, iv);
 
@@ -45,7 +42,7 @@ export function decrypt(encryptedText: string): string {
       throw new Error("Invalid encrypted data format");
     }
 
-    const key = Buffer.from(ENCRYPTION_KEY.padEnd(32, "0").substring(0, 32));
+    const key = getEncryptionKey();
     const iv = Buffer.from(parts[0], "hex");
     const encryptedData = parts[1];
 
