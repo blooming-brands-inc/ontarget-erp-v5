@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { validateSessionForAPI, hasRole } from "@/lib/validate-session";
+import { db } from "@/lib/db";
+import { decrypt } from "@/lib/encryption";
 import {
   describeHederaError,
   parseOperatorPrivateKey,
@@ -18,12 +20,46 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { accountId, hexPrivateKey, derPrivateKey, keyType, network } = body;
+    const {
+      accountId: bodyAccountId,
+      hexPrivateKey,
+      derPrivateKey,
+      keyType: bodyKeyType,
+      network: bodyNetwork,
+    } = body;
 
-    const key = hexPrivateKey || derPrivateKey;
+    // Fall back to the saved credentials when the form has none to send. The
+    // form clears private keys after a save (they are never sent back to the
+    // browser), so requiring them here meant "Test Connection" could only ever
+    // work in the same session the key was pasted.
+    let accountId: string | null = bodyAccountId || null;
+    let key: string | null = hexPrivateKey || derPrivateKey || null;
+    let keyType: string | null = bodyKeyType || null;
+    let network: string | null = bodyNetwork || null;
+    let usedStoredCredentials = false;
+
+    if (!accountId || !key) {
+      const stored = await db.hederaSetting.findFirst({
+        where: { scope: "GLOBAL" },
+      });
+
+      if (stored?.hederaAccount && (stored.hederaHexKey || stored.hederaDerKey)) {
+        accountId = decrypt(stored.hederaAccount);
+        key = stored.hederaHexKey
+          ? decrypt(stored.hederaHexKey)
+          : decrypt(stored.hederaDerKey!);
+        keyType = keyType || stored.keyType || "ECDSA";
+        network = network || stored.network || "TESTNET";
+        usedStoredCredentials = true;
+      }
+    }
+
     if (!accountId || !key) {
       return NextResponse.json(
-        { error: "Account ID and a private key (HEX or DER) are required" },
+        {
+          error:
+            "Nothing to test yet — enter an Account ID and private key, or save them first.",
+        },
         { status: 400 }
       );
     }
@@ -96,6 +132,7 @@ export async function POST(request: NextRequest) {
         success: true,
         balance: balanceHbar,
         evmAddress,
+        usedStoredCredentials,
       });
     } catch (err) {
       console.error("Hedera test connection failed:", err);

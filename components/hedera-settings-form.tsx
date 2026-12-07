@@ -24,6 +24,55 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+/**
+ * Read a JSON response without assuming the body *is* JSON.
+ *
+ * A Netlify function that runs past its execution limit answers with an HTML
+ * gateway page (502/504), and an empty body happens too. `response.json()` then
+ * throws `Unexpected token '<', ... is not valid JSON`, which is what surfaced
+ * as the unhelpful "unexpected JSON" error when testing Hedera. This reports the
+ * status and what actually happened instead, and still surfaces the API's own
+ * error string when there is one.
+ */
+async function readJson(response: Response): Promise<Record<string, any>> {
+  const text = await response.text();
+
+  if (!text) {
+    if (!response.ok) throw new Error(friendlyHttpStatus(response.status));
+    return {};
+  }
+
+  let parsed: any;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new Error(
+      `${friendlyHttpStatus(response.status)} The server answered with a non-JSON page instead of an API result.`
+    );
+  }
+
+  if (!response.ok) {
+    const message =
+      typeof parsed?.error === "string"
+        ? parsed.error
+        : friendlyHttpStatus(response.status);
+    const details = typeof parsed?.details === "string" ? ` — ${parsed.details}` : "";
+    throw new Error(`${message}${details}`);
+  }
+
+  return parsed;
+}
+
+function friendlyHttpStatus(status: number): string {
+  if (status === 504 || status === 502) {
+    return `Hedera did not answer in time (HTTP ${status}) — the request hit the function's execution limit. Retry; the first call after a deploy is the slow one.`;
+  }
+  if (status === 401 || status === 403) {
+    return `Not allowed (HTTP ${status}) — this page needs a Super Admin session.`;
+  }
+  return `Request failed (HTTP ${status}).`;
+}
+
 interface HederaSettings {
   configured: boolean;
   isActive: boolean;
@@ -76,10 +125,14 @@ export function HederaSettingsForm() {
       const data = await response.json();
       setSettings(data);
 
-      // Populate form with existing values
-      if (data.topicId) setTopicId(data.topicId);
+      // Populate form with existing values. accountId, evmAddress and keyType
+      // are returned by the GET route because leaving them out is what made
+      // them look unsaved after a refresh: the form was reading fields the API
+      // never sent.
+      setAccountId(data.accountId || "");
+      setTopicId(data.topicId || "");
       setNetwork(data.network || "TESTNET");
-      setIsActive(data.isActive);
+      setIsActive(Boolean(data.isActive));
       if (data.lowBalanceThreshold)
         setLowBalanceThreshold(data.lowBalanceThreshold);
 
@@ -94,39 +147,41 @@ export function HederaSettingsForm() {
     }
   };
 
-  const handleSave = async (options?: { clearSensitive?: boolean }) => {
+  const handleSave = async (options?: {
+    clearSensitive?: boolean;
+    topicIdOverride?: string;
+  }) => {
     const clearSensitive = options?.clearSensitive ?? true;
+    const topicToSave = options?.topicIdOverride ?? topicId;
     setSaving(true);
     try {
-      const response = await fetch("/api/admin/hedera-settings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          accountId: accountId || undefined,
-          hexPrivateKey: hexPrivateKey || undefined,
-          derPrivateKey: derPrivateKey || undefined,
-          derPublicKey: derPublicKey || undefined,
-          evmAddress: evmAddress || undefined,
-          keyType: keyType || undefined,
-          topicId,
-          network,
-          isActive,
-          lowBalanceThreshold: parseFloat(lowBalanceThreshold),
-        }),
-      });
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || "Failed to save settings");
-      }
+      await readJson(
+        await fetch("/api/admin/hedera-settings", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            accountId: accountId || undefined,
+            hexPrivateKey: hexPrivateKey || undefined,
+            derPrivateKey: derPrivateKey || undefined,
+            derPublicKey: derPublicKey || undefined,
+            evmAddress: evmAddress || undefined,
+            keyType: keyType || undefined,
+            topicId: topicToSave,
+            network,
+            isActive,
+            lowBalanceThreshold: parseFloat(lowBalanceThreshold),
+          }),
+        })
+      );
 
       toast.success("Hedera settings saved successfully");
 
-      // Clear sensitive fields optionally
+      // Only the private keys are cleared: they are never sent back to the
+      // browser, and clearing the Account ID made a stored value look lost.
       if (clearSensitive) {
-        setAccountId("");
         setHexPrivateKey("");
         setDerPrivateKey("");
+        setDerPublicKey("");
       }
 
       // Refresh settings
@@ -273,6 +328,54 @@ export function HederaSettingsForm() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
+          {/*
+            The sequence is not discoverable from the buttons: Create Topic
+            signs a transaction with the *saved* credentials, so it cannot work
+            before the first Save. The old copy listed an API payload and a
+            "Use Testnet toggle" that did not exist, which is why the order was
+            guesswork.
+          */}
+          <div className="rounded-lg border bg-muted/30 p-4">
+            <p className="text-sm font-semibold">Setup order — do these in sequence</p>
+            <ol className="mt-2 ml-4 list-decimal space-y-1.5 text-sm text-muted-foreground">
+              <li>
+                Create an account and an <strong>ECDSA</strong> key at
+                portal.hedera.com. Start on Testnet.
+              </li>
+              <li>
+                Paste the <strong>Account ID</strong> and{" "}
+                <strong>HEX private key</strong> below and keep Key Type on ECDSA.
+              </li>
+              <li>
+                Click <strong>Save Configuration</strong>. This encrypts and
+                stores the credentials — every later step reads them from the
+                database.
+              </li>
+              <li>
+                Click <strong>Test Connection</strong>. It proves the key matches
+                the account and shows the HBAR balance. After the first save it
+                works without retyping the key.
+              </li>
+              <li>
+                Click <strong>Create Topic</strong>. It creates the topic on the
+                selected network and saves its ID automatically. You can also
+                paste an existing Topic ID and save.
+              </li>
+              <li>
+                Turn on <strong>Enable Hedera anchoring</strong> and click{" "}
+                <strong>Save Configuration</strong> once more. Nothing is anchored
+                until this is on.
+              </li>
+            </ol>
+            <p className="mt-3 text-xs text-muted-foreground">
+              <strong>Derive EVM</strong> is optional and can be clicked any time
+              after the key is saved — it fills the EVM address from the ECDSA
+              key (Test Connection does it too). If you switch networks, save
+              first and then create a new topic: a Testnet topic does not exist
+              on Mainnet.
+            </p>
+          </div>
+
           {!settings?.configured && (
             <Alert>
               <AlertDescription>
@@ -379,17 +482,15 @@ export function HederaSettingsForm() {
                         }),
                       });
 
-                      if (!response.ok) {
-                        const err = await response.json().catch(() => ({}));
-                        throw Object.assign(
-                          new Error(err.error || "Failed to create topic"),
-                          { description: err.details as string | undefined }
-                        );
-                      }
-
-                      const data = await response.json();
+                      const data = await readJson(response);
                       setTopicId(data.topicId);
                       toast.success(`Created topic ${data.topicId}`);
+
+                      // Persist it immediately. The topic used to live only in
+                      // React state, so a refresh (or a later save with an empty
+                      // field) silently lost it — the production row had
+                      // topicId: null after a topic had been created.
+                      await handleSave({ topicIdOverride: data.topicId });
                     } catch (err) {
                       console.error("Failed to create topic:", err);
                       toast.error(
@@ -532,6 +633,25 @@ export function HederaSettingsForm() {
             </div>
           </div>
 
+          {/* Activation. This switch did not exist: the form tracked isActive
+              and sent it on save, but nothing in the UI could set it, so the
+              integration could never be turned on from this page. */}
+          <div className="flex items-start justify-between gap-4 rounded-lg border p-4">
+            <div className="space-y-1">
+              <Label htmlFor="hedera-active">Enable Hedera anchoring</Label>
+              <p className="text-xs text-muted-foreground">
+                When on, new records are hashed and anchored to the Topic above.
+                Needs a saved Account ID, private key and Topic ID. Click Save
+                after switching this on.
+              </p>
+            </div>
+            <Switch
+              id="hedera-active"
+              checked={isActive}
+              onCheckedChange={(val) => setIsActive(Boolean(val))}
+            />
+          </div>
+
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-2 w-full">
               <Button
@@ -554,12 +674,7 @@ export function HederaSettingsForm() {
                       }
                     );
 
-                    if (!response.ok) {
-                      const err = await response.json();
-                      throw new Error(err.error || "Connection test failed");
-                    }
-
-                    const data = await response.json();
+                    const data = await readJson(response);
                     setTestBalance(data.balance);
 
                     // Server-supplied evmAddress if available
