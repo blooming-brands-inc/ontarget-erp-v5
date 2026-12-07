@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { validateSessionForAPI } from "@/lib/validate-session";
 import { clearPricingCache } from "@/lib/pricing";
+import { annualMonthlyEquivalent, roundMoney } from "@/lib/fees";
 
 export async function GET() {
   try {
@@ -36,6 +37,9 @@ const NUMERIC_FIELDS = [
 ] as const;
 
 type NumericField = (typeof NUMERIC_FIELDS)[number];
+
+/** Fields measured as a percentage, validated 0–100. */
+const FEE_PERCENT_FIELDS = new Set<NumericField>(["transactionFeePercent"]);
 
 export async function POST(req: NextRequest) {
   try {
@@ -86,7 +90,27 @@ export async function POST(req: NextRequest) {
           { status: 400 }
         );
       }
+      if (value < 0) {
+        return NextResponse.json(
+          { error: `${field} cannot be negative` },
+          { status: 400 }
+        );
+      }
+      if (FEE_PERCENT_FIELDS.has(field) && value > 100) {
+        return NextResponse.json(
+          { error: `${field} must be between 0 and 100` },
+          { status: 400 }
+        );
+      }
       updates[field] = value;
+    }
+
+    // The per-month figure for annual billing is derived, never trusted from
+    // the client: annualPrice / 12 is what the pricing page advertises and what
+    // the annual checkout compares against.
+    if (updates.annualPrice !== undefined) {
+      updates.annualPrice = roundMoney(updates.annualPrice);
+      updates.annualPriceMonthly = annualMonthlyEquivalent(updates.annualPrice);
     }
 
     // Only the promo price may be cleared.

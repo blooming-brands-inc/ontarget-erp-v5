@@ -1,13 +1,41 @@
 import { db } from "./db";
+import { getPlanPricing } from "./pricing";
+import { PLAN_PRICING, type PlanType } from "./plan-limits";
+import { computeFeeCents } from "./fees";
 
 /**
- * Platform fee percentages by plan
+ * The platform fee is stored on the plan's pricing row (`transactionFeePercent`
+ * and `transactionFeeFixed`), which is what the super admin edits in pricing
+ * management. Falling back to the compiled defaults only matters before a row
+ * exists.
+ *
+ * This used to read a hardcoded `PLATFORM_FEE_BY_PLAN` map (Essential 3.9,
+ * Growth 3.5, Enterprise 3.2), so a fee saved in pricing management changed the
+ * landing page but not the amount actually withheld. The fixed component was
+ * not charged at all.
  */
-const PLATFORM_FEE_BY_PLAN: Record<string, number> = {
-  Essential: 3.9,
-  Growth: 3.5,
-  Enterprise: 3.2,
-};
+async function resolvePlatformFee(planName: string): Promise<{
+  percent: number;
+  fixed: number;
+}> {
+  const configured = await getPlanPricing(planName as PlanType);
+  if (configured) {
+    return {
+      percent: configured.transactionFeePercent ?? 0,
+      fixed: configured.transactionFeeFixed ?? 0,
+    };
+  }
+
+  const fallback = PLAN_PRICING[planName as PlanType];
+  if (fallback && typeof fallback.transactionFeePercent === "number") {
+    return {
+      percent: fallback.transactionFeePercent,
+      fixed: fallback.transactionFeeFixed ?? 0,
+    };
+  }
+
+  return { percent: 0, fixed: 0 };
+}
 
 /**
  * Calculate platform fee for a storefront transaction
@@ -20,6 +48,7 @@ export async function calculatePlatformFee(
   amountInCents: number
 ): Promise<{
   feePercent: number;
+  feeFixed: number;
   feeAmountCents: number;
   netAmountCents: number;
   planName: string;
@@ -46,9 +75,10 @@ export async function calculatePlatformFee(
   // Check for custom platform fee override
   if (company.customPlatformFeePercent !== null) {
     const feePercent = Number(company.customPlatformFeePercent);
-    const feeAmountCents = Math.round(amountInCents * (feePercent / 100));
+    const feeAmountCents = computeFeeCents(amountInCents, feePercent, 0);
     return {
       feePercent,
+      feeFixed: 0,
       feeAmountCents,
       netAmountCents: amountInCents - feeAmountCents,
       planName: "Custom",
@@ -61,18 +91,18 @@ export async function calculatePlatformFee(
     throw new Error(`No active subscription found for company: ${companyId}`);
   }
 
-  // Get platform fee based on plan name (plan is an enum field)
   const planName = subscription.plan;
-  const feePercent = PLATFORM_FEE_BY_PLAN[planName] || 0;
+  const { percent, fixed } = await resolvePlatformFee(planName);
 
-  if (feePercent === 0) {
+  if (percent === 0 && fixed === 0) {
     console.warn(`No platform fee configured for plan: ${planName}`);
   }
 
-  const feeAmountCents = Math.round(amountInCents * (feePercent / 100));
+  const feeAmountCents = computeFeeCents(amountInCents, percent, fixed);
 
   return {
-    feePercent,
+    feePercent: percent,
+    feeFixed: fixed,
     feeAmountCents,
     netAmountCents: amountInCents - feeAmountCents,
     planName,
@@ -117,6 +147,7 @@ export async function getPlatformFeeInfo(companyId: string): Promise<{
   accountStatus: string | null;
   willChargeFee: boolean;
   feePercent: number;
+  feeFixed: number;
   planName: string;
 }> {
   const company = await db.company.findUnique({
@@ -141,24 +172,26 @@ export async function getPlatformFeeInfo(companyId: string): Promise<{
     !!company.stripeConnectedAccountId &&
     company.stripeAccountStatus === "active";
 
-  const willChargeFee = !hasConnectedAccount;
+  const subscription = company.subscriberSubscriptions[0];
+  const planName = subscription?.plan ?? "NONE";
 
   let feePercent = 0;
-  let planName = "Unknown";
+  let feeFixed = 0;
 
   if (company.customPlatformFeePercent !== null) {
     feePercent = Number(company.customPlatformFeePercent);
-    planName = "Custom";
-  } else if (company.subscriberSubscriptions[0]) {
-    planName = company.subscriberSubscriptions[0].plan;
-    feePercent = PLATFORM_FEE_BY_PLAN[planName] || 0;
+  } else if (subscription) {
+    const resolved = await resolvePlatformFee(planName);
+    feePercent = resolved.percent;
+    feeFixed = resolved.fixed;
   }
 
   return {
     hasConnectedAccount,
     accountStatus: company.stripeAccountStatus,
-    willChargeFee,
+    willChargeFee: !hasConnectedAccount,
     feePercent,
+    feeFixed,
     planName,
   };
 }

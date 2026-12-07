@@ -10,6 +10,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
+import { TRIAL_PERIOD_DAYS } from "@/lib/plan-limits";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -61,7 +62,7 @@ const subscriberSchema = z
     trialDays: z
       .number()
       .min(0, "Trial days must be at least 0")
-      .max(365, "Trial days cannot exceed 365"),
+      .max(TRIAL_PERIOD_DAYS, `Trial cannot exceed ${TRIAL_PERIOD_DAYS} days`),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "Passwords don't match",
@@ -478,14 +479,14 @@ export function AddSubscriberSheet({
                 id="trialDays"
                 type="number"
                 value={formData.trialDays}
+                min={0}
+                max={TRIAL_PERIOD_DAYS}
                 onChange={(e) =>
                   setFormData({
                     ...formData,
                     trialDays: parseInt(e.target.value) || 0,
                   })
                 }
-                min={0}
-                max={365}
                 disabled={isSubmitting}
                 className={validationErrors.trialDays ? "border-red-500" : ""}
               />
@@ -494,6 +495,10 @@ export function AddSubscriberSheet({
                   {validationErrors.trialDays}
                 </p>
               )}
+              <p className="text-xs text-muted-foreground">
+                The platform offers {TRIAL_PERIOD_DAYS} days. Longer trials are
+                refused, not shortened.
+              </p>
               <p className="text-xs text-gray-500">
                 Default is 30 days. Set to 0 for no trial.
               </p>
