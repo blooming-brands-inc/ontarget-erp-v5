@@ -1,5 +1,10 @@
 import { getAllPlanPricing } from "@/lib/pricing";
-import { PLAN_LIMITS, PLAN_PRICING, type PlanType } from "@/lib/plan-limits";
+import {
+  PLAN_LIMITS,
+  PLAN_PRICING,
+  getTotalUserLimit,
+  type PlanType,
+} from "@/lib/plan-limits";
 import { SiteHeader } from "@/components/stitch/site-header";
 import { Hero } from "@/components/stitch/hero";
 import { TrustChain } from "@/components/stitch/trust-chain";
@@ -22,25 +27,26 @@ const PLAN_SUMMARY: Record<string, string> = {
   GROWTH:
     "Adds two more companies and room for a larger team. Each company keeps its own books, staff and customers under the same login.",
   ENTERPRISE:
-    "Unlimited companies, 25 seats included and 1 TB of storage, with additional seats billed in bands.",
+    "Unlimited companies, 25 seats included and 1 TB of storage.",
 };
 
 type PricingRow = Awaited<ReturnType<typeof getAllPlanPricing>>[number];
 
 function describeLimits(plan: PlanType) {
   const limits = PLAN_LIMITS[plan];
-  const users =
-    limits.adminAccounts +
-    limits.managerAccounts +
-    limits.staffAccounts +
-    limits.contractorAccounts +
-    limits.supplierAccounts;
+  // Same helper the staff route enforces with (`app/api/workforce/staff`), so a
+  // card can never advertise a seat count the API will not grant.
+  const users = getTotalUserLimit(plan);
 
   const companies =
     limits.companies === Infinity ? "Unlimited entities" : `${limits.companies} ${limits.companies === 1 ? "entity" : "entities"}`;
 
+  // Enterprise sells seats above the included 25; calling the included ones a flat
+  // cap made the top plan read as smaller than Growth, which allows 50.
   const userLabel =
-    users === Infinity ? "unlimited users" : `${users} users`;
+    users === Infinity
+      ? "unlimited users"
+      : `${users} users${plan === "ENTERPRISE" ? " included" : ""}`;
 
   const storage =
     limits.storageGB === Infinity
