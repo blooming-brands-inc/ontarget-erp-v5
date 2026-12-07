@@ -125,7 +125,7 @@ export async function GET(request: NextRequest) {
                 <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
                   <h2 style="color: #d32f2f;">Your Account Has Been Suspended</h2>
                   <p>Hi ${user.name || "there"},</p>
-                  <p>Your 14-day free trial has expired and your invoice remains unpaid. As a result, your company account has been temporarily suspended.</p>
+                  <p>Your 30-day free trial has expired and your invoice remains unpaid. As a result, your company account has been temporarily suspended.</p>
                   
                   <div style="background: #fff3e0; border-left: 4px solid #ff9800; padding: 20px; margin: 20px 0;">
                     <h3 style="margin-top: 0; color: #e65100;">What This Means</h3>

@@ -44,7 +44,7 @@ export const HeroBanner: React.FC = () => {
         </div>
 
         <p className="mt-12 text-lg opacity-80">
-          No credit card required for 14 days trial offer • Instant setup •
+          No credit card required for 30 days trial offer • Instant setup •
           Powered by AI
         </p>
       </div>

@@ -46,7 +46,7 @@ export function ModernHero() {
             {/* Feature pills */}
             <div className="flex flex-wrap gap-3 mb-10">
               {[
-                { icon: Zap, text: "14-day free trial" },
+                { icon: Zap, text: "30-day free trial" },
                 { icon: TrendingUp, text: "Setup in minutes" },
                 { icon: Sparkles, text: "AI-powered" },
               ].map((item, i) => (

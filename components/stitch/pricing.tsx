@@ -50,7 +50,7 @@ export function Pricing({ plans }: { plans: PlanCard[] }) {
               id="pricing-heading"
               className="font-ot-display text-ot-headline-sm text-ot-fg md:text-ot-headline"
             >
-              Start with a 14-day verified trial
+              Start with a 30-day verified trial
             </h2>
           </div>
 

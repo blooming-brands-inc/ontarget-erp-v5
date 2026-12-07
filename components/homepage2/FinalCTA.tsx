@@ -55,7 +55,7 @@ export function FinalCTA() {
         <div className="mt-12 grid grid-cols-1 sm:grid-cols-3 gap-8 max-w-4xl mx-auto">
           {[
             { label: "Setup Time", value: "< 5 minutes" },
-            { label: "Trial Period", value: "14 days free" },
+            { label: "Trial Period", value: "30 days free" },
             { label: "Support", value: "24/7 available" },
           ].map((stat, i) => (
             <div key={i} className="text-center">
