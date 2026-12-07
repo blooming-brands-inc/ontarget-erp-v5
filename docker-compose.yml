@@ -12,7 +12,13 @@ services:
 
   worker:
     image: ${DOCKER_REGISTRY:-}ontarget-erp-v5:latest
-    build: .
+    # No `build:` here on purpose. The worker runs the exact same image as `web`
+    # and only overrides the command, but having a build section made Compose
+    # run the whole Dockerfile twice per deploy (npm ci + prisma generate +
+    # next build + build:workers, ~4 minutes each on this droplet).
+    # `pull_policy: never` keeps Compose from trying to fetch this local-only
+    # tag from a registry during `up`.
+    pull_policy: never
     command: ["node", "./dist/lib/frontstore/v6-job-worker.js"]
     environment:
       - NODE_ENV=production
