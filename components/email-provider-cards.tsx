@@ -55,6 +55,28 @@ interface ProviderConfig {
   isGmail?: boolean; // Flag to indicate Gmail SMTP preset
 }
 
+/**
+ * Read a response body without assuming it is JSON.
+ *
+ * A Netlify function that runs past its execution limit answers with an HTML
+ * error page. Calling response.json() on that throws, and the operator saw only
+ * "Failed to test connection" — never the timeout that actually happened.
+ */
+async function readResponseBody(
+  response: Response
+): Promise<{ error?: string; message?: string }> {
+  const raw = await response.text().catch(() => "");
+  try {
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {
+      error: response.ok
+        ? undefined
+        : `The server returned a non-JSON page (HTTP ${response.status}) — usually a function timeout. Retry in a moment.`,
+    };
+  }
+}
+
 const PROVIDERS: ProviderConfig[] = [
   {
     id: "nodemailer",
@@ -380,10 +402,13 @@ export function EmailProviderCards({ userRole }: EmailProviderCardsProps) {
         body: JSON.stringify(config),
       });
 
-      const data = await response.json();
+      const data = await readResponseBody(response);
 
       if (response.ok) {
-        setTestResult({ success: true, message: "Connection successful!" });
+        setTestResult({
+          success: true,
+          message: data.message || "Connection successful!",
+        });
         setTestSuccess(true);
         toast.success("Email provider connection successful!");
       } else {
@@ -456,7 +481,7 @@ export function EmailProviderCards({ userRole }: EmailProviderCardsProps) {
         body: JSON.stringify(config),
       });
 
-      const data = await response.json();
+      const data = await readResponseBody(response);
 
       if (response.ok) {
         toast.success("Email provider settings saved and activated!");
@@ -1399,8 +1424,9 @@ export function EmailProviderCards({ userRole }: EmailProviderCardsProps) {
                   >
                     SES → Verified Identities
                   </a>
-                  . Note: New accounts start in sandbox mode with sending
-                  limits.
+                  . Paste IAM access keys — the ERP derives the SES SMTP
+                  password from the secret key automatically. Note: New accounts
+                  start in sandbox mode with sending limits.
                 </AlertDescription>
               </Alert>
             </div>

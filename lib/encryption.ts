@@ -116,6 +116,22 @@ export function decrypt(encryptedText: string): string {
 }
 
 /**
+ * Decrypt a value that may or may not be encrypted.
+ *
+ * Settings forms send what the operator just typed (plaintext), while a value
+ * loaded from the database arrives encrypted. A test endpoint can receive
+ * either, so it needs one helper instead of a bare try/catch. A value that does
+ * look encrypted still throws if it cannot be decrypted — that means the key is
+ * wrong, and silently treating ciphertext as the secret would produce a
+ * confusing "invalid credentials" from the provider instead.
+ */
+export function tryDecrypt(value: string | null | undefined): string {
+  if (!value) return "";
+  if (!value.includes(":")) return value;
+  return decrypt(value);
+}
+
+/**
  * Hash sensitive data (one-way, cannot be decrypted)
  * Useful for comparing secrets without storing plain text
  */
