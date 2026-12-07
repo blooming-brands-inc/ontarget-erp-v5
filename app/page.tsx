@@ -27,7 +27,7 @@ const PLAN_SUMMARY: Record<string, string> = {
   GROWTH:
     "Adds two more companies and room for a larger team. Each company keeps its own books, staff and customers under the same login.",
   ENTERPRISE:
-    "Unlimited companies, 25 seats included and 1 TB of storage.",
+    "Ten companies, 100 users included and 1 TB of storage, with more seats available in bands up to 250.",
 };
 
 type PricingRow = Awaited<ReturnType<typeof getAllPlanPricing>>[number];

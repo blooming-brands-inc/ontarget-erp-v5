@@ -31,7 +31,7 @@ export function PricingCards({ pricingMap }: PricingCardsProps) {
       description: "For growing businesses",
       popular: true,
       features: [
-        "Unlimited company workspaces",
+        "Up to 10 company workspaces",
         "Advanced AI features",
         "Priority support",
         "Custom branding",
