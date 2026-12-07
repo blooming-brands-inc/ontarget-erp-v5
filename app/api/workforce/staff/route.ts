@@ -238,98 +238,116 @@ export async function POST(request: NextRequest): Promise<Response> {
     // Hash the password
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // Create the user
-    const newUser = await db.user.create({
-      data: {
-        name,
-        email,
-        password: hashedPassword,
-        role: "STAFF", // Staff members get STAFF role (not ERP_CUSTOMER)
-        plan: "COMPANY_STAFF", // Staff are on company staff subscription plan
-        emailVerified: new Date(), // Auto-verify staff members created by admins
-        addressLine1: addressLine1 || undefined,
-        addressLine2: addressLine2 || undefined,
-        city: city || undefined,
-        state: state || undefined,
-        country: country || undefined,
-        postalCode: postalCode || undefined,
-      },
-    });
-
-    // Create staff member linked to the company
-    const staff = await db.companyStaff.create({
-      data: {
-        companyId,
-        userId: newUser.id,
-        role, // Company role (ADMIN, MANAGER, STAFF, CONTRACTOR)
-        jobTitle, // Job title (SALES_REP, CUSTOMER_SERVICE, etc.)
-        employmentType,
-        payRate:
-          payRate !== undefined && payRate !== ""
-            ? parseFloat(payRate as string)
-            : undefined,
-        status: "ACTIVE",
-        hireDate: new Date(),
-        isFeatured: isFeatured || false,
-        bio: bio || null,
-        displayOrder: displayOrder || 0,
-        city: city || undefined,
-        state: state || undefined,
-        country: country || undefined,
-      },
-      include: {
-        user: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            image: true,
-          },
-        },
-      },
-    });
-
-    // Create audit log entry
-    await createAuditLog({
-      action: AUDIT_ACTIONS.STAFF_MEMBER_ADDED,
-      userId,
-      companyId,
-      entityType: ENTITY_TYPES.STAFF_MEMBER,
-      entityId: staff.id,
-      description: `Added staff member: ${name} (${email}) with role ${role}`,
-      metadata: {
-        staffName: name,
-        staffEmail: email,
-        role,
-        jobTitle,
-        employmentType,
-      },
-    });
-
-    // Create onboarding token (expires in 48 hours)
+    // Account, staff record and onboarding token are one unit. Written one at a
+    // time, a failure after the user row left a staff member with no role or no
+    // onboarding link, and retrying then failed on the duplicate email, so the
+    // record could never be completed from the UI.
     const expiresAt = new Date();
     expiresAt.setHours(expiresAt.getHours() + 48); // 48 hours from now
 
-    const onboardingToken = await db.onboardingToken.create({
-      data: {
-        staffId: staff.id,
-        expiresAt,
-      },
-    });
+    const { newUser, staff, onboardingToken } = await db.$transaction(
+      async (tx) => {
+        const createdUser = await tx.user.create({
+          data: {
+            name,
+            email,
+            password: hashedPassword,
+            role: "STAFF", // Staff members get STAFF role (not ERP_CUSTOMER)
+            plan: "COMPANY_STAFF", // Staff are on company staff subscription plan
+            emailVerified: new Date(), // Auto-verify staff members created by admins
+            addressLine1: addressLine1 || undefined,
+            addressLine2: addressLine2 || undefined,
+            city: city || undefined,
+            state: state || undefined,
+            country: country || undefined,
+            postalCode: postalCode || undefined,
+          },
+        });
 
-    // Audit: onboarding token created for new staff
-    await createAuditLog({
-      action: AUDIT_ACTIONS.ONBOARDING_TOKEN_CREATED,
-      userId,
-      companyId,
-      entityType: ENTITY_TYPES.STAFF_MEMBER,
-      entityId: staff.id,
-      description: `Created onboarding token for ${name} (${email})`,
-      metadata: {
-        token: onboardingToken.token,
-        expiresAt: onboardingToken.expiresAt.toISOString(),
-      },
-    });
+        const createdStaff = await tx.companyStaff.create({
+          data: {
+            companyId,
+            userId: createdUser.id,
+            role, // Company role (ADMIN, MANAGER, STAFF, CONTRACTOR)
+            jobTitle, // Job title (SALES_REP, CUSTOMER_SERVICE, etc.)
+            employmentType,
+            payRate:
+              payRate !== undefined && payRate !== ""
+                ? parseFloat(payRate as string)
+                : undefined,
+            status: "ACTIVE",
+            hireDate: new Date(),
+            isFeatured: isFeatured || false,
+            bio: bio || null,
+            displayOrder: displayOrder || 0,
+            city: city || undefined,
+            state: state || undefined,
+            country: country || undefined,
+          },
+          include: {
+            user: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+                image: true,
+              },
+            },
+          },
+        });
+
+        const token = await tx.onboardingToken.create({
+          data: {
+            staffId: createdStaff.id,
+            expiresAt,
+          },
+        });
+
+        return {
+          newUser: createdUser,
+          staff: createdStaff,
+          onboardingToken: token,
+        };
+      }
+    );
+
+    // Audit writes are not allowed to turn a successful create into an error.
+    try {
+      await createAuditLog({
+        action: AUDIT_ACTIONS.STAFF_MEMBER_ADDED,
+        userId,
+        companyId,
+        entityType: ENTITY_TYPES.STAFF_MEMBER,
+        entityId: staff.id,
+        description: `Added staff member: ${name} (${email}) with role ${role}`,
+        metadata: {
+          staffName: name,
+          staffEmail: email,
+          role,
+          jobTitle,
+          employmentType,
+        },
+      });
+    } catch (auditError) {
+      console.error("Audit log failed for staff creation:", auditError);
+    }
+
+    try {
+      await createAuditLog({
+        action: AUDIT_ACTIONS.ONBOARDING_TOKEN_CREATED,
+        userId,
+        companyId,
+        entityType: ENTITY_TYPES.STAFF_MEMBER,
+        entityId: staff.id,
+        description: `Created onboarding token for ${name} (${email})`,
+        metadata: {
+          token: onboardingToken.token,
+          expiresAt: onboardingToken.expiresAt.toISOString(),
+        },
+      });
+    } catch (auditError) {
+      console.error("Audit log failed for onboarding token:", auditError);
+    }
 
     // Send welcome email with onboarding link
     let emailSent: boolean = false;

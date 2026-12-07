@@ -611,15 +611,20 @@ export async function POST(req: NextRequest) {
       console.warn("[Project Folder] Failed to ensure project folder:", e);
     }
 
-    // Create audit log
-    await createAuditLog({
-      userId,
-      companyId,
-      action: "PROJECT_CREATED",
-      entityType: "Project",
-      entityId: project.id,
-      description: `Created project: ${name} in team ${team.name}`,
-    });
+    // Create audit log. A failed write here must not report the whole create as
+    // failed — the project row already exists.
+    try {
+      await createAuditLog({
+        userId,
+        companyId,
+        action: "PROJECT_CREATED",
+        entityType: "Project",
+        entityId: project.id,
+        description: `Created project: ${name} in team ${team.name}`,
+      });
+    } catch (auditError) {
+      console.error("Audit log failed for project creation:", auditError);
+    }
 
     return NextResponse.json({
       success: true,
