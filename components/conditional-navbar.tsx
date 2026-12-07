@@ -6,7 +6,7 @@ import { Navbar } from "@/components/navbar";
 export function ConditionalNavbar() {
   const pathname = usePathname();
   const isHomepage = pathname === "/";
-  const isSetup = pathname === "/setup";
+  const isSetup = pathname === "/hashora-corp";
   const isDashboard = pathname?.startsWith("/dashboard");
   const isStorefront = pathname?.startsWith("/store");
 
