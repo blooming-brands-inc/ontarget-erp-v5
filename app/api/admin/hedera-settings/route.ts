@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { validateSessionForAPI, hasRole } from "@/lib/validate-session";
 import { db } from "@/lib/db";
-import { encrypt } from "@/lib/encryption";
+import { decrypt, encrypt } from "@/lib/encryption";
 import { Decimal } from "@prisma/client/runtime/library";
 
 /**
@@ -35,7 +35,20 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    // Don't return encrypted credentials
+    // The account ID is not a secret — it is the public identifier the ledger
+    // prints on every transaction — and the form needs it back after a refresh.
+    // A decrypt failure must not take down the settings page, so it degrades to
+    // null and the form shows the field empty.
+    let accountId: string | null = null;
+    try {
+      if (setting.hederaAccount) accountId = decrypt(setting.hederaAccount);
+    } catch (error) {
+      console.warn("Could not decrypt stored Hedera account id:", error);
+    }
+
+    // Private keys are never returned, only whether they exist. evmAddress and
+    // keyType used to be omitted here, which is why both cleared themselves on
+    // every page refresh: the form reads them from this response.
     return NextResponse.json({
       configured: !!(
         setting?.hederaAccount &&
@@ -43,7 +56,13 @@ export async function GET(request: NextRequest) {
       ),
       isActive: setting.isActive,
       network: setting.network || "TESTNET",
+      accountId,
       topicId: setting.topicId,
+      evmAddress: setting.evmAddress,
+      keyType: setting.keyType,
+      hasHexKey: !!setting.hederaHexKey,
+      hasDerKey: !!setting.hederaDerKey,
+      hasDerPublicKey: !!setting.hederaDerPub,
       currentBalance: setting.currentBalance?.toString(),
       lowBalanceThreshold: setting.lowBalanceThreshold.toString(),
       lastBalanceCheck: setting.lastBalanceCheck,
@@ -93,22 +112,39 @@ export async function POST(request: NextRequest) {
       lowBalanceThreshold,
     } = body;
 
-    // Validate required fields if activating
-    const hasAnyKey = !!(hexPrivateKey || derPrivateKey);
-    if (isActive && (!accountId || !hasAnyKey || !topicId)) {
-      return NextResponse.json(
-        {
-          error:
-            "Account ID, a Private Key (HEX or DER), and Topic ID are required when enabling Hedera",
-        },
-        { status: 400 }
-      );
-    }
-
-    // Find existing setting or create new
+    // Find existing setting first: credentials already in the database count
+    // towards the "can be enabled" check. Without this, turning the integration
+    // on after a page refresh always failed, because the form (correctly) does
+    // not have the stored private key to resend — the operator had to paste the
+    // key in again just to flip a switch.
     let setting = await db.hederaSetting.findFirst({
       where: { scope: "GLOBAL" },
     });
+
+    const willHaveAccount = !!accountId || !!setting?.hederaAccount;
+    const willHaveKey =
+      !!(hexPrivateKey || derPrivateKey) ||
+      !!(setting?.hederaHexKey || setting?.hederaDerKey);
+    const willHaveTopic = !!topicId || !!setting?.topicId;
+
+    if (isActive) {
+      // Name what is missing instead of one blanket sentence: the three fields
+      // have different fixes (portal account, key file, Create Topic button).
+      const missing: string[] = [];
+      if (!willHaveAccount) missing.push("Hedera Account ID");
+      if (!willHaveKey) missing.push("Private Key (HEX or DER)");
+      if (!willHaveTopic) missing.push("Topic ID (use Create Topic)");
+
+      if (missing.length > 0) {
+        return NextResponse.json(
+          {
+            error: `Cannot enable Hedera yet — missing: ${missing.join(", ")}.`,
+            missing,
+          },
+          { status: 400 }
+        );
+      }
+    }
 
     const updateData: {
       network?: "TESTNET" | "PREVIEWNET" | "MAINNET";
