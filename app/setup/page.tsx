@@ -7,6 +7,7 @@ import {
   Eye,
   EyeOff,
   Loader2,
+  Lock,
   Rocket,
   ShieldCheck,
   User,
@@ -95,6 +96,7 @@ export default function SetupPage() {
     payRate: "",
   });
   const [error, setError] = useState("");
+  const [setupLocked, setSetupLocked] = useState(false);
   const [databaseNotice, setDatabaseNotice] = useState("");
   const [schemaState, setSchemaState] = useState<
     "ready" | "uninitialized" | "unavailable" | null
@@ -106,6 +108,17 @@ export default function SetupPage() {
       try {
         const response = await fetch("/api/setup/check");
         const data = await response.json().catch(() => ({}));
+
+        // A deployment that sets ADMIN_EMAIL and ADMIN_PASSWORD owns the super
+        // admin: the wizard must not offer to create another one.
+        if (data.setupLocked) {
+          setSetupLocked(true);
+          if (data.error) {
+            setDatabaseNotice(String(data.error));
+          }
+          setIsChecking(false);
+          return;
+        }
 
         if (response.ok && data.hasSetup) {
           // Setup already complete, redirect to home
@@ -216,6 +229,41 @@ export default function SetupPage() {
               <p className="font-ot-body text-ot-body text-ot-fg-muted">
                 Checking setup status…
               </p>
+            </div>
+          ) : setupLocked ? (
+            <div className="rounded-ot-md border border-ot-line bg-ot-surface-1 p-6">
+              <div className="flex items-start gap-3">
+                <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-ot-sm bg-ot-accent-soft text-ot-accent-soft-fg">
+                  <Lock aria-hidden="true" className="h-4 w-4" />
+                </span>
+                <div>
+                  <h1 className="font-ot-display text-ot-title text-ot-fg">
+                    Setup is managed by configuration
+                  </h1>
+                  <p className="mt-2 max-w-prose font-ot-body text-ot-body text-ot-fg-muted">
+                    This installation provisions its Super Admin from{" "}
+                    <code className="font-ot-mono text-ot-label">ADMIN_EMAIL</code>{" "}
+                    and{" "}
+                    <code className="font-ot-mono text-ot-label">ADMIN_PASSWORD</code>
+                    . Sign in with those credentials. The first-run wizard is
+                    disabled while both variables are set — remove them and
+                    restart to run it instead.
+                  </p>
+                  {databaseNotice ? (
+                    <p role="alert" className={`mt-4 ${ERROR_CLASS}`}>
+                      {databaseNotice}
+                    </p>
+                  ) : null}
+                  <p className="mt-3">
+                    <a
+                      href="/login"
+                      className="inline-flex items-center gap-2 rounded-ot-sm bg-ot-accent px-4 py-2 font-ot-display text-ot-label text-ot-on-accent transition-colors duration-[120ms] hover:bg-ot-inverse hover:text-ot-on-inverse focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ot-accent"
+                    >
+                      Continue to sign in
+                    </a>
+                  </p>
+                </div>
+              </div>
             </div>
           ) : (
             <>

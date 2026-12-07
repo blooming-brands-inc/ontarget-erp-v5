@@ -1,8 +1,39 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { ensureEnvSuperAdmin } from "@/lib/bootstrap-admin";
 import { getSchemaState } from "@/lib/db-init";
+import { isEnvAdminConfigured } from "@/lib/env-admin";
 
 export async function GET() {
+  // A deployment that supplies ADMIN_EMAIL/ADMIN_PASSWORD owns its super admin:
+  // the account is provisioned here (idempotently, once per process) and the
+  // wizard is reported as locked so it can never create a second one.
+  if (isEnvAdminConfigured()) {
+    const bootstrap = await ensureEnvSuperAdmin();
+
+    if (bootstrap.status === "failed") {
+      return NextResponse.json(
+        {
+          hasSetup: false,
+          needsSetup: false,
+          setupLocked: true,
+          managedBy: "env",
+          schema: "unavailable",
+          error: `Setup is managed by ADMIN_EMAIL and ADMIN_PASSWORD, but the super admin could not be provisioned: ${bootstrap.error}`,
+        },
+        { status: 503 }
+      );
+    }
+
+    return NextResponse.json({
+      hasSetup: true,
+      needsSetup: false,
+      setupLocked: true,
+      managedBy: "env",
+      schema: await getSchemaState(),
+    });
+  }
+
   try {
     const schema = await getSchemaState();
 

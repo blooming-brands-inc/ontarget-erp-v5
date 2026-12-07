@@ -4,8 +4,22 @@ import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import { createAuditLog, AUDIT_ACTIONS } from "@/lib/audit-log";
 import { ensureDatabaseSchema } from "@/lib/db-init";
+import { isEnvAdminConfigured } from "@/lib/env-admin";
 
 export async function POST(request: NextRequest) {
+  // The wizard exists for deployments that have no configured admin. When the
+  // environment supplies one, this endpoint must not create a second account.
+  if (isEnvAdminConfigured()) {
+    return NextResponse.json(
+      {
+        error: "Setup is disabled",
+        detail:
+          "This installation provisions its super admin from ADMIN_EMAIL and ADMIN_PASSWORD. Sign in with those credentials. Remove both variables to run the first-run wizard instead.",
+      },
+      { status: 403 }
+    );
+  }
+
   try {
     const body = await request.json();
     const {
