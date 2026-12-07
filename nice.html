@@ -1,0 +1,866 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hashora Corp — Immutable ERP &amp; Public Trust Layer</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-navy': '#101A24',
+        'brand-navy-elevated': '#172330',
+        'brand-navy-border': '#263545',
+        'on-brand-navy': '#F1F5F9',
+        'on-brand-navy-muted': '#94A3B8',
+        'brand-cyan': '#00C2E8',
+        'verified-teal': '#0F766E',
+        'verified-teal-bright': '#2DD4BF',
+        'light-primary': '#0037B0',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1D4ED8',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#006A63',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#99EFE5',
+        'light-on-secondary-container': '#003733',
+        'light-tertiary': '#7F2500',
+        'light-on-tertiary': '#FFFFFF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F9F8F6',
+        'light-on-background': '#101A24',
+        'light-surface': '#F9F8F6',
+        'light-surface-dim': '#E6E3DC',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F2F0EB',
+        'light-surface-container': '#EAE7E0',
+        'light-surface-container-high': '#E1DDD4',
+        'light-surface-container-highest': '#D8D3C8',
+        'light-on-surface': '#101A24',
+        'light-surface-variant': '#E1DDD4',
+        'light-on-surface-variant': '#434A54',
+        'light-outline': '#747B84',
+        'light-outline-variant': '#C8C3B8',
+        'light-inverse-surface': '#101A24',
+        'light-inverse-on-surface': '#F1F5F9',
+        'dark-primary': '#B7C4FF',
+        'dark-on-primary': '#002682',
+        'dark-primary-container': '#1D4ED8',
+        'dark-on-primary-container': '#FFFFFF',
+        'dark-secondary': '#80D5CB',
+        'dark-on-secondary': '#003733',
+        'dark-secondary-container': '#00504A',
+        'dark-on-secondary-container': '#9AF0E5',
+        'dark-tertiary': '#FFB59C',
+        'dark-on-tertiary': '#5C1900',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#101A24',
+        'dark-on-background': '#E8F1FF',
+        'dark-surface': '#101A24',
+        'dark-surface-dim': '#0B131B',
+        'dark-surface-bright': '#263545',
+        'dark-surface-container-lowest': '#0A1118',
+        'dark-surface-container-low': '#14202C',
+        'dark-surface-container': '#172330',
+        'dark-surface-container-high': '#1F2D3D',
+        'dark-surface-container-highest': '#28384A',
+        'dark-on-surface': '#E8F1FF',
+        'dark-surface-variant': '#263545',
+        'dark-on-surface-variant': '#B8C4D4',
+        'dark-outline': '#64748B',
+        'dark-outline-variant': '#263545',
+        'dark-inverse-surface': '#F9F8F6',
+        'dark-inverse-on-surface': '#101A24',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '2px',
+        'DEFAULT': '2px',
+        'md': '4px',
+        'lg': '6px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '88px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Serif"', 'sans-serif'],
+        'headline': ['"Instrument Serif"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['64px', { lineHeight: '68px', letterSpacing: '-1.2px', fontWeight: '400' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-md': ['44px', { lineHeight: '48px', letterSpacing: '-0.6px', fontWeight: '400' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '400' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.4px', fontWeight: '400' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '400' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.6px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Instrument+Serif:ital@0;1&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Site Navigation -->
+    <header class="sticky top-0 z-40 bg-brand-navy border-b border-brand-navy-border">
+      <div class="max-w-7xl mx-auto px-page-margin h-16 flex items-center justify-between gap-gutter-lg">
+        <a href="#top" class="flex items-center gap-gutter-sm shrink-0">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAoDQF9FTOtv-l73GfkRmafgvZdY0y4nhxbXSOg87bUJHAkCyliO-lPMfUiVzAWCRgw8jl2h3leZLUj2Q4HDLic8FXaY6Wr-7Vb0RbUdQ7rJxz4nNg1qHGJRnXl5uaiWJmMqvzJoibv9jwl7TdaKurAX-rdhHF5XfHSAFf3sehri53S0xH-jXYyCGrPOawslZycGepzRM4V0VVOGFn-uihl1f8SR_wuVuKqCvRgPB9H7MyrcyAYYGCVavGa" alt="Hashora Corp" class="h-12 w-auto object-contain rounded-sm">
+        </a>
+
+        <nav aria-label="Primary" class="hidden md:flex items-center gap-gutter-xl">
+          <a href="#proof-verifier" class="font-body text-label-lg text-on-brand-navy-muted hover:text-on-brand-navy transition-colors duration-state-change ease-state-change">Proof Verifier</a>
+          <a href="#architecture" class="font-body text-label-lg text-on-brand-navy-muted hover:text-on-brand-navy transition-colors duration-state-change ease-state-change">Trust Layer</a>
+          <a href="#erp-modules" class="font-body text-label-lg text-on-brand-navy-muted hover:text-on-brand-navy transition-colors duration-state-change ease-state-change">Immutable ERP</a>
+          <a href="#use-cases" class="font-body text-label-lg text-on-brand-navy-muted hover:text-on-brand-navy transition-colors duration-state-change ease-state-change">Use Cases</a>
+        </nav>
+
+        <div class="flex items-center gap-gutter-md shrink-0">
+          <a href="#trial" class="font-body text-label-lg text-on-brand-navy-muted hover:text-on-brand-navy transition-colors duration-state-change ease-state-change">Sign in</a>
+          <!-- COMPONENT: button-primary -->
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" onclick="document.getElementById(&#39;trial&#39;).scrollIntoView({behavior:&#39;smooth&#39;})" class="inline-flex items-center justify-center px-5 py-2.5 rounded-sm bg-light-primary-container text-light-on-primary-container font-label hover:bg-light-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-lg" class="text-label-lg">Start a Free Trial</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="top" class="flex-1">
+
+      <!-- Hero + Live Cryptographic Proof Verifier -->
+      <section id="proof-verifier" class="bg-brand-navy text-on-brand-navy pt-16 pb-20 border-b border-brand-navy-border">
+        <div class="max-w-7xl mx-auto px-page-margin flex flex-col items-center gap-gutter-xl">
+
+          <!-- Centered Editorial Headline -->
+          <div class="max-w-3xl text-center flex flex-col items-center gap-gutter-lg">
+            <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-2 px-3 py-1 rounded-sm bg-brand-navy-elevated border border-brand-navy-border text-verified-teal-bright font-mono">
+              <span class="w-1.5 h-1.5 rounded-full bg-verified-teal-bright" aria-hidden="true"></span>
+              <span data-design-text-token="label-md" class="text-label-md">IMMUTABLE ERP &amp; CRYPTOGRAPHIC ATTESTATION</span>
+            </span>
+
+            <h1 class="font-display text-display-lg-mobile lg:text-display-lg text-on-brand-navy text-balance">
+              Prove your books balance. Reveal nothing else.
+            </h1>
+
+            <p class="font-body text-body-lg text-on-brand-navy-muted max-w-prose text-pretty">
+              Built for CFOs managing third-party money, multi-party revenue splits, and strict audits. Hashora publishes cryptographic proofs that your ledgers reconcile and remain unaltered—while keeping revenue, margins, and customer lists strictly private.
+            </p>
+
+            <div class="flex flex-wrap items-center justify-center gap-gutter-md pt-1">
+              <!-- COMPONENT: button-primary -->
+              <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" onclick="document.getElementById(&#39;trial&#39;).scrollIntoView({behavior:&#39;smooth&#39;})" class="inline-flex items-center justify-center px-5 py-2.5 rounded-sm bg-light-primary-container text-light-on-primary-container font-label hover:bg-light-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-lg" class="text-label-lg">Start a Free Trial</span>
+              </button>
+
+              <!-- COMPONENT: button-with-icon -->
+              <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" id="hero-verify-btn" onclick="runProofVerification()" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-sm border border-brand-navy-border bg-brand-navy-elevated text-on-brand-navy font-label hover:border-brand-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan transition-colors duration-state-change ease-state-change">
+                <span class="material-symbols-outlined text-title-md text-brand-cyan" aria-hidden="true">verified_user</span>
+                <span data-design-text-token="label-lg" class="text-label-lg">Verify Live Proof</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Wide Interactive Proof Verifier Console -->
+          <div class="w-full bg-brand-navy-elevated border border-brand-navy-border rounded-sm overflow-hidden">
+            <!-- Console Top Bar -->
+            <div class="px-gutter-lg py-gutter-md border-b border-brand-navy-border flex flex-wrap items-center justify-between gap-gutter-md">
+              <div class="flex items-center gap-gutter-md">
+                <span class="material-symbols-outlined text-title-lg text-brand-cyan" aria-hidden="true">shield_lock</span>
+                <div>
+                  <h2 class="font-title text-title-md text-on-brand-navy">Public Integrity Verifier</h2>
+                  <p class="font-mono text-mono-sm text-on-brand-navy-muted tabular-nums">Independent zero-knowledge ledger check · No proprietary data exposed</p>
+                </div>
+              </div>
+
+              <!-- Batch Selector -->
+              <div role="tablist" aria-label="Sample ledger proof batches" class="flex flex-wrap items-center gap-gutter-sm">
+                <button type="button" role="tab" aria-selected="true" data-batch="escrow" onclick="selectBatch(&#39;escrow&#39;)" class="batch-tab px-3 py-1.5 rounded-sm font-mono text-mono-sm tabular-nums border border-brand-cyan bg-brand-navy text-on-brand-navy transition-colors duration-state-change ease-state-change">
+                  #2026-Q3-884 · Escrow
+                </button>
+                <button type="button" role="tab" aria-selected="false" data-batch="splits" onclick="selectBatch(&#39;splits&#39;)" class="batch-tab px-3 py-1.5 rounded-sm font-mono text-mono-sm tabular-nums border border-brand-navy-border bg-brand-navy text-on-brand-navy-muted hover:text-on-brand-navy transition-colors duration-state-change ease-state-change">
+                  #2026-Q3-902 · Splits
+                </button>
+                <button type="button" role="tab" aria-selected="false" data-batch="tamper" onclick="selectBatch(&#39;tamper&#39;)" class="batch-tab px-3 py-1.5 rounded-sm font-mono text-mono-sm tabular-nums border border-brand-navy-border bg-brand-navy text-on-brand-navy-muted hover:text-on-brand-navy transition-colors duration-state-change ease-state-change">
+                  #2026-Q4-014 · Tamper Test
+                </button>
+              </div>
+            </div>
+
+            <!-- Console Body Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-12">
+
+              <!-- Left: Cryptographic Envelope & Merkle Details -->
+              <div class="lg:col-span-5 p-gutter-lg border-b lg:border-b-0 lg:border-r border-brand-navy-border flex flex-col justify-between gap-gutter-lg">
+                <div class="flex flex-col gap-gutter-md">
+                  <div class="flex items-center justify-between gap-gutter-sm">
+                    <span class="font-mono text-label-md text-on-brand-navy-muted">ATTESTATION STATUS</span>
+                    <span id="verifier-status-badge" data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-light-secondary-container text-light-on-secondary-container font-mono">
+                      <span id="verifier-status-dot" class="w-1.5 h-1.5 rounded-full bg-light-secondary" aria-hidden="true"></span>
+                      <span id="verifier-status-text" data-design-text-token="label-md" class="text-label-md">PROOF VERIFIED</span>
+                    </span>
+                  </div>
+
+                  <div class="p-gutter-md rounded-sm bg-brand-navy border border-brand-navy-border flex flex-col gap-gutter-xs">
+                    <div class="flex items-center justify-between">
+                      <span class="font-mono text-label-md text-on-brand-navy-muted">MERKLE ROOT HASH</span>
+                      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" onclick="copyMerkleHash()" aria-label="Copy Merkle root hash" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm border border-brand-navy-border bg-brand-navy-elevated text-on-brand-navy-muted hover:text-on-brand-navy font-mono text-mono-sm transition-colors duration-state-change ease-state-change">
+                        <span class="material-symbols-outlined text-body-sm" aria-hidden="true">content_copy</span>
+                        <span id="copy-label">Copy</span>
+                      </button>
+                    </div>
+                    <p id="verifier-merkle-root" class="font-mono text-mono-md text-brand-cyan tabular-nums break-all">
+                      0x9f2a7c84d10e5b3f821a0944c6e1b2d37a8c9012f4e1b2c3d4e5f6a7b8c9e41b
+                    </p>
+                  </div>
+
+                  <dl class="grid grid-cols-2 gap-gutter-md pt-1">
+                    <div class="p-gutter-md rounded-sm bg-brand-navy border border-brand-navy-border">
+                      <dt class="font-mono text-label-md text-on-brand-navy-muted">ANCHOR BLOCK</dt>
+                      <dd id="verifier-block" class="font-mono text-mono-md text-on-brand-navy tabular-nums mt-1">#19,482,110</dd>
+                    </div>
+                    <div class="p-gutter-md rounded-sm bg-brand-navy border border-brand-navy-border">
+                      <dt class="font-mono text-label-md text-on-brand-navy-muted">SEALED AT (UTC)</dt>
+                      <dd id="verifier-timestamp" class="font-mono text-mono-md text-on-brand-navy tabular-nums mt-1">2026-10-01 00:00</dd>
+                    </div>
+                  </dl>
+                </div>
+
+                <div class="flex items-center justify-between pt-gutter-md border-t border-brand-navy-border">
+                  <span id="verifier-latency" class="font-mono text-mono-sm text-on-brand-navy-muted tabular-nums">Verified in 142ms · ZK-SNARK</span>
+                  <button type="button" onclick="runProofVerification()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-light-secondary text-light-on-secondary font-label text-label-md hover:bg-verified-teal transition-colors duration-state-change ease-state-change">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">play_arrow</span>
+                    <span>Re-verify Hash</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Right: Publicly Proven vs Zero-Knowledge Private -->
+              <div class="lg:col-span-7 p-gutter-lg grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
+                <!-- Publicly Proven -->
+                <div class="flex flex-col gap-gutter-md">
+                  <div class="flex items-center gap-2 pb-2 border-b border-brand-navy-border">
+                    <span class="material-symbols-outlined text-title-md text-verified-teal-bright" aria-hidden="true">check_circle</span>
+                    <h3 class="font-title text-title-md text-on-brand-navy">Publicly Proven</h3>
+                  </div>
+                  <ul id="verifier-proven-list" class="flex flex-col gap-gutter-sm font-mono text-mono-sm tabular-nums">
+                    <li class="p-3 rounded-sm bg-brand-navy border border-brand-navy-border flex items-center justify-between gap-2">
+                      <span class="text-on-brand-navy-muted">Ledger Variance</span>
+                      <span class="text-verified-teal-bright">$0.00 (Balanced)</span>
+                    </li>
+                    <li class="p-3 rounded-sm bg-brand-navy border border-brand-navy-border flex items-center justify-between gap-2">
+                      <span class="text-on-brand-navy-muted">Custody Ratio</span>
+                      <span class="text-verified-teal-bright">100.00% Reserved</span>
+                    </li>
+                    <li class="p-3 rounded-sm bg-brand-navy border border-brand-navy-border flex items-center justify-between gap-2">
+                      <span class="text-on-brand-navy-muted">Entries Sealed</span>
+                      <span class="text-on-brand-navy">14,820 records</span>
+                    </li>
+                    <li class="p-3 rounded-sm bg-brand-navy border border-brand-navy-border flex items-center justify-between gap-2">
+                      <span class="text-on-brand-navy-muted">Post-Close Edits</span>
+                      <span class="text-verified-teal-bright">0 alterations</span>
+                    </li>
+                  </ul>
+                </div>
+
+                <!-- Strictly Private -->
+                <div class="flex flex-col gap-gutter-md">
+                  <div class="flex items-center gap-2 pb-2 border-b border-brand-navy-border">
+                    <span class="material-symbols-outlined text-title-md text-on-brand-navy-muted" aria-hidden="true">visibility_off</span>
+                    <h3 class="font-title text-title-md text-on-brand-navy">Zero-Knowledge Private</h3>
+                  </div>
+                  <ul class="flex flex-col gap-gutter-sm font-mono text-mono-sm">
+                    <li class="p-3 rounded-sm bg-brand-navy border border-brand-navy-border flex items-center justify-between gap-2">
+                      <span class="text-on-brand-navy-muted">Customer Identities</span>
+                      <span class="text-on-brand-navy">REDACTED</span>
+                    </li>
+                    <li class="p-3 rounded-sm bg-brand-navy border border-brand-navy-border flex items-center justify-between gap-2">
+                      <span class="text-on-brand-navy-muted">Unit Pricing &amp; SKUs</span>
+                      <span class="text-on-brand-navy">ENCRYPTED</span>
+                    </li>
+                    <li class="p-3 rounded-sm bg-brand-navy border border-brand-navy-border flex items-center justify-between gap-2">
+                      <span class="text-on-brand-navy-muted">Gross Margin %</span>
+                      <span class="text-on-brand-navy">HIDDEN</span>
+                    </li>
+                    <li class="p-3 rounded-sm bg-brand-navy border border-brand-navy-border flex items-center justify-between gap-2">
+                      <span class="text-on-brand-navy-muted">Counterparty Splits</span>
+                      <span class="text-on-brand-navy">SEALED</span>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- Institutional Proof & Audit Strip -->
+      <section class="bg-light-surface-container-low border-b border-light-outline-variant py-12">
+        <div class="max-w-7xl mx-auto px-page-margin grid grid-cols-2 lg:grid-cols-4 gap-gutter-lg">
+          <div class="flex flex-col gap-1 border-l border-light-outline-variant pl-gutter-md">
+            <span class="font-display text-display-md text-light-on-surface tabular-nums">$4.8B+</span>
+            <span class="font-body text-body-sm text-light-on-surface-variant">Annualized ledger volume attested</span>
+          </div>
+          <div class="flex flex-col gap-1 border-l border-light-outline-variant pl-gutter-md">
+            <span class="font-display text-display-md text-light-on-surface tabular-nums">$0.00</span>
+            <span class="font-body text-body-sm text-light-on-surface-variant">Unreconciled close variance across audits</span>
+          </div>
+          <div class="flex flex-col gap-1 border-l border-light-outline-variant pl-gutter-md">
+            <span class="font-display text-display-md text-light-on-surface tabular-nums">100%</span>
+            <span class="font-body text-body-sm text-light-on-surface-variant">Proprietary margin and client confidentiality</span>
+          </div>
+          <div class="flex flex-col gap-1 border-l border-light-outline-variant pl-gutter-md">
+            <span class="font-display text-display-md text-light-on-surface tabular-nums">&lt;240ms</span>
+            <span class="font-body text-body-sm text-light-on-surface-variant">Independent cryptographic verification</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Zero-Knowledge Trust Layer vs Public Database -->
+      <section id="architecture" class="bg-light-surface py-section border-b border-light-outline-variant">
+        <div class="max-w-7xl mx-auto px-page-margin flex flex-col gap-gutter-xl">
+          <div class="max-w-2xl flex flex-col gap-gutter-md">
+            <h2 class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface text-balance">
+              A public integrity layer, never a public database.
+            </h2>
+            <p class="font-body text-body-lg text-light-on-surface-variant text-pretty">
+              Traditional ERPs force a false choice: ask partners and regulators to trust static PDFs, or expose sensitive commercial data. Hashora proves mathematical honesty without leaking competitive advantage.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg items-stretch">
+            <!-- Legacy / Public Database Risk -->
+            <article data-component-id="card-filled" data-component-type="card" data-component-variant="filled" class="h-full p-8 rounded-sm bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-gutter-lg">
+              <header class="flex items-center justify-between border-b border-light-outline-variant pb-4">
+                <div>
+                  <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Legacy ERP + Manual Audits</h3>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Mutable tables &amp; delayed attestations</p>
+                </div>
+                <span class="material-symbols-outlined text-headline-md text-light-on-surface-variant" aria-hidden="true">history_toggle_off</span>
+              </header>
+              <ul class="flex flex-col gap-gutter-md font-body text-body-md text-light-on-surface-variant">
+                <li class="flex items-start gap-3">
+                  <span class="material-symbols-outlined text-title-md text-light-error shrink-0 mt-0.5" aria-hidden="true">close</span>
+                  <span>Journal entries can be backdated or quietly adjusted after period close without leaving a mathematical trail.</span>
+                </li>
+                <li class="flex items-start gap-3">
+                  <span class="material-symbols-outlined text-title-md text-light-error shrink-0 mt-0.5" aria-hidden="true">close</span>
+                  <span>Proving multi-party revenue splits requires sharing raw spreadsheets that expose partner rates and margins.</span>
+                </li>
+                <li class="flex items-start gap-3">
+                  <span class="material-symbols-outlined text-title-md text-light-error shrink-0 mt-0.5" aria-hidden="true">close</span>
+                  <span>Investors and regulators wait weeks for manual sampling instead of verifying full-population reconciliation.</span>
+                </li>
+              </ul>
+            </article>
+
+            <!-- Hashora Cryptographic Integrity Layer -->
+            <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="h-full p-8 rounded-sm bg-light-surface-container-lowest border border-light-primary flex flex-col gap-gutter-lg">
+              <header class="flex items-center justify-between border-b border-light-outline-variant pb-4">
+                <div>
+                  <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Hashora Immutable ERP</h3>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-secondary">Append-only records &amp; zero-knowledge proofs</p>
+                </div>
+                <span class="material-symbols-outlined text-headline-md text-light-secondary" aria-hidden="true">verified</span>
+              </header>
+              <ul class="flex flex-col gap-gutter-md font-body text-body-md text-light-on-surface">
+                <li class="flex items-start gap-3">
+                  <span class="material-symbols-outlined text-title-md text-light-secondary shrink-0 mt-0.5" aria-hidden="true">check</span>
+                  <span>Every transaction appends to an immutable ledger sealed by a tamper-evident Merkle root at close.</span>
+                </li>
+                <li class="flex items-start gap-3">
+                  <span class="material-symbols-outlined text-title-md text-light-secondary shrink-0 mt-0.5" aria-hidden="true">check</span>
+                  <span>Counterparties verify their exact split calculation cryptographically without seeing other customers or pricing.</span>
+                </li>
+                <li class="flex items-start gap-3">
+                  <span class="material-symbols-outlined text-title-md text-light-secondary shrink-0 mt-0.5" aria-hidden="true">check</span>
+                  <span>Continuous, full-population proof links accelerate fundraising, banking approvals, and enterprise deals.</span>
+                </li>
+              </ul>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tabbed Immutable ERP Modules -->
+      <section id="erp-modules" class="bg-light-surface-container-low py-section border-b border-light-outline-variant">
+        <div class="max-w-7xl mx-auto px-page-margin flex flex-col gap-gutter-xl">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-lg">
+            <div class="max-w-2xl flex flex-col gap-gutter-sm">
+              <h2 class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface">
+                Complete ERP, engineered around immutable records.
+              </h2>
+              <p class="font-body text-body-lg text-light-on-surface-variant">
+                Every core finance workflow—from double-entry general ledger to automated revenue waterfalls—emits verifiable proofs natively.
+              </p>
+            </div>
+          </div>
+
+          <!-- COMPONENT: tabs-horizontal -->
+          <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal" class="w-full">
+            <div role="tablist" aria-label="Immutable ERP modules" class="flex flex-wrap items-center border-b border-light-outline-variant gap-8">
+              <button role="tab" id="erp-tab-gl" aria-selected="true" aria-controls="erp-panel-gl" tabindex="0" onclick="selectErpTab(&#39;gl&#39;)" class="erp-tab pb-3.5 border-b-2 border-light-primary text-light-on-surface font-label transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-lg" class="text-label-lg">Immutable General Ledger</span>
+              </button>
+              <button role="tab" id="erp-tab-splits" aria-selected="false" aria-controls="erp-panel-splits" tabindex="-1" onclick="selectErpTab(&#39;splits&#39;)" class="erp-tab pb-3.5 border-b-2 border-transparent text-light-on-surface-variant hover:text-light-on-surface font-label transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-lg" class="text-label-lg">Multi-Party Revenue Splits</span>
+              </button>
+              <button role="tab" id="erp-tab-audit" aria-selected="false" aria-controls="erp-panel-audit" tabindex="-1" onclick="selectErpTab(&#39;audit&#39;)" class="erp-tab pb-3.5 border-b-2 border-transparent text-light-on-surface-variant hover:text-light-on-surface font-label transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-lg" class="text-label-lg">Audit &amp; Regulatory Attestation</span>
+              </button>
+            </div>
+
+            <!-- Panel 1: General Ledger -->
+            <div role="tabpanel" id="erp-panel-gl" aria-labelledby="erp-tab-gl" tabindex="0" class="erp-panel pt-8 grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+              <div class="lg:col-span-5 flex flex-col gap-gutter-md">
+                <h3 class="font-title text-title-lg text-light-on-surface">Append-only double-entry journal</h3>
+                <p class="font-body text-body-md text-light-on-surface-variant">
+                  Corrections are recorded as explicit reversing entries linked to their origin hash—never silent overwrites. When your controller closes the month, Hashora seals the trial balance into a verifiable cryptographic commitment.
+                </p>
+                <ul class="flex flex-col gap-2 font-body text-body-sm text-light-on-surface pt-2">
+                  <li class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-title-md text-light-secondary" aria-hidden="true">lock</span>
+                    <span>Cryptographic period lock prevents silent backdating</span>
+                  </li>
+                  <li class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-title-md text-light-secondary" aria-hidden="true">sync_alt</span>
+                    <span>Automated sub-ledger to bank feed reconciliation</span>
+                  </li>
+                </ul>
+              </div>
+
+              <div class="lg:col-span-7 bg-light-surface-container-lowest border border-light-outline-variant rounded-sm overflow-hidden">
+                <div class="px-4 py-3 bg-light-surface-container border-b border-light-outline-variant flex items-center justify-between">
+                  <span class="font-mono text-mono-sm text-light-on-surface">TRIAL BALANCE · PERIOD 2026-09</span>
+                  <span class="font-mono text-label-md text-light-secondary">SEALED · 0x71e9...3b04</span>
+                </div>
+                <table class="w-full text-left border-collapse font-mono text-mono-sm tabular-nums">
+                  <thead>
+                    <tr class="border-b border-light-outline-variant text-light-on-surface-variant">
+                      <th class="py-2.5 px-4 font-medium">Account</th>
+                      <th class="py-2.5 px-4 font-medium text-right">Debit</th>
+                      <th class="py-2.5 px-4 font-medium text-right">Credit</th>
+                      <th class="py-2.5 px-4 font-medium text-right">Proof</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-light-outline-variant text-light-on-surface">
+                    <tr>
+                      <td class="py-2.5 px-4">1010 · FBO Client Custody</td>
+                      <td class="py-2.5 px-4 text-right">$18,420,500.00</td>
+                      <td class="py-2.5 px-4 text-right">$0.00</td>
+                      <td class="py-2.5 px-4 text-right text-light-secondary">Verified</td>
+                    </tr>
+                    <tr>
+                      <td class="py-2.5 px-4">2100 · Partner Payable Pool</td>
+                      <td class="py-2.5 px-4 text-right">$0.00</td>
+                      <td class="py-2.5 px-4 text-right">$12,190,340.00</td>
+                      <td class="py-2.5 px-4 text-right text-light-secondary">Verified</td>
+                    </tr>
+                    <tr>
+                      <td class="py-2.5 px-4">4000 · Net Platform Fee</td>
+                      <td class="py-2.5 px-4 text-right">$0.00</td>
+                      <td class="py-2.5 px-4 text-right">$6,230,160.00</td>
+                      <td class="py-2.5 px-4 text-right text-light-secondary">Verified</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Panel 2: Multi-Party Revenue Splits -->
+            <div role="tabpanel" id="erp-panel-splits" aria-labelledby="erp-tab-splits" tabindex="0" hidden class="erp-panel pt-8 grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+              <div class="lg:col-span-5 flex flex-col gap-gutter-md">
+                <h3 class="font-title text-title-lg text-light-on-surface">Verifiable waterfalls without partner leakage</h3>
+                <p class="font-body text-body-md text-light-on-surface-variant">
+                  Issue each licensor, creator, or syndication partner an independent inclusion proof. They confirm their payout matches the contractual formula—without ever seeing other partners&#39; negotiated rates.
+                </p>
+                <ul class="flex flex-col gap-2 font-body text-body-sm text-light-on-surface pt-2">
+                  <li class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-title-md text-light-secondary" aria-hidden="true">pie_chart</span>
+                    <span>Deterministic tiered splits, recoupment, and holdbacks</span>
+                  </li>
+                  <li class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-title-md text-light-secondary" aria-hidden="true">key</span>
+                    <span>Per-partner scoped verification keys</span>
+                  </li>
+                </ul>
+              </div>
+
+              <div class="lg:col-span-7 bg-light-surface-container-lowest border border-light-outline-variant rounded-sm overflow-hidden">
+                <div class="px-4 py-3 bg-light-surface-container border-b border-light-outline-variant flex items-center justify-between">
+                  <span class="font-mono text-mono-sm text-light-on-surface">SPLIT WATERFALL · BATCH #902</span>
+                  <span class="font-mono text-label-md text-light-secondary">100% ALLOCATED</span>
+                </div>
+                <table class="w-full text-left border-collapse font-mono text-mono-sm tabular-nums">
+                  <thead>
+                    <tr class="border-b border-light-outline-variant text-light-on-surface-variant">
+                      <th class="py-2.5 px-4 font-medium">Tier / Scope</th>
+                      <th class="py-2.5 px-4 font-medium text-right">Rule</th>
+                      <th class="py-2.5 px-4 font-medium text-right">Partner Visibility</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-light-outline-variant text-light-on-surface">
+                    <tr>
+                      <td class="py-2.5 px-4">Originating Licensor</td>
+                      <td class="py-2.5 px-4 text-right">70.00% Net</td>
+                      <td class="py-2.5 px-4 text-right text-light-secondary">Own Proof Only</td>
+                    </tr>
+                    <tr>
+                      <td class="py-2.5 px-4">Distribution Syndicate</td>
+                      <td class="py-2.5 px-4 text-right">20.00% Net</td>
+                      <td class="py-2.5 px-4 text-right text-light-secondary">Own Proof Only</td>
+                    </tr>
+                    <tr>
+                      <td class="py-2.5 px-4">Platform Settlement Fee</td>
+                      <td class="py-2.5 px-4 text-right">10.00% Net</td>
+                      <td class="py-2.5 px-4 text-right text-light-on-surface-variant">Sealed</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Panel 3: Audit & Regulatory Attestation -->
+            <div role="tabpanel" id="erp-panel-audit" aria-labelledby="erp-tab-audit" tabindex="0" hidden class="erp-panel pt-8 grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+              <div class="lg:col-span-5 flex flex-col gap-gutter-md">
+                <h3 class="font-title text-title-lg text-light-on-surface">Audit-ready attestation packages</h3>
+                <p class="font-body text-body-md text-light-on-surface-variant">
+                  Replace weeks of manual sample requests with deterministic proof bundles. Regulators, bank sponsors, and Big Four auditors verify 100% of ledger integrity in seconds.
+                </p>
+                <ul class="flex flex-col gap-2 font-body text-body-sm text-light-on-surface pt-2">
+                  <li class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-title-md text-light-secondary" aria-hidden="true">fact_check</span>
+                    <span>SOC 2, GAAP, and FBO custody rule alignment</span>
+                  </li>
+                  <li class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-title-md text-light-secondary" aria-hidden="true">schedule</span>
+                    <span>Continuous daily Merkle anchoring</span>
+                  </li>
+                </ul>
+              </div>
+
+              <div class="lg:col-span-7 bg-light-surface-container-lowest border border-light-outline-variant rounded-sm overflow-hidden">
+                <div class="px-4 py-3 bg-light-surface-container border-b border-light-outline-variant flex items-center justify-between">
+                  <span class="font-mono text-mono-sm text-light-on-surface">ATTESTATION BUNDLE · Q3 2026</span>
+                  <span class="font-mono text-label-md text-light-secondary">READY FOR AUDITOR</span>
+                </div>
+                <table class="w-full text-left border-collapse font-mono text-mono-sm tabular-nums">
+                  <thead>
+                    <tr class="border-b border-light-outline-variant text-light-on-surface-variant">
+                      <th class="py-2.5 px-4 font-medium">Control Check</th>
+                      <th class="py-2.5 px-4 font-medium text-right">Population</th>
+                      <th class="py-2.5 px-4 font-medium text-right">Result</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-light-outline-variant text-light-on-surface">
+                    <tr>
+                      <td class="py-2.5 px-4">FBO Bank-to-Ledger Tie-Out</td>
+                      <td class="py-2.5 px-4 text-right">92 days</td>
+                      <td class="py-2.5 px-4 text-right text-light-secondary">100% Pass</td>
+                    </tr>
+                    <tr>
+                      <td class="py-2.5 px-4">Zero Silent Backdating</td>
+                      <td class="py-2.5 px-4 text-right">48,190 entries</td>
+                      <td class="py-2.5 px-4 text-right text-light-secondary">100% Pass</td>
+                    </tr>
+                    <tr>
+                      <td class="py-2.5 px-4">Dual-Approval Thresholds</td>
+                      <td class="py-2.5 px-4 text-right">614 payouts</td>
+                      <td class="py-2.5 px-4 text-right text-light-secondary">100% Pass</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- CFO Use Cases -->
+      <section id="use-cases" class="bg-light-surface py-section">
+        <div class="max-w-7xl mx-auto px-page-margin flex flex-col gap-gutter-xl">
+          <div class="max-w-2xl flex flex-col gap-gutter-sm">
+            <h2 class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface">
+              Where proving honesty wins the deal.
+            </h2>
+            <p class="font-body text-body-lg text-light-on-surface-variant">
+              Designed for mid-market and high-growth finance teams operating in trust-critical markets.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
+            <!-- Card 1 -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full p-6 rounded-sm bg-light-surface-container-lowest border border-light-outline-variant flex flex-col justify-between gap-gutter-md">
+              <div class="flex flex-col gap-gutter-sm">
+                <span class="font-mono text-label-md text-light-secondary">THIRD-PARTY CUSTODY</span>
+                <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Fintechs, Escrow &amp; Payroll</h3>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">
+                  Demonstrate to sponsor banks and state regulators that client funds are 1:1 segregated and reconciled daily—without exposing account-holder lists.
+                </p>
+              </div>
+              <div class="pt-4 border-t border-light-outline-variant font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
+                Cut bank compliance reviews by 65%
+              </div>
+            </article>
+
+            <!-- Card 2 -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full p-6 rounded-sm bg-light-surface-container-lowest border border-light-outline-variant flex flex-col justify-between gap-gutter-md">
+              <div class="flex flex-col gap-gutter-sm">
+                <span class="font-mono text-label-md text-light-secondary">MULTI-PARTY SPLITS</span>
+                <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Marketplaces &amp; Royalties</h3>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty">
+                  Eliminate payout disputes with enterprise suppliers and rights holders by giving every partner mathematical proof of their settlement calculation.
+                </p>
+              </div>
+              <div class="pt-4 border-t border-light-outline-variant font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
+                Zero partner audit escalations
+              </div>
+            </article>
+
+            <!-- Card 3 -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full p-6 rounded-sm bg-light-surface-container-lowest border border-light-outline-variant flex flex-col justify-between gap-gutter-md">
+              <div class="flex flex-col gap-gutter-sm">
+                <span class="font-mono text-label-md text-light-secondary">FUNDRAISING &amp; M&amp;A</span>
+                <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Institutional Diligence</h3>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty">
+                  Give Series B+ investors and acquirers verifiable proof of historical ARR and cash reconciliation before opening sensitive customer contracts.
+                </p>
+              </div>
+              <div class="pt-4 border-t border-light-outline-variant font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
+                Close financial diligence in days
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Final Trial CTA Band -->
+      <section id="trial" class="bg-brand-navy text-on-brand-navy py-20 border-t border-brand-navy-border">
+        <div class="max-w-4xl mx-auto px-page-margin text-center flex flex-col items-center gap-gutter-lg">
+          <h2 class="font-display text-display-md-mobile lg:text-display-md text-on-brand-navy text-balance">
+            Close your books with mathematical certainty.
+          </h2>
+          <p class="font-body text-body-lg text-on-brand-navy-muted max-w-prose text-pretty">
+            Deploy Hashora’s immutable ERP and cryptographic trust layer in your sandbox environment. Verify your first multi-party reconciliation proof in under fifteen minutes.
+          </p>
+          <div class="flex flex-wrap items-center justify-center gap-gutter-md pt-2">
+            <!-- COMPONENT: button-primary -->
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center px-5 py-2.5 rounded-sm bg-light-primary-container text-light-on-primary-container font-label hover:bg-light-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-lg" class="text-label-lg">Start a Free Trial</span>
+            </button>
+
+            <a href="#proof-verifier" class="inline-flex items-center justify-center px-5 py-2.5 rounded-sm border border-brand-navy-border bg-brand-navy-elevated text-on-brand-navy font-label text-label-lg hover:border-brand-cyan transition-colors duration-state-change ease-state-change">
+              Explore Live Proof Verifier
+            </a>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Institutional Footer -->
+    <footer class="bg-brand-navy text-on-brand-navy-muted border-t border-brand-navy-border py-12">
+      <div class="max-w-7xl mx-auto px-page-margin flex flex-col md:flex-row items-start md:items-center justify-between gap-gutter-lg">
+        <div class="flex items-center gap-gutter-md">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAoDQF9FTOtv-l73GfkRmafgvZdY0y4nhxbXSOg87bUJHAkCyliO-lPMfUiVzAWCRgw8jl2h3leZLUj2Q4HDLic8FXaY6Wr-7Vb0RbUdQ7rJxz4nNg1qHGJRnXl5uaiWJmMqvzJoibv9jwl7TdaKurAX-rdhHF5XfHSAFf3sehri53S0xH-jXYyCGrPOawslZycGepzRM4V0VVOGFn-uihl1f8SR_wuVuKqCvRgPB9H7MyrcyAYYGCVavGa" alt="Hashora Corp" class="h-10 w-auto object-contain rounded-sm">
+          <span class="font-mono text-mono-sm text-on-brand-navy-muted">© 2026 Hashora Corp. Immutable ERP &amp; Zero-Knowledge Trust Layer.</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-gutter-lg font-body text-body-sm">
+          <a href="#proof-verifier" class="hover:text-on-brand-navy transition-colors duration-state-change ease-state-change">Verifier</a>
+          <a href="#architecture" class="hover:text-on-brand-navy transition-colors duration-state-change ease-state-change">Architecture</a>
+          <a href="#erp-modules" class="hover:text-on-brand-navy transition-colors duration-state-change ease-state-change">Modules</a>
+          <a href="#trial" class="hover:text-on-brand-navy transition-colors duration-state-change ease-state-change">Security &amp; SOC 2</a>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    const PROOF_BATCHES = {
+      escrow: {
+        statusText: 'PROOF VERIFIED',
+        isError: false,
+        merkleRoot: '0x9f2a7c84d10e5b3f821a0944c6e1b2d37a8c9012f4e1b2c3d4e5f6a7b8c9e41b',
+        block: '#19,482,110',
+        timestamp: '2026-10-01 00:00',
+        latency: 'Verified in 142ms · ZK-SNARK',
+        proven: [
+          ['Ledger Variance', '$0.00 (Balanced)', true],
+          ['Custody Ratio', '100.00% Reserved', true],
+          ['Entries Sealed', '14,820 records', false],
+          ['Post-Close Edits', '0 alterations', true]
+        ]
+      },
+      splits: {
+        statusText: 'PROOF VERIFIED',
+        isError: false,
+        merkleRoot: '0x4e7b1102a8d93c4f0192b3a4c5d6e7f890123456789abcdef0123456789ac902',
+        block: '#19,485,840',
+        timestamp: '2026-10-04 18:30',
+        latency: 'Verified in 168ms · ZK-SNARK',
+        proven: [
+          ['Split Rule Check', '70 / 20 / 10 Exact', true],
+          ['Payout Pool Match', '$0.00 Delta', true],
+          ['Partner Proofs', '6 scoped keys', false],
+          ['Post-Close Edits', '0 alterations', true]
+        ]
+      },
+      tamper: {
+        statusText: 'HASH MISMATCH',
+        isError: true,
+        merkleRoot: '0xdeadbeef00419c2a8812f3b4c5d6e7f8091a2b3c4d5e6f7a8b9c0d1e2f3a0014',
+        block: '#19,490,002',
+        timestamp: '2026-10-08 09:14',
+        latency: 'Rejected in 94ms · Leaf #4,102 mismatch',
+        proven: [
+          ['Ledger Variance', '-$42,500.00 Drift', false],
+          ['Integrity Check', 'Failed at Leaf #4,102', false],
+          ['Sealed Anchor', 'Does not match', false],
+          ['Alert Status', 'Auditor Flagged', false]
+        ]
+      }
+    };
+
+    let currentBatch = 'escrow';
+
+    function selectBatch(batchKey) {
+      currentBatch = batchKey;
+      const data = PROOF_BATCHES[batchKey];
+      if (!data) return;
+
+      document.querySelectorAll('.batch-tab').forEach(btn => {
+        const isActive = btn.dataset.batch === batchKey;
+        btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        btn.classList.toggle('border-brand-cyan', isActive);
+        btn.classList.toggle('text-on-brand-navy', isActive);
+        btn.classList.toggle('border-brand-navy-border', !isActive);
+        btn.classList.toggle('text-on-brand-navy-muted', !isActive);
+      });
+
+      const badge = document.getElementById('verifier-status-badge');
+      const dot = document.getElementById('verifier-status-dot');
+      const statusText = document.getElementById('verifier-status-text');
+
+      if (data.isError) {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-light-error-container text-light-on-error-container font-mono';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-light-error';
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-light-secondary-container text-light-on-secondary-container font-mono';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-light-secondary';
+      }
+
+      statusText.textContent = data.statusText;
+      document.getElementById('verifier-merkle-root').textContent = data.merkleRoot;
+      document.getElementById('verifier-block').textContent = data.block;
+      document.getElementById('verifier-timestamp').textContent = data.timestamp;
+      document.getElementById('verifier-latency').textContent = data.latency;
+
+      const list = document.getElementById('verifier-proven-list');
+      list.innerHTML = data.proven.map(([label, value, isGood]) => {
+        const valClass = data.isError
+          ? 'text-dark-error'
+          : (isGood ? 'text-verified-teal-bright' : 'text-on-brand-navy');
+        return `<li class="p-3 rounded-sm bg-brand-navy border border-brand-navy-border flex items-center justify-between gap-2">
+          <span class="text-on-brand-navy-muted">${label}</span>
+          <span class="${valClass}">${value}</span>
+        </li>`;
+      }).join('');
+    }
+
+    function runProofVerification() {
+      const latencyEl = document.getElementById('verifier-latency');
+      latencyEl.textContent = 'Checking Merkle path...';
+      setTimeout(() => {
+        selectBatch(currentBatch);
+      }, 180);
+    }
+
+    function copyMerkleHash() {
+      const text = document.getElementById('verifier-merkle-root').textContent.trim();
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      }
+      const label = document.getElementById('copy-label');
+      label.textContent = 'Copied';
+      setTimeout(() => { label.textContent = 'Copy'; }, 1200);
+    }
+
+    function selectErpTab(tabKey) {
+      ['gl', 'splits', 'audit'].forEach(key => {
+        const tab = document.getElementById(`erp-tab-${key}`);
+        const panel = document.getElementById(`erp-panel-${key}`);
+        const isActive = key === tabKey;
+
+        tab.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        tab.setAttribute('tabindex', isActive ? '0' : '-1');
+        tab.classList.toggle('border-light-primary', isActive);
+        tab.classList.toggle('text-light-on-surface', isActive);
+        tab.classList.toggle('border-transparent', !isActive);
+        tab.classList.toggle('text-light-on-surface-variant', !isActive);
+
+        if (isActive) {
+          panel.removeAttribute('hidden');
+        } else {
+          panel.setAttribute('hidden', '');
+        }
+      });
+    }
+  </script>
+
+
+</body></html>
