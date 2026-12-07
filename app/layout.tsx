@@ -80,13 +80,17 @@ export const COMPANY_SOCIAL = [
 ] as const;
 
 export const metadata: Metadata = {
-  title: "OnTarget ERP by Blooming Brands",
+  title: "Multi-Company ERP: Payroll, Books, Storefront | OnTarget",
   description:
-    "Multi-company ERP from Blooming Brands Inc: payroll, projects, books, storefront and optional Hedera anchoring of record hashes in one system.",
+    "OnTarget ERP runs payroll, projects, invoices and your storefront in one database, with optional Hedera anchoring so any record can be verified without being exposed.",
   keywords: [
-    "ERP",
-    "Enterprise Resource Planning",
-    "Business Management",
+    "multi-company ERP",
+    "ERP with payroll",
+    "invoicing and ledger software",
+    "project and time tracking",
+    "Hedera audit trail",
+    "verifiable business records",
+    "ERP for small business",
     "Blooming Brands",
   ],
   authors: [{ name: COMPANY_NAME, url: COMPANY_URL }],
@@ -101,9 +105,9 @@ export const metadata: Metadata = {
     process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"
   ),
   openGraph: {
-    title: "OnTarget ERP by Blooming Brands",
+    title: "Multi-Company ERP: Payroll, Books, Storefront | OnTarget",
     description:
-      "Multi-company ERP from Blooming Brands Inc: payroll, projects, books, storefront and optional Hedera anchoring of record hashes in one system.",
+      "OnTarget ERP runs payroll, projects, invoices and your storefront in one database, with optional Hedera anchoring so any record can be verified without being exposed.",
     url: "/",
     siteName: COMPANY_NAME,
     images: [
@@ -122,9 +126,9 @@ export const metadata: Metadata = {
   // matches the square 256x256 mark, which would be cropped in a wide card.
   twitter: {
     card: "summary",
-    title: "OnTarget ERP by Blooming Brands",
+    title: "Multi-Company ERP: Payroll, Books, Storefront | OnTarget",
     description:
-      "Multi-company ERP from Blooming Brands Inc: payroll, projects, books, storefront and optional Hedera anchoring of record hashes in one system.",
+      "OnTarget ERP runs payroll, projects, invoices and your storefront in one database, with optional Hedera anchoring so any record can be verified without being exposed.",
     images: ["/brand/ontarget-mark.png"],
   },
   robots: {
@@ -163,14 +167,18 @@ export default function RootLayout({
     name: "OnTarget ERP v5",
     applicationCategory: "BusinessApplication",
     operatingSystem: "Web",
+    // Was price "0", which told Google the product was free while the card on
+    // the same page charges $999 (lib/plan-prices.ts). Quote the real entry price.
     offers: {
       "@type": "Offer",
-      price: "0",
+      price: "999",
       priceCurrency: "USD",
+      url: `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/register`,
     },
     description:
       "Multi-company ERP: payroll, projects, books, storefront and optional Hedera anchoring of record hashes.",
     url: process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
+    isAccessibleForFree: false,
     publisher: {
       "@type": "Organization",
       name: COMPANY_NAME,

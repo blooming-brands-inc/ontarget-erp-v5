@@ -10,6 +10,7 @@ import { Hero } from "@/components/stitch/hero";
 import { TrustChain } from "@/components/stitch/trust-chain";
 import { Pillars } from "@/components/stitch/pillars";
 import { VerificationLog } from "@/components/stitch/verification-log";
+import { Faq } from "@/components/stitch/faq";
 import { Pricing, type PlanCard } from "@/components/stitch/pricing";
 import { FinalCta } from "@/components/stitch/final-cta";
 import { SiteFooter } from "@/components/stitch/site-footer";
@@ -100,6 +101,7 @@ export default async function Homepage() {
         <Pillars />
         <VerificationLog />
         <Pricing plans={buildPlans(pricingRows)} />
+        <Faq />
         <FinalCta />
       </main>
       <SiteFooter />
