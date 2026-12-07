@@ -25,9 +25,15 @@ const OUTLINE_LINK =
 const INVERSE_LINK =
   "inline-flex w-full items-center justify-center rounded-ot-sm bg-ot-inverse px-4 py-2.5 font-ot-display text-ot-label text-ot-on-inverse transition-colors duration-[120ms] hover:bg-ot-accent hover:text-ot-on-accent";
 
+/**
+ * Plan prices are whole dollars ($999, $3,499, $12,500); "$12,500.00" reads like
+ * an invoice line, not a published price. Only show cents when the plan actually
+ * has them, which matters because the SUPER_ADMIN can edit these rows at runtime.
+ */
 function formatPrice(value: number) {
+  const hasCents = !Number.isInteger(value);
   return value.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
+    minimumFractionDigits: hasCents ? 2 : 0,
     maximumFractionDigits: 2,
   });
 }
@@ -51,7 +57,7 @@ export function Pricing({ plans }: { plans: PlanCard[] }) {
               id="pricing-heading"
               className="font-ot-display text-ot-headline-sm text-ot-fg md:text-ot-headline"
             >
-              Start with a 30-day verified trial
+              Start with a 30-day free trial
             </h2>
           </div>
 
@@ -108,7 +114,11 @@ export function Pricing({ plans }: { plans: PlanCard[] }) {
                       <h3 className="font-ot-display text-ot-title text-ot-fg">
                         {plan.name}
                       </h3>
-                      <p className="font-ot-body text-ot-body text-ot-fg-muted">
+                      {/* "3 entities • 50 users • 250 GB storage" wraps to two
+                          lines at this width while the other two plans fit on
+                          one, which pushed the Growth price down and broke the
+                          alignment across the row. Reserve both lines. */}
+                      <p className="min-h-[3rem] font-ot-body text-ot-body text-ot-fg-muted">
                         {plan.limits}
                       </p>
                     </div>
