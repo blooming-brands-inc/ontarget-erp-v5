@@ -92,15 +92,21 @@ export async function proxy(request: NextRequest) {
   response.headers.set("Cross-Origin-Resource-Policy", "same-origin");
 
   // Content Security Policy
+  // Every third-party origin a feature needs has to be listed here: this policy
+  // is what blocked the in-browser background removal (it downloads its model
+  // from staticimgly.com) and Google Tag Manager (its loader host), and a
+  // blocked request surfaces in the app only as "Failed to fetch".
   const csp = [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://js.stripe.com https://maps.googleapis.com https://photon.komoot.io",
+    "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://js.stripe.com https://maps.googleapis.com https://photon.komoot.io https://www.googletagmanager.com",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' data: https://fonts.gstatic.com",
     "img-src 'self' data: blob: https: http:",
     "media-src 'self' blob:",
-    "connect-src 'self' https://api.stripe.com https://photon.komoot.io https://maps.googleapis.com https://accounts.google.com https://github.com https://login.microsoftonline.com https://api.line.me https://www.linkedin.com https://open.weixin.qq.com https://login.yahoo.com https://oauth.yandex.com wss: ws:",
-    "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://accounts.google.com https://github.com https://login.microsoftonline.com",
+    // onnxruntime-web (background removal) starts its worker from a blob URL.
+    "worker-src 'self' blob:",
+    "connect-src 'self' https://api.stripe.com https://photon.komoot.io https://maps.googleapis.com https://accounts.google.com https://github.com https://login.microsoftonline.com https://api.line.me https://www.linkedin.com https://open.weixin.qq.com https://login.yahoo.com https://oauth.yandex.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://staticimgly.com wss: ws:",
+    "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://accounts.google.com https://github.com https://login.microsoftonline.com https://www.googletagmanager.com",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self' https://accounts.google.com https://github.com https://login.microsoftonline.com https://access.line.me https://www.linkedin.com https://api.login.yahoo.com https://oauth.yandex.com",
