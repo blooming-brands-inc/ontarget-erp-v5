@@ -192,106 +192,90 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Create the team
-    const team = await db.team.create({
-      data: {
-        name,
-        description,
-        companyId,
-      },
-    });
+    // Validate every referenced staff member before writing anything. The old
+    // order created the team first and deleted it again on a bad id, so any
+    // failure in between left a team behind that the caller never saw confirmed.
+    const requestedStaffIds = [
+      ...new Set<string>([
+        ...(Array.isArray(memberIds) ? memberIds : []),
+        ...(Array.isArray(managerIds) ? managerIds : []),
+        ...(Array.isArray(teamLeadIds) ? teamLeadIds : []),
+      ]),
+    ];
 
-    // Add initial members if provided
-    if (memberIds && Array.isArray(memberIds) && memberIds.length > 0) {
-      // Verify all memberIds are valid CompanyStaff IDs
-      const staffMembers = await db.companyStaff.findMany({
-        where: {
-          id: { in: memberIds },
-          companyId, // Ensure they belong to the same company
-        },
+    if (requestedStaffIds.length > 0) {
+      const validStaff = await db.companyStaff.findMany({
+        where: { id: { in: requestedStaffIds }, companyId },
+        select: { id: true },
       });
 
-      if (staffMembers.length !== memberIds.length) {
-        // Some invalid staff IDs
-        await db.team.delete({ where: { id: team.id } }); // Rollback
+      if (validStaff.length !== requestedStaffIds.length) {
         return NextResponse.json(
           { error: "Some staff members are invalid" },
           { status: 400 }
         );
       }
+    }
 
-      // Add team members with appropriate roles
-      await db.teamMember.createMany({
-        data: memberIds.map((staffId: string) => {
-          let role: "MANAGER" | "ADMIN" | "STAFF" | "CONTRACTOR" = "STAFF";
+    const managerIdSet = new Set<string>(
+      Array.isArray(managerIds) ? managerIds : []
+    );
+    const teamLeadIdSet = new Set<string>(
+      Array.isArray(teamLeadIds) ? teamLeadIds : []
+    );
 
-          // Assign role based on managerIds/teamLeadIds arrays
-          if (managerIds && managerIds.includes(staffId)) {
-            role = "MANAGER";
-          } else if (teamLeadIds && teamLeadIds.includes(staffId)) {
-            role = "ADMIN"; // Team Lead gets ADMIN role in the team
-          }
+    // One row per person. A staff member can be picked as a member, a manager
+    // and a team lead in the same dialog, and TeamMember is unique on
+    // (teamId, staffId) — inserting one row per list raised a constraint error
+    // after the team already existed, which is what surfaced as "Failed to
+    // create team" for a team that appeared on refresh.
+    const memberRows = requestedStaffIds.map((staffId) => ({
+      staffId,
+      role: managerIdSet.has(staffId)
+        ? ("MANAGER" as const)
+        : teamLeadIdSet.has(staffId)
+          ? ("ADMIN" as const)
+          : ("STAFF" as const),
+    }));
 
-          return {
-            teamId: team.id,
-            staffId,
-            role,
-          };
-        }),
+    // Team and members are written together, so either the whole team exists or
+    // none of it does and the response can never contradict the database.
+    const team = await db.$transaction(async (tx) => {
+      const created = await tx.team.create({
+        data: {
+          name,
+          description,
+          companyId,
+        },
       });
-    }
 
-    // Add managers if provided and not already in members
-    if (managerIds && managerIds.length > 0) {
-      for (const managerId of managerIds) {
-        if (!memberIds || !memberIds.includes(managerId)) {
-          const managerStaff = await db.companyStaff.findUnique({
-            where: { id: managerId },
-          });
-
-          if (managerStaff && managerStaff.companyId === companyId) {
-            await db.teamMember.create({
-              data: {
-                teamId: team.id,
-                staffId: managerId,
-                role: "MANAGER",
-              },
-            });
-          }
-        }
+      if (memberRows.length > 0) {
+        await tx.teamMember.createMany({
+          data: memberRows.map((row) => ({
+            teamId: created.id,
+            staffId: row.staffId,
+            role: row.role,
+          })),
+        });
       }
-    }
 
-    // Add team leads if provided and not already in members
-    if (teamLeadIds && teamLeadIds.length > 0) {
-      for (const teamLeadId of teamLeadIds) {
-        if (!memberIds || !memberIds.includes(teamLeadId)) {
-          const teamLeadStaff = await db.companyStaff.findUnique({
-            where: { id: teamLeadId },
-          });
-
-          if (teamLeadStaff && teamLeadStaff.companyId === companyId) {
-            await db.teamMember.create({
-              data: {
-                teamId: team.id,
-                staffId: teamLeadId,
-                role: "ADMIN", // Team Lead gets ADMIN role
-              },
-            });
-          }
-        }
-      }
-    }
-
-    // Create audit log
-    await createAuditLog({
-      userId,
-      companyId,
-      action: "TEAM_CREATED",
-      entityType: "Team",
-      entityId: team.id,
-      description: `Created team: ${name}`,
+      return created;
     });
+
+    // Audit logging is best effort. createAuditLog rethrows, so a failure here
+    // used to turn a team that had already been created into a 500 response.
+    try {
+      await createAuditLog({
+        userId,
+        companyId,
+        action: "TEAM_CREATED",
+        entityType: "Team",
+        entityId: team.id,
+        description: `Created team: ${name}`,
+      });
+    } catch (auditError) {
+      console.error("Team created but audit log failed:", auditError);
+    }
 
     // Fetch the created team with members
     const createdTeam = await db.team.findUnique({
