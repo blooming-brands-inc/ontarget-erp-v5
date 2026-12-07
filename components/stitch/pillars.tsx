@@ -35,6 +35,19 @@ const PILLARS: Pillar[] = [
   },
 ];
 
+/**
+ * The customer the plan limits actually fit: ESSENTIAL is one company and ten
+ * seats, GROWTH is three companies and fifty, so the entry point is a company
+ * with real payroll and real books - not a solo operator and not a 500-person
+ * enterprise.
+ */
+const FIT = [
+  "Ten to fifty people on payroll, across one or a few legal entities",
+  "Revenue, payroll and expenses living in spreadsheets, QuickBooks and a separate invoicing tool",
+  "A storefront or website you publish yourself, with products or services to sell",
+  "An owner or operations lead who wants the work and the books in one place, not another dashboard",
+];
+
 export function Pillars() {
   return (
     <section
@@ -88,6 +101,30 @@ export function Pillars() {
               </article>
             );
           })}
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 rounded-ot-md border border-ot-line bg-ot-surface-1 p-6 md:grid-cols-2">
+          <div>
+            <p className="font-ot-display text-ot-label-sm text-ot-accent">
+              WHO IT IS FOR
+            </p>
+            <h3 className="text-balance font-ot-display text-ot-title text-ot-fg">
+              If this is your company, the trial will tell you in a week
+            </h3>
+          </div>
+          <ul className="flex flex-col gap-2">
+            {FIT.map((line) => (
+              <li
+                key={line}
+                className="flex gap-2 font-ot-body text-ot-body text-ot-fg-muted"
+              >
+                <span aria-hidden="true" className="text-ot-accent">
+                  —
+                </span>
+                <span>{line}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </section>
