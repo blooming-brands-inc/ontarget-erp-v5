@@ -53,6 +53,9 @@ const COLUMNS: FooterColumn[] = [
       { label: "About", href: "/about" },
       { label: "Careers", href: "/careers" },
       { label: "Press", href: "/press" },
+      { label: "Terms of Service", href: "/terms" },
+      { label: "Privacy Policy", href: "/privacy" },
+      { label: "Report abuse", href: "mailto:abuse@blooming-brands.com" },
     ],
   },
   {
@@ -168,8 +171,7 @@ export function SiteFooter() {
 
         <div className="flex flex-col gap-4 pt-6 md:flex-row md:items-center md:justify-between">
           <p className="font-ot-display text-ot-label-sm text-ot-fg-muted">
-            © {new Date().getFullYear()} Blooming Brands Inc · OnTarget ERP.
-            Boston, Massachusetts.
+            © {new Date().getFullYear()} OnTarget ERP. Boston, Massachusetts.
           </p>
           <ul className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <li>
@@ -182,25 +184,7 @@ export function SiteFooter() {
                 blooming-brands.com
               </a>
             </li>
-            <li>
-              <Link href="/terms" className={LINK_CLASS}>
-                Terms of Service
-              </Link>
-            </li>
-            <li>
-              <Link href="/privacy" className={LINK_CLASS}>
-                Privacy Policy
-              </Link>
-            </li>
-            <li>
-              <a href="mailto:abuse@blooming-brands.com" className={LINK_CLASS}>
-                Report abuse
-              </a>
-            </li>
           </ul>
-          <p className="font-ot-display text-ot-label-sm text-ot-fg-muted">
-            Immutable business records powered by Hedera Consensus Service.
-          </p>
         </div>
       </div>
     </footer>
