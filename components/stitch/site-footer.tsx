@@ -171,20 +171,9 @@ export function SiteFooter() {
 
         <div className="flex flex-col gap-4 pt-6 md:flex-row md:items-center md:justify-between">
           <p className="font-ot-display text-ot-label-sm text-ot-fg-muted">
-            © {new Date().getFullYear()} OnTarget ERP. Boston, Massachusetts.
+            © {new Date().getFullYear()} Blooming Brands Inc. All rights
+            reserved.
           </p>
-          <ul className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <li>
-              <a
-                href="https://blooming-brands.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={LINK_CLASS}
-              >
-                blooming-brands.com
-              </a>
-            </li>
-          </ul>
         </div>
       </div>
     </footer>
