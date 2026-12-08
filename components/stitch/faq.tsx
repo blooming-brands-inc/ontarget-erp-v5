@@ -1,7 +1,8 @@
 /**
  * Short answers to the questions a buyer actually asks. Every number comes from
- * code: plan limits (lib/plan-limits.ts), prices (lib/plan-prices.ts), the
- * 30-day trial (app/api/auth/register/route.ts) and anchoring (lib/hedera).
+ * code: plan limits (lib/plan-limits.ts), the 30-day trial
+ * (app/api/auth/register/route.ts) and anchoring (lib/hedera). Prices are
+ * omitted while the ladder is being decided.
  *
  * Written to be understood without reading anything else on the page, and the
  * FAQPage JSON-LD is generated from this same array so a rich result can never
@@ -33,11 +34,6 @@ const FAQS = [
     question: "How many companies and people can I have?",
     answer:
       "Essential is one company and 10 people. Growth is three companies and 50 people. Enterprise is ten companies and 100 people.",
-  },
-  {
-    question: "What does it cost?",
-    answer:
-      "Essential is $999 a month, Growth $3,499 and Enterprise $12,500. Pay a year up front and you are charged for ten months, not twelve.",
   },
   {
     question: "What happens in the free trial?",

@@ -21,7 +21,6 @@ const navItems = [
   { href: "/#trust-chain", label: "TRUST CHAIN" },
   { href: "/#capabilities", label: "CAPABILITIES" },
   { href: "/#ledger-log", label: "LIVE PROOF" },
-  { href: "/#pricing", label: "PRICING" },
   { href: "/about", label: "ABOUT" },
 ];
 
