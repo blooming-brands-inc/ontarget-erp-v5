@@ -40,11 +40,6 @@ const TestimonialsCarousel = dynamicImport(() =>
     default: m.TestimonialsCarousel,
   }))
 );
-const PricingCards = dynamicImport(() =>
-  import("@/components/homepage2/PricingCards").then((m) => ({
-    default: m.PricingCards,
-  }))
-);
 const FinalCTA = dynamicImport(() =>
   import("@/components/homepage2/FinalCTA").then((m) => ({
     default: m.FinalCTA,
@@ -71,12 +66,6 @@ const getRootCompany = cache(async () => {
   });
 });
 
-const getPricingData = cache(async () => {
-  return db.planPricing.findMany({
-    orderBy: { monthlyPrice: "asc" },
-  });
-});
-
 const getTestimonials = cache(async (companyId: string) => {
   return db.testimonial.findMany({
     where: { companyId, status: "APPROVED", isFeatured: true },
@@ -92,19 +81,11 @@ const getTestimonials = cache(async (companyId: string) => {
 });
 
 export default async function HomePage2() {
-  const [rootCompany, pricingData] = await Promise.all([
-    getRootCompany(),
-    getPricingData(),
-  ]);
+  const rootCompany = await getRootCompany();
 
   const approvedTestimonials = rootCompany
     ? await getTestimonials(rootCompany.id)
     : [];
-
-  const pricingMap = pricingData.reduce((acc, p) => {
-    acc[p.plan] = p;
-    return acc;
-  }, {} as Record<string, (typeof pricingData)[0]>);
 
   const testimonialFormProps = rootCompany
     ? {
@@ -140,9 +121,6 @@ export default async function HomePage2() {
         testimonials={approvedTestimonials}
         testimonialFormProps={testimonialFormProps}
       />
-
-      {/* Pricing Cards */}
-      <PricingCards pricingMap={pricingMap} />
 
       {/* Final CTA */}
       <FinalCTA />

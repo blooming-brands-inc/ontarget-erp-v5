@@ -18,14 +18,6 @@ export function Footer() {
               </li>
               <li>
                 <Link
-                  href="/pricing"
-                  className="hover:text-primary transition-colors"
-                >
-                  Pricing
-                </Link>
-              </li>
-              <li>
-                <Link
                   href="/integrations"
                   className="hover:text-primary transition-colors"
                 >

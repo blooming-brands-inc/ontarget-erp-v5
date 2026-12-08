@@ -8,13 +8,12 @@ const SECONDARY_LINK =
 
 /**
  * Plain-language hero. Every number is enforced elsewhere: 30-day trial
- * (app/api/auth/register/route.ts), no payment method at signup, $999 entry
- * price (lib/plan-prices.ts).
+ * (app/api/auth/register/route.ts) and no payment method at signup. Plan
+ * prices are omitted while the ladder is being decided.
  */
 const HERO_STATS = [
   { label: "FREE FOR", value: "30 days" },
   { label: "CARD NEEDED", value: "None" },
-  { label: "PLANS FROM", value: "$999/mo" },
 ];
 
 export function Hero() {
@@ -59,7 +58,7 @@ export function Hero() {
             </a>
           </div>
 
-          <dl className="grid max-w-xl grid-cols-3 gap-4 border-t border-ot-line pt-4">
+          <dl className="grid max-w-xl grid-cols-2 gap-4 border-t border-ot-line pt-4">
             {HERO_STATS.map((stat) => (
               <div key={stat.label}>
                 <dt className="font-ot-display text-ot-label-sm text-ot-fg-muted">
