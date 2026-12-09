@@ -2,6 +2,7 @@
   "name": "ontarget-erp-v5",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "scripts": {
     "predev": "prisma generate",
     "dev": "next dev --turbo",

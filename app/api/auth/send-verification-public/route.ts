@@ -59,21 +59,29 @@ export async function POST(request: NextRequest) {
     // Create verification URL
     const verificationUrl = `${request.nextUrl.origin}/api/auth/verify-email?token=${verificationToken}`;
 
-    // Send verification email
+    // Send verification email. The mailbox must come from the environment;
+    // there is no built-in fallback account.
+    const mailUser = process.env.EMAIL_USER;
+    const mailPassword = process.env.EMAIL_PASSWORD;
+    if (!mailUser || !mailPassword) {
+      return NextResponse.json(
+        { error: "Email delivery is not configured on this server" },
+        { status: 503 }
+      );
+    }
+
     const transporter = nodemailer.createTransport({
       host: "smtp.gmail.com",
       port: 587,
       secure: false,
       auth: {
-        user: process.env.EMAIL_USER || "movewebdesign@gmail.com",
-        pass: process.env.EMAIL_PASSWORD || "rdketjlbkppvcgso",
+        user: mailUser,
+        pass: mailPassword,
       },
     });
 
     await transporter.sendMail({
-      from: `"OnTarget ERP" <${
-        process.env.EMAIL_USER || "movewebdesign@gmail.com"
-      }>`,
+      from: `"OnTarget ERP" <${mailUser}>`,
       to: user.email,
       subject: "Verify Your Email - OnTarget ERP",
       html: `
