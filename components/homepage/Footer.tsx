@@ -10,7 +10,7 @@ export function Footer() {
             <ul className="space-y-2 text-sm dark:text-gray-200">
               <li>
                 <Link
-                  href="/features"
+                  href="/platform"
                   className="hover:text-primary transition-colors"
                 >
                   Features
@@ -18,10 +18,10 @@ export function Footer() {
               </li>
               <li>
                 <Link
-                  href="/integrations"
+                  href="/demo"
                   className="hover:text-primary transition-colors"
                 >
-                  Integrations
+                  Live Demo
                 </Link>
               </li>
             </ul>
@@ -31,26 +31,10 @@ export function Footer() {
             <ul className="space-y-2 text-sm dark:text-gray-200">
               <li>
                 <Link
-                  href="#about"
+                  href="/about"
                   className="hover:text-primary transition-colors"
                 >
                   About
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="#contact"
-                  className="hover:text-primary transition-colors"
-                >
-                  Contact
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/blog"
-                  className="hover:text-primary transition-colors"
-                >
-                  Blog
                 </Link>
               </li>
               <li>
@@ -61,6 +45,14 @@ export function Footer() {
                   Careers
                 </Link>
               </li>
+              <li>
+                <Link
+                  href="/press"
+                  className="hover:text-primary transition-colors"
+                >
+                  Press
+                </Link>
+              </li>
             </ul>
           </div>
           <div>
@@ -68,26 +60,18 @@ export function Footer() {
             <ul className="space-y-2 text-sm dark:text-gray-200">
               <li>
                 <Link
-                  href="/docs"
+                  href="/life-proof"
                   className="hover:text-primary transition-colors"
                 >
-                  Documentation
+                  Trust Ledger
                 </Link>
               </li>
               <li>
                 <Link
-                  href="/support"
+                  href="/login"
                   className="hover:text-primary transition-colors"
                 >
-                  Support
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/api"
-                  className="hover:text-primary transition-colors"
-                >
-                  API
+                  Sign In
                 </Link>
               </li>
             </ul>
@@ -109,14 +93,6 @@ export function Footer() {
                   className="hover:text-primary transition-colors"
                 >
                   Terms
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/security"
-                  className="hover:text-primary transition-colors"
-                >
-                  Security
                 </Link>
               </li>
             </ul>

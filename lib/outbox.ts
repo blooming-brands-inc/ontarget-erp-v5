@@ -32,11 +32,17 @@ export async function getPendingJobs(limit = 10): Promise<OutboxJob[]> {
 export async function markJobInProgress(
   id: string,
   lockId: string
-): Promise<OutboxJob> {
-  return db.outboxJob.update({
-    where: { id },
+): Promise<OutboxJob | null> {
+  // Claim the job only while it is still PENDING. Two workers that read the
+  // same row must not both run it (a Hedera anchor costs money twice).
+  const claimed = await db.outboxJob.updateMany({
+    where: { id, status: "PENDING" },
     data: { status: "IN_PROGRESS", lockedAt: new Date(), lockId },
   });
+
+  if (claimed.count === 0) return null;
+
+  return db.outboxJob.findUnique({ where: { id } });
 }
 
 export async function markJobCompleted(id: string): Promise<OutboxJob> {

@@ -1,8 +1,11 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-.env.local
+# See https://help.github.com/articles/ignoring-files for more about ignoring files.
+
+# --- Environment files (never commit) ---
 .env
 .env*
-# dependencies
+!.env.example
+
+# --- Dependencies ---
 /node_modules
 /.pnp
 .pnp.*
@@ -11,74 +14,57 @@
 !.yarn/plugins
 !.yarn/releases
 !.yarn/versions
-/hedera-agent-app
-/.backups/*
-# Build output for `npm run build:workers`. The Dockerfile builds it inside the
-# image; committing it shipped a stale bundle generated against the old MySQL
-# schema.
-/dist
-/backup
-/coverage
-/documentation
-/admin-scripts
-/scripts
-/tests
-/var
 
-# next.js
+# --- Build output ---
 /.next/
 /out/
-
-# production
 /build
+/dist
+/coverage
+next-env.d.ts
+*.tsbuildinfo
 
-# misc
+# --- Prisma generated client ---
+/lib/generated/prisma
+
+# --- Local data, backups and sandboxes ---
+/.backups/*
+/backup
+/var
+/cache
+/hedera-agent-app
+
+# --- Generated reports and scratch files ---
+/lighthouse*.json
+/lighthouse*.html
+/chromewebdata_*.html
+*.log
 .DS_Store
 *.pem
-*.log
+
+# --- One-off local scripts ---
 check*.mjs
 test*.mjs
 seed*.mjs
-
-# Allow Prisma migration SQL files
-!prisma/migrations/**/*.sql
 seed-pricing.mjs
 
-
-# debug
+# --- Debug logs ---
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
-.env*
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
-
-# vercel
+# --- Vercel ---
 .vercel
 
-# typescript
-*.tsbuildinfo
-next-env.d.ts
+# --- Agent instructions that `next dev` regenerates ---
+/AGENTS.md
 
-/lib/generated/prisma
+# --- Local scratch notes ---
+/todo.md
+/code-review-*.md
 
-# documentation and scripts
-*.md
-!README.md
-# Runbooks and reference notes under docs/ are meant to be versioned;
-# stray notes dropped at the repo root still are not.
-!docs/**/*.md
-*.mjs
-check-*.ts
-scripts/**
-!scripts/
-!scripts/check-tailwind.ts
-# Local SSH key backups — never commit (keep only on this machine)
+# --- Local SSH key backups, never commit ---
 ssh-backup/
 **/.ssh/
 id_ed25519

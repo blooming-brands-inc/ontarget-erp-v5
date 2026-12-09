@@ -58,7 +58,8 @@ export const ALLOWED_FILE_TYPES = {
     "image/png",
     "image/gif",
     "image/webp",
-    "image/svg+xml",
+    // SVG is deliberately excluded: an uploaded SVG served from /uploads can
+    // carry script and becomes stored XSS.
   ],
   archives: [
     "application/zip",

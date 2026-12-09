@@ -207,7 +207,8 @@ export class PayPalProvider extends PaymentProvider {
 
   async verifyWebhook(
     payload: string,
-    signature: string
+    signature: string,
+    headers?: Headers
   ): Promise<WebhookVerification> {
     if (!this.config.webhookSecret) {
       return {
@@ -233,9 +234,22 @@ export class PayPalProvider extends PaymentProvider {
         };
       }
 
-      // Verify webhook signature with PayPal
-      // Note: In production, signature should be extracted from webhook headers:
-      // PAYPAL-TRANSMISSION-ID, PAYPAL-TRANSMISSION-TIME, PAYPAL-TRANSMISSION-SIG, PAYPAL-CERT-URL
+      // PayPal signs each delivery with four headers. Without them the
+      // verification call cannot succeed, so refuse the event instead of
+      // sending placeholders.
+      const transmissionId = headers?.get("paypal-transmission-id");
+      const transmissionTime = headers?.get("paypal-transmission-time");
+      const transmissionSig =
+        headers?.get("paypal-transmission-sig") || signature;
+      const certUrl = headers?.get("paypal-cert-url");
+
+      if (!transmissionId || !transmissionTime || !transmissionSig || !certUrl) {
+        return {
+          isValid: false,
+          errorMessage: "Missing PayPal transmission headers",
+        };
+      }
+
       const verifyResponse = await fetchWithTimeout(
         `${this.baseUrl}/v1/notifications/verify-webhook-signature`,
         {
@@ -246,10 +260,10 @@ export class PayPalProvider extends PaymentProvider {
           },
           body: JSON.stringify({
             auth_algo: "SHA256withRSA",
-            cert_url: signature, // TODO: Extract from PAYPAL-CERT-URL header
-            transmission_id: event.id, // TODO: Extract from PAYPAL-TRANSMISSION-ID header
-            transmission_sig: signature, // TODO: Extract from PAYPAL-TRANSMISSION-SIG header
-            transmission_time: event.create_time, // TODO: Extract from PAYPAL-TRANSMISSION-TIME header
+            cert_url: certUrl,
+            transmission_id: transmissionId,
+            transmission_sig: transmissionSig,
+            transmission_time: transmissionTime,
             webhook_id: this.config.webhookSecret,
             webhook_event: event,
           }),

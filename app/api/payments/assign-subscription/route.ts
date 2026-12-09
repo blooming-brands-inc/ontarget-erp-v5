@@ -2,9 +2,23 @@ import { NextRequest, NextResponse } from "next/server";
 import paymentsService from "@/lib/payments/service";
 import { db } from "@/lib/db";
 import { createAuditLog, AUDIT_ACTIONS } from "@/lib/audit-log";
+import { validateSessionForAPI } from "@/lib/validate-session";
 
 export async function POST(request: NextRequest) {
   try {
+    // Linking a live Stripe subscription to a company grants that company a
+    // paid plan, so only the platform super admin may do it.
+    const validation = await validateSessionForAPI(request);
+    if (!validation.valid) {
+      return validation.response;
+    }
+    if (validation.user.role !== "SUPER_ADMIN") {
+      return NextResponse.json(
+        { error: "Unauthorized - Super Admin only" },
+        { status: 403 }
+      );
+    }
+
     const body = await request.json();
     const { subscriptionId, subscriberCompanyId } = body;
     if (!subscriptionId || !subscriberCompanyId) {
@@ -71,6 +85,37 @@ export async function POST(request: NextRequest) {
         { error: "Subscriber company not found" },
         { status: 404 }
       );
+
+    // The Stripe subscription must belong to the company it is being linked to.
+    // The payer is the Stripe customer recorded for a user; that user must own
+    // the company or be a member of it.
+    const stripeCustomerId =
+      typeof stripeSub.customer === "string"
+        ? stripeSub.customer
+        : stripeSub.customer?.id;
+    const payer = stripeCustomerId
+      ? await db.customerPaymentProvider.findFirst({
+          where: { provider: "STRIPE", externalId: stripeCustomerId },
+        })
+      : null;
+    const payerMembership = payer
+      ? await db.companyMember.findUnique({
+          where: {
+            userId_companyId: {
+              userId: payer.userId,
+              companyId: subscriberCompanyId,
+            },
+          },
+        })
+      : null;
+    const belongsToCompany =
+      !!payer && (payer.userId === company.ownerId || !!payerMembership);
+    if (!belongsToCompany) {
+      return NextResponse.json(
+        { error: "Subscription does not belong to this company" },
+        { status: 403 }
+      );
+    }
 
     // Ensure no existing subscription for this root/subscriber pair
     const existing = await db.subscription.findFirst({

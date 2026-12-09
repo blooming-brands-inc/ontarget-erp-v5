@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { validateSession } from "@/lib/session-manager";
+import { validateSessionForAPI } from "@/lib/validate-session";
 
 export type CheckoutDb = {
   company: {
@@ -226,9 +226,13 @@ export async function POST(
 
     let userId;
     if (sessionToken) {
-      const validation = await validateSession(sessionToken);
-      if (validation.valid && validation.user) {
+      const validation = await validateSessionForAPI(request);
+      if (validation.valid) {
         userId = validation.user.id;
+      } else if (validation.response.status === 403) {
+        // Demo accounts are read-only; every other failure falls back to guest
+        // checkout so an expired session does not block a purchase.
+        return validation.response;
       }
     }
 

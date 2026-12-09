@@ -19,8 +19,33 @@ export async function POST(request: NextRequest) {
     }
 
     const { email, name } = body;
+    const clientIp = extractClientIp(request.headers);
 
-    // Rate limiting: 5 setup intents per 15 minutes per email
+    // Rate limiting: 5 setup intents per 15 minutes per email, and the same
+    // budget per client IP so changing the address does not reset the count.
+    if (clientIp) {
+      const ipRateLimit = checkRateLimit(
+        `ip:${clientIp}`,
+        RATE_LIMITS.PAYMENT_METHOD_CREATE
+      );
+      if (!ipRateLimit.success) {
+        return NextResponse.json(
+          {
+            error: "Too many payment setup attempts. Please try again later.",
+            retryAfter: Math.ceil((ipRateLimit.resetTime - Date.now()) / 1000),
+          },
+          {
+            status: 429,
+            headers: {
+              "Retry-After": String(
+                Math.ceil((ipRateLimit.resetTime - Date.now()) / 1000)
+              ),
+            },
+          }
+        );
+      }
+    }
+
     if (email) {
       const rateLimit = checkRateLimit(
         email,
@@ -118,7 +143,6 @@ export async function POST(request: NextRequest) {
     }
 
     // Try to obtain client geo info for audit logging
-    const clientIp = extractClientIp(request.headers);
     const geoData = await getGeoLocation(clientIp);
 
     // Create customer with proper typing

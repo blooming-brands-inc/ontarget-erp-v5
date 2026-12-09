@@ -199,8 +199,13 @@ export function HederaSettingsForm() {
   const handleRefreshBalance = async () => {
     setRefreshingBalance(true);
     try {
-      const response = await fetch("/api/admin/hedera-settings/balance", {
-        method: "PUT",
+      // Re-reads the balance from the ledger with the saved credentials and
+      // persists it. The test endpoint already does exactly that, so the
+      // refresh button uses it instead of a route that never existed.
+      const response = await fetch("/api/admin/hedera-settings/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
       });
 
       if (!response.ok) {

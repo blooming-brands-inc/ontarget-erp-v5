@@ -208,7 +208,7 @@ export function CompanyEnableHederaModal({
               <div className="pt-2">
                 <Button variant="outline" size="sm" asChild>
                   <a
-                    href="/dashboard/blockchain-ledger"
+                    href="/dashboard/blockchain/hedera"
                     target="_blank"
                     className="flex items-center gap-2"
                   >

@@ -6,13 +6,23 @@ import type { WebhookDelivery, WebhookConfig } from "@prisma/client";
 // Lightweight processing endpoint to be called by a cron (or invoked manually) to process pending deliveries
 export async function POST(req: NextRequest) {
   try {
-    // Protect with processor secret (only enforced when secret is configured)
+    // Protect with the processor secret. This endpoint retries deliveries for
+    // every tenant, so it must fail closed when the secret is not configured.
     const headerSecret =
       req.headers && typeof req.headers.get === "function"
         ? req.headers.get("x-processor-secret")
         : null;
-    const expected = process.env.WEBHOOK_PROCESSOR_SECRET || null;
-    if (expected && headerSecret !== expected) {
+    const expected = process.env.WEBHOOK_PROCESSOR_SECRET;
+    if (!expected) {
+      console.error(
+        "[Webhooks] WEBHOOK_PROCESSOR_SECRET is not set; refusing to process deliveries."
+      );
+      return NextResponse.json(
+        { error: "Webhook processor is not configured" },
+        { status: 503 }
+      );
+    }
+    if (headerSecret !== expected) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 

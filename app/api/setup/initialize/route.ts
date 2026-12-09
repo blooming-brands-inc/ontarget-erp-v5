@@ -77,37 +77,27 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Check if SUPER_ADMIN already exists
-    const existingSuperAdmin = await db.user.findFirst({
-      where: {
-        role: "SUPER_ADMIN",
-      },
-    });
-
-    if (existingSuperAdmin) {
-      return NextResponse.json(
-        { error: "System already initialized" },
-        { status: 400 }
-      );
-    }
-
-    // Check if email already exists
-    const existingUser = await db.user.findUnique({
-      where: { email: normalizedEmail },
-    });
-
-    if (existingUser) {
-      return NextResponse.json(
-        { error: "Email already in use" },
-        { status: 400 }
-      );
-    }
-
     // Hash password
     const hashedPassword = await bcrypt.hash(sanitizedPassword, 10);
 
-    // Create SUPER_ADMIN user and root company in a transaction
+    // Create SUPER_ADMIN user and root company in a transaction. The
+    // "already initialized" checks run inside it at serializable isolation, so
+    // two concurrent setup requests cannot both create a super admin.
     const result = await db.$transaction(async (tx) => {
+      const existingSuperAdmin = await tx.user.findFirst({
+        where: { role: "SUPER_ADMIN" },
+      });
+      if (existingSuperAdmin) {
+        return { conflict: "System already initialized" } as const;
+      }
+
+      const existingEmailUser = await tx.user.findUnique({
+        where: { email: normalizedEmail },
+      });
+      if (existingEmailUser) {
+        return { conflict: "Email already in use" } as const;
+      }
+
       // Create the SUPER_ADMIN user
       const user = await tx.user.create({
         data: {
@@ -174,7 +164,11 @@ export async function POST(request: NextRequest) {
       });
 
       return { user, company };
-    });
+    }, { isolationLevel: "Serializable" });
+
+    if ("conflict" in result) {
+      return NextResponse.json({ error: result.conflict }, { status: 400 });
+    }
 
     // Get user's geolocation
     let geoData = null;
@@ -299,6 +293,20 @@ export async function POST(request: NextRequest) {
 
     return response;
   } catch (error) {
+    const code = (error as { code?: string } | null)?.code;
+    if (code === "P2034") {
+      // The serializable transaction lost a race with another setup request.
+      return NextResponse.json(
+        { error: "Setup is already in progress or complete" },
+        { status: 409 }
+      );
+    }
+    if (code === "P2002") {
+      return NextResponse.json(
+        { error: "Email already in use" },
+        { status: 400 }
+      );
+    }
     console.error("Error initializing system:", error);
     return NextResponse.json(
       {

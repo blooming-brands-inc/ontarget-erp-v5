@@ -12,11 +12,22 @@ import { resetMonthlyBudgets } from "@/lib/hedera/cost-manager";
  */
 export async function POST(request: NextRequest) {
   try {
-    // Verify cron secret to prevent unauthorized access
+    // Verify cron secret to prevent unauthorized access. This endpoint resets
+    // every company's budget, so it must fail closed when the secret is unset.
     const authHeader = request.headers.get("authorization");
     const cronSecret = process.env.CRON_SECRET;
 
-    if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
+    if (!cronSecret) {
+      console.error(
+        "[Cron] CRON_SECRET is not set; refusing to reset Hedera budgets."
+      );
+      return NextResponse.json(
+        { error: "Cron endpoint is not configured" },
+        { status: 503 }
+      );
+    }
+
+    if (authHeader !== `Bearer ${cronSecret}`) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 

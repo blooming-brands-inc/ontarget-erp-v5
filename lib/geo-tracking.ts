@@ -48,21 +48,9 @@ export async function getGeoLocation(): Promise<GeoLocation | null> {
         }
       }
 
-      // Return localhost fallback
-      return {
-        ip: "127.0.0.1",
-        ipv4: "127.0.0.1",
-        ipv6: null,
-        city: "Localhost",
-        region: null,
-        country: "Local Development",
-        country_name: "Local Development",
-        country_code: null,
-        flag: "🏠",
-        latitude: null,
-        longitude: null,
-        timezone: null,
-      };
+      // No location is known. Returning a fake "Localhost" record would write
+      // a false location into session and audit rows, so return null instead.
+      return null;
     }
 
     let data = await response.json();
@@ -114,21 +102,8 @@ export async function getGeoLocation(): Promise<GeoLocation | null> {
     };
   } catch (error) {
     console.error("Failed to fetch geo-location:", error);
-    // Return localhost fallback
-    return {
-      ip: "127.0.0.1",
-      ipv4: "127.0.0.1",
-      ipv6: null,
-      city: "Localhost",
-      region: null,
-      country: "Local Development",
-      country_name: "Local Development",
-      country_code: null,
-      flag: "🏠",
-      latitude: null,
-      longitude: null,
-      timezone: null,
-    };
+    // Same rule as above: an unknown location stays unknown.
+    return null;
   }
 }
 
