@@ -3481,7 +3481,7 @@
 
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { DashboardLayout } from "@/components/dashboard-layout";
 import { KBArticle } from "@/components/kb-article";
@@ -3505,7 +3505,6 @@ import {
   Code,
   FileCode,
   Link as LinkIcon,
-  Image as ImageIcon,
   AlignLeft,
   AlignCenter,
   AlignRight,
@@ -3513,7 +3512,6 @@ import {
   Printer,
   Copy,
   Minus,
-  Upload,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -3529,26 +3527,6 @@ import Placeholder from "@tiptap/extension-placeholder";
 import CodeBlock from "@tiptap/extension-code-block";
 import { toast } from "sonner";
 import Image from "next/image";
-
-// --- Helper: Upload File to your Cold Storage API ---
-const uploadFile = async (file: File): Promise<string> => {
-  const formData = new FormData();
-  formData.append("file", file);
-
-  // CHANGE THIS URL to match your existing cold storage upload route
-  const res = await fetch("/api/upload", {
-    method: "POST",
-    body: formData,
-  });
-
-  if (!res.ok) {
-    throw new Error("Upload failed");
-  }
-
-  const data = await res.json();
-  // CHANGE THIS if your API returns the url in a different property (e.g. data.secure_url)
-  return data.url;
-};
 
 // --- Types ---
 interface SupportArticle {
@@ -3580,8 +3558,6 @@ const EditorToolbar = ({
   showSource: boolean;
   setShowSource: (v: boolean) => void;
 }) => {
-  // Hidden input ref for editor images
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Modal State for Links
   const [linkModalOpen, setLinkModalOpen] = useState(false);
@@ -3609,32 +3585,6 @@ const EditorToolbar = ({
     setLinkModalOpen(false);
   };
 
-  // Trigger the hidden file input
-  const handleImageClick = () => {
-    fileInputRef.current?.click();
-  };
-
-  // Handle file selection for Editor Content
-  const onFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
-      const toastId = toast.loading("Uploading image...");
-
-      try {
-        // Upload to server instead of Base64
-        const imageUrl = await uploadFile(file);
-
-        editor.chain().focus().setImage({ src: imageUrl }).run();
-        toast.success("Image uploaded", { id: toastId });
-      } catch (error) {
-        console.error("Error uploading image:", error);
-        toast.error("Failed to upload image", { id: toastId });
-      }
-    }
-    // Reset input so same file can be selected again if needed
-    if (fileInputRef.current) fileInputRef.current.value = "";
-  };
-
   const handleCopy = () => {
     const content = editor.getText();
     navigator.clipboard.writeText(content);
@@ -3647,15 +3597,6 @@ const EditorToolbar = ({
 
   return (
     <>
-      {/* Hidden File Input for Editor Images */}
-      <input
-        type="file"
-        ref={fileInputRef}
-        className="hidden"
-        accept="image/*"
-        onChange={onFileChange}
-      />
-
       <div className="border-b bg-muted/30 p-2 flex flex-wrap gap-1 items-center sticky top-0 z-10">
         {/* History & Utils */}
         <Button
@@ -3884,17 +3825,6 @@ const EditorToolbar = ({
           variant="ghost"
           size="sm"
           className="h-8 w-8 p-0"
-          onClick={handleImageClick}
-          disabled={showSource}
-          title="Upload Image"
-        >
-          <ImageIcon className="h-4 w-4" />
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="h-8 w-8 p-0"
           onClick={() => editor.chain().focus().setHorizontalRule().run()}
           disabled={showSource}
           title="Horizontal Line"
@@ -4007,9 +3937,6 @@ export default function SupportArticlePage() {
 
   const initialMode = searchParams.get("mode");
   const [editMode, setEditMode] = useState(initialMode === "edit");
-
-  // Hidden input for Featured Image upload
-  const featuredInputRef = useRef<HTMLInputElement>(null);
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -4142,30 +4069,6 @@ export default function SupportArticlePage() {
       editor.commands.setContent(sourceHtml);
     }
     setShowSource(show);
-  };
-
-  // --- Featured Image Handlers ---
-  const handleFeaturedUpload = async (
-    e: React.ChangeEvent<HTMLInputElement>
-  ) => {
-    if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
-      const toastId = toast.loading("Uploading featured image...");
-      try {
-        // Upload to server instead of Base64
-        const imageUrl = await uploadFile(file);
-        setFormData((prev) => ({ ...prev, featuredImage: imageUrl }));
-        toast.success("Featured image uploaded", { id: toastId });
-      } catch (error) {
-        console.error("Error uploading featured image:", error);
-        toast.error("Failed to upload featured image", { id: toastId });
-      }
-    }
-    if (featuredInputRef.current) featuredInputRef.current.value = "";
-  };
-
-  const handleRemoveFeatured = () => {
-    setFormData((prev) => ({ ...prev, featuredImage: "" }));
   };
 
   if (loading || articleLoading) {
@@ -4372,69 +4275,6 @@ export default function SupportArticlePage() {
                       setFormData({ ...formData, title: e.target.value })
                     }
                   />
-                </div>
-
-                {/* FEATURED IMAGE UPLOAD */}
-                <div className="grid gap-2">
-                  <Label>Featured Image</Label>
-                  <input
-                    type="file"
-                    ref={featuredInputRef}
-                    className="hidden"
-                    accept="image/*"
-                    onChange={handleFeaturedUpload}
-                  />
-                  <div className="flex items-start gap-4">
-                    {formData.featuredImage ? (
-                      <div className="relative group">
-                        <div className="h-32 w-48 rounded-md border overflow-hidden bg-muted">
-                          { }
-                          <Image
-                            width={900}
-                            height={600}
-                            src={formData.featuredImage}
-                            alt="Preview"
-                            className="h-full w-full object-cover"
-                          />
-                        </div>
-                        <Button
-                          type="button"
-                          variant="destructive"
-                          size="icon"
-                          className="absolute -top-2 -right-2 h-6 w-6 rounded-full shadow-md opacity-0 group-hover:opacity-100 transition-opacity"
-                          onClick={handleRemoveFeatured}
-                        >
-                          <X className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    ) : (
-                      <div
-                        onClick={() => featuredInputRef.current?.click()}
-                        className="h-32 w-48 rounded-md border border-dashed flex flex-col items-center justify-center gap-2 cursor-pointer hover:bg-muted/50 transition-colors"
-                      >
-                        <Upload className="h-6 w-6 dark:text-gray-200" />
-                        <span className="text-xs dark:text-gray-200">
-                          Upload Image
-                        </span>
-                      </div>
-                    )}
-                    <div className="flex-1 text-sm dark:text-gray-200">
-                      <p>
-                        This image will be used as the thumbnail and header for
-                        the article.
-                      </p>
-                      {formData.featuredImage && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="mt-2"
-                          onClick={() => featuredInputRef.current?.click()}
-                        >
-                          Change Image
-                        </Button>
-                      )}
-                    </div>
-                  </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">

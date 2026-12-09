@@ -22,7 +22,9 @@ export async function processNextJob() {
   const job = jobs[0];
 
   const lockId = makeLockId();
-  await markJobInProgress(job.id, lockId);
+  const claimed = await markJobInProgress(job.id, lockId);
+  // Another worker took the job between the read and the claim.
+  if (!claimed) return null;
 
   const result = await processJob(job);
   return result;

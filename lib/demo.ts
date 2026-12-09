@@ -17,8 +17,12 @@ export const DEMO_EMAIL_DOMAIN = "demo.ontargetbrands.com";
 /** Slug of the seeded tenant, used by the seed and the demo login route. */
 export const DEMO_COMPANY_SLUG = "demo";
 
-/** Shared password, only needed if someone signs in through the normal form. */
-export const DEMO_PASSWORD = "DemoAccess2026!";
+/**
+ * Shared password, only needed if someone signs in through the normal form.
+ * This is a public demo tenant, so the default is safe to publish. Deployments
+ * that want a different one set DEMO_PASSWORD and re-run prisma/seed-demo.mjs.
+ */
+export const DEMO_PASSWORD = process.env.DEMO_PASSWORD || "DemoAccess2026!";
 
 export type DemoRole = "admin" | "manager" | "staff";
 

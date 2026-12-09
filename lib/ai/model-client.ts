@@ -160,17 +160,9 @@ export async function callStorefrontModel<T>(
     apiKey = providerConfig?.apiKey || process.env.OPENAI_API_KEY;
   }
 
+  // Log the provider only. Key length and prefixes are credentials and must
+  // never reach stdout or a log drain.
   console.log(`[AI Storefront] Provider: ${provider}`);
-  console.log(`[AI Storefront] Has providerConfig: ${!!providerConfig}`);
-  console.log(
-    `[AI Storefront] Has providerConfig.apiKey: ${!!providerConfig?.apiKey}`
-  );
-  console.log(`[AI Storefront] API Key length: ${apiKey?.length || 0}`);
-  console.log(
-    `[AI Storefront] API Key first 8 chars: ${
-      apiKey?.substring(0, 8) || "none"
-    }`
-  );
 
   if (!apiKey) {
     console.warn(

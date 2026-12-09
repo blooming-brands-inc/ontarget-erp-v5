@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import crypto from "crypto";
-import { validateSession } from "@/lib/session-manager";
+import { validateSessionForAPI } from "@/lib/validate-session";
 
 // GET - Fetch user's cart
 export async function GET(request: NextRequest) {
@@ -13,9 +13,9 @@ export async function GET(request: NextRequest) {
     let userId;
 
     if (sessionToken) {
-      // Logged-in user
-      const validation = await validateSession(sessionToken);
-      if (validation.valid && validation.user) {
+      // Logged-in user. An invalid session falls through to the guest cart.
+      const validation = await validateSessionForAPI(request);
+      if (validation.valid) {
         userId = validation.user.id;
       }
     }
@@ -97,9 +97,13 @@ export async function POST(request: NextRequest) {
 
     let userId;
     if (sessionToken) {
-      const validation = await validateSession(sessionToken);
-      if (validation.valid && validation.user) {
+      const validation = await validateSessionForAPI(request);
+      if (validation.valid) {
         userId = validation.user.id;
+      } else if (validation.response.status === 403) {
+        // Demo accounts are read-only; every other failure falls back to the
+        // guest cart so an expired session does not block a purchase.
+        return validation.response;
       }
     }
 

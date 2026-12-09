@@ -84,7 +84,8 @@ export abstract class PaymentProvider {
    */
   abstract verifyWebhook(
     payload: string,
-    signature: string
+    signature: string,
+    headers?: Headers
   ): Promise<WebhookVerification>;
 
   /**

@@ -29,7 +29,11 @@ export async function POST(request: NextRequest) {
     const payload = await request.text();
     const signature = request.headers.get("stripe-signature") || "";
 
-    const verify = await provider.verifyWebhook(payload, signature);
+    const verify = await provider.verifyWebhook(
+      payload,
+      signature,
+      request.headers
+    );
     if (!verify.isValid) {
       console.warn("Invalid webhook signature", verify.errorMessage);
       return NextResponse.json({ error: "Invalid signature" }, { status: 400 });

@@ -15,8 +15,9 @@ interface RateLimitRecord {
 
 const rateLimitStore = new Map<string, RateLimitRecord>();
 
-// Cleanup old entries every 10 minutes
-setInterval(() => {
+// Cleanup old entries every 10 minutes. The timer must not keep the process
+// alive, or dev HMR leaks one per reload and serverless isolates never idle.
+const cleanupTimer = setInterval(() => {
   const now = Date.now();
   for (const [key, record] of rateLimitStore.entries()) {
     if (record.resetTime < now) {
@@ -24,6 +25,10 @@ setInterval(() => {
     }
   }
 }, 10 * 60 * 1000);
+
+if (typeof cleanupTimer === "object" && "unref" in cleanupTimer) {
+  cleanupTimer.unref();
+}
 
 export interface RateLimitConfig {
   /** Maximum number of requests allowed in the time window */

@@ -90,11 +90,15 @@ export function HederaCostDashboard({
 
   const acknowledgeAlert = async (alertId: string) => {
     try {
-      await fetch("/api/hedera/costs/acknowledge", {
+      // The acknowledge handler lives on the costs route itself.
+      const response = await fetch("/api/hedera/costs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ alertId }),
       });
+      if (!response.ok) {
+        throw new Error("Failed to acknowledge alert");
+      }
       fetchCostData();
     } catch (error) {
       console.error("Failed to acknowledge alert:", error);

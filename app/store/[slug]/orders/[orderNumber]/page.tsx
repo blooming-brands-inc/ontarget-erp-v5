@@ -1,6 +1,8 @@
 import { CheckCircle, Package, MapPin, Mail, Phone } from "lucide-react";
 import { notFound } from "next/navigation";
+import { cookies } from "next/headers";
 import { db } from "@/lib/db";
+import { validateSession } from "@/lib/session-manager";
 import Link from "next/link";
 import Image from "next/image";
 
@@ -39,7 +41,12 @@ interface ServiceImage {
   url: string;
 }
 
-async function getOrderData(slug: string, orderNumber: string) {
+async function getOrderData(
+  slug: string,
+  orderNumber: string,
+  userId: string,
+  userEmail: string | null
+) {
   // Get company by slug
   const company = await db.company.findUnique({
     where: { slug },
@@ -86,6 +93,19 @@ async function getOrderData(slug: string, orderNumber: string) {
   });
 
   if (!order) {
+    return null;
+  }
+
+  // Order numbers are sequential, so the URL alone must not unlock the page.
+  // The order is shown only to the signed-in customer who placed it: by user
+  // id when the order was placed while signed in, otherwise by the email the
+  // order was placed with (guest checkout).
+  const ownsOrder = order.userId
+    ? order.userId === userId
+    : !!userEmail &&
+      order.customerEmail.toLowerCase() === userEmail.toLowerCase();
+
+  if (!ownsOrder) {
     return null;
   }
 
@@ -141,7 +161,23 @@ function getPaymentBadge(status: string) {
 }
 
 export default async function OrderConfirmationPage({ params }: PageProps) {
-  const data = await getOrderData(params.slug, params.orderNumber);
+  const cookieStore = await cookies();
+  const sessionToken = cookieStore.get("sessionToken")?.value;
+  const validation = sessionToken
+    ? await validateSession(sessionToken)
+    : null;
+  const user = validation?.valid ? validation.user : null;
+
+  if (!user) {
+    notFound();
+  }
+
+  const data = await getOrderData(
+    params.slug,
+    params.orderNumber,
+    user.id,
+    user.email ?? null
+  );
 
   if (!data) {
     notFound();

@@ -795,7 +795,7 @@ export default async function StorefrontPage({ params }: PageProps) {
                     );
                     html = html.replace(
                       /href=\"\/portfolio\"/gi,
-                      'href="/contact"'
+                      'href="#contact"'
                     );
                     html = html.replace(
                       /href=\"#projects\"/gi,

@@ -128,8 +128,8 @@ function createTransporter(provider: EmailProvider) {
         : undefined,
       connectionTimeout: 15000,
       socketTimeout: 15000,
-      logger: true,
-      debug: true,
+      logger: false,
+      debug: false,
     });
   }
 
@@ -147,8 +147,8 @@ function createTransporter(provider: EmailProvider) {
       },
       connectionTimeout: 15000,
       socketTimeout: 15000,
-      logger: true,
-      debug: true,
+      logger: false,
+      debug: false,
     });
   }
 
@@ -178,8 +178,8 @@ function createTransporter(provider: EmailProvider) {
       },
       connectionTimeout: 15000,
       socketTimeout: 15000,
-      logger: true,
-      debug: true,
+      logger: false,
+      debug: false,
     });
   }
 
@@ -199,8 +199,8 @@ function createTransporter(provider: EmailProvider) {
       },
       connectionTimeout: 15000,
       socketTimeout: 15000,
-      logger: true,
-      debug: true,
+      logger: false,
+      debug: false,
     });
   }
 
@@ -217,8 +217,8 @@ function createTransporter(provider: EmailProvider) {
       },
       connectionTimeout: 15000,
       socketTimeout: 15000,
-      logger: true,
-      debug: true,
+      logger: false,
+      debug: false,
     });
   }
 
@@ -235,8 +235,8 @@ function createTransporter(provider: EmailProvider) {
       },
       connectionTimeout: 15000,
       socketTimeout: 15000,
-      logger: true,
-      debug: true,
+      logger: false,
+      debug: false,
     });
   }
 
@@ -265,8 +265,8 @@ function createTransporter(provider: EmailProvider) {
       },
       connectionTimeout: 15000,
       socketTimeout: 15000,
-      logger: true,
-      debug: true,
+      logger: false,
+      debug: false,
     });
   }
 

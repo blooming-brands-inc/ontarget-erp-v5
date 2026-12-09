@@ -117,8 +117,11 @@ export function instantiateStripeProviderFromGateway(gateway: PaymentGateway) {
     );
 
   // Security: Validate key format matches test mode setting
-  const isKeyTest = secretKey.startsWith("sk_test_");
-  const isKeyLive = secretKey.startsWith("sk_live_");
+  // Restricted keys (rk_) are valid for server-side calls and must pass too.
+  const isKeyTest =
+    secretKey.startsWith("sk_test_") || secretKey.startsWith("rk_test_");
+  const isKeyLive =
+    secretKey.startsWith("sk_live_") || secretKey.startsWith("rk_live_");
 
   if (!isKeyTest && !isKeyLive) {
     throw new Error(

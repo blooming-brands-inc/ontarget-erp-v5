@@ -1,3 +1,5 @@
+import { isIP } from "node:net";
+
 interface GeoLookupResult {
   ip?: string | null;
   city?: string | null;
@@ -18,10 +20,11 @@ function countryCodeToFlag(code?: string | null) {
 }
 
 async function lookupGeoByIp(ip?: string | null): Promise<GeoLookupResult | null> {
-  if (!ip) return null;
+  // Never interpolate an unvalidated value into the provider URL.
+  if (!ip || isIP(ip) === 0) return null;
 
   try {
-    const response = await fetch(`https://ipapi.co/${ip}/json/`, {
+    const response = await fetch(`https://ipapi.co/${encodeURIComponent(ip)}/json/`, {
       headers: {
         "User-Agent": "OnTargetERP-GeoLookup/1.0",
       },

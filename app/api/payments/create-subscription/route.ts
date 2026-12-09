@@ -1,23 +1,49 @@
 import { NextRequest, NextResponse } from "next/server";
 import paymentsService from "@/lib/payments/service";
 import { checkRateLimit, RATE_LIMITS } from "@/lib/rate-limit";
+import { validateSessionForAPI } from "@/lib/validate-session";
+import { db } from "@/lib/db";
 
 export async function POST(request: NextRequest) {
   try {
+    const validation = await validateSessionForAPI(request);
+    if (!validation.valid) {
+      return validation.response;
+    }
+
+    const { user } = validation;
+
     const body = await request.json();
     const { customerId, plan, paymentMethodId } = body;
-    if (!customerId || !plan || !paymentMethodId) {
+    if (!plan || !paymentMethodId) {
       return NextResponse.json(
-        { error: "customerId, plan, and paymentMethodId are required" },
+        { error: "plan and paymentMethodId are required" },
         { status: 400 }
       );
     }
 
-    // Rate limiting: 10 subscription attempts per 15 minutes per customer
-    const rateLimit = checkRateLimit(
-      customerId,
-      RATE_LIMITS.PAYMENT_INTENT_CREATE
-    );
+    // The billing customer is the one already linked to this account. A caller
+    // must not name another customer: that would attach a card to, and start a
+    // subscription on, somebody else's Stripe record.
+    const storedCustomer = await db.customerPaymentProvider.findFirst({
+      where: { userId: user.id, provider: "STRIPE" },
+    });
+    if (!storedCustomer) {
+      return NextResponse.json(
+        { error: "No payment profile found for this account" },
+        { status: 400 }
+      );
+    }
+    if (customerId && customerId !== storedCustomer.externalId) {
+      return NextResponse.json(
+        { error: "Forbidden - customer does not belong to this account" },
+        { status: 403 }
+      );
+    }
+    const resolvedCustomerId = storedCustomer.externalId;
+
+    // Rate limiting: 10 subscription attempts per 15 minutes per account
+    const rateLimit = checkRateLimit(user.id, RATE_LIMITS.PAYMENT_INTENT_CREATE);
     if (!rateLimit.success) {
       return NextResponse.json(
         {
@@ -67,9 +93,9 @@ export async function POST(request: NextRequest) {
     // Attach payment method to customer and set as default
     try {
       await stripeProvider.stripe.paymentMethods.attach(paymentMethodId, {
-        customer: customerId,
+        customer: resolvedCustomerId,
       });
-      await stripeProvider.stripe.customers.update(customerId, {
+      await stripeProvider.stripe.customers.update(resolvedCustomerId, {
         invoice_settings: { default_payment_method: paymentMethodId },
       });
     } catch (err) {
@@ -81,7 +107,7 @@ export async function POST(request: NextRequest) {
     }
 
     const subRes = await stripeProvider.createSubscription({
-      customerId,
+      customerId: resolvedCustomerId,
       priceId,
       trialDays: 30,
       defaultPaymentMethod: paymentMethodId,
