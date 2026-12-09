@@ -80,15 +80,10 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN addgroup --system --gid 1001 nodejs && \
     adduser --system --uid 1001 nextjs
 
-# Install sudo for privilege escalation
-RUN apk add --no-cache sudo shadow
-
-# Allow nextjs user to use sudo
-RUN echo "nextjs ALL=(ALL) NOPASSWD: /usr/local/bin/node" > /etc/sudoers.d/nextjs && \
-    echo "nextjs ALL=(ALL) NOPASSWD: /usr/local/bin/npx" >> /etc/sudoers.d/nextjs && \
-    echo "nextjs ALL=(ALL) NOPASSWD: /usr/local/bin/npm" >> /etc/sudoers.d/nextjs && \
-    echo "nextjs ALL=(ALL) NOPASSWD: /bin/su" >> /etc/sudoers.d/nextjs && \
-    chmod 0440 /etc/sudoers.d/nextjs
+# No sudo. The container runs as `nextjs` and nothing in it escalates: the
+# entrypoint applies migrations as that user, and the Prisma CLI below is
+# installed and chowned before the USER switch. A passwordless sudoers entry for
+# node/npx/npm/su would turn any code execution into root.
 
 # Install Prisma CLI globally with correct ownership
 RUN npm install -g prisma@6.19.0 && \
