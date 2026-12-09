@@ -187,7 +187,7 @@ export function CompanyWhiteLabelSettings() {
 
             const removalPromise = removeBackground(file, {
               output: { format: "image/png", quality: 0.8 },
-              progress: (key, current, total) => {
+              progress: (key: string, current: number, total: number) => {
                 const percent = Math.round((current / total) * 100);
                 if (key === "compute:inference") {
                   toast.info(

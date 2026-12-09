@@ -26,7 +26,7 @@ export async function parseOperatorPrivateKey(
   raw: string,
   keyType?: string | null
 ) {
-  const { PrivateKey } = await import("@hashgraph/sdk");
+  const { PrivateKey } = await import("@hiero-ledger/sdk");
   const value = raw.trim();
 
   if (keyType === "ECDSA" || /^0x/i.test(value)) {
@@ -63,7 +63,7 @@ export function describeHederaError(error: unknown): string {
 }
 
 async function getClient(network: string | null = null) {
-  const { Client } = await import("@hashgraph/sdk");
+  const { Client } = await import("@hiero-ledger/sdk");
   switch (network) {
     case "PREVIEWNET":
       return Client.forPreviewnet();
@@ -270,7 +270,7 @@ export async function createTopic(
     await parseOperatorPrivateKey(credentials.privateKey, credentials.keyType)
   );
 
-  const { TopicCreateTransaction } = await import("@hashgraph/sdk");
+  const { TopicCreateTransaction } = await import("@hiero-ledger/sdk");
   const tx = new TopicCreateTransaction();
   if (memo) tx.setTopicMemo(memo);
   const resp = await tx.execute(client);
@@ -305,7 +305,7 @@ export async function submitMessage(
   );
 
   const { TopicMessageSubmitTransaction, AccountBalanceQuery } = await import(
-    "@hashgraph/sdk"
+    "@hiero-ledger/sdk"
   );
   const tx = new TopicMessageSubmitTransaction({ topicId, message });
 
