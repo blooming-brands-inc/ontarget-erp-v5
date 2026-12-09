@@ -19,6 +19,7 @@
     "test": "ALLOW_TEST_SESSION=true TS_NODE_TRANSPILE_ONLY=true TS_NODE_PROJECT=tsconfig.mocha.json mocha -r ts-node/register -r tsconfig-paths/register -r ./tests/setup/jsdom.ts --exclude \"tests/integration/**/*.test.ts\" \"tests/**/*.test.ts*\"",
     "test:integration": "ALLOW_TEST_SESSION=true TS_NODE_PROJECT=tsconfig.mocha.json mocha -r ts-node/register -r tsconfig-paths/register \"tests/integration/**/*.test.ts\"",
     "test:hedra": "ALLOW_TEST_SESSION=true TS_NODE_PROJECT=tsconfig.mocha.json mocha -r ts-node/register -r tsconfig-paths/register \"tests/hedra/**/*.test.ts\" --timeout 30000",
+    "test:hedera-helpers": "DATABASE_URL=${DATABASE_URL:-postgresql://test:test@127.0.0.1:5432/test} TS_NODE_PROJECT=tsconfig.mocha.json ts-node -r tsconfig-paths/register tests/lib/hedera-sdk.node-test.ts",
     "test:contact-map": "ALLOW_TEST_SESSION=true TS_NODE_PROJECT=tsconfig.mocha.json mocha -r ts-node/register -r tsconfig-paths/register \"tests/storefront/contact-map.test.ts\" --timeout 30000",
     "crypto:canary": "TS_NODE_PROJECT=tsconfig.mocha.json ts-node -r tsconfig-paths/register scripts/crypto-canary.ts",
     "test:canary": "TS_NODE_PROJECT=tsconfig.mocha.json ts-node -r tsconfig-paths/register tests/lib/crypto-canary.node-test.ts",
@@ -42,7 +43,7 @@
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
-    "@hashgraph/sdk": "^2.81.0",
+    "@hiero-ledger/sdk": "2.91.0",
     "@imgly/background-removal": "^1.7.0",
     "@microsoft/microsoft-graph-client": "^3.0.1",
     "@prisma/client": "^6.19.3",
@@ -144,6 +145,9 @@
     "@babel/core": "7.29.17",
     "@grpc/grpc-js": "1.13.6",
     "@humanfs/node": "0.16.8",
+    "@imgly/background-removal": {
+      "zod": "4.6.7"
+    },
     "@prisma/config": {
       "effect": "3.22.6",
       "deepmerge-ts": "8.0.2"
@@ -184,6 +188,12 @@
     "picomatch@4": "4.0.4",
     "postcss-selector-parser@6": "6.1.6",
     "prosemirror-view": "1.44.1",
+    "@hiero-ledger/proto": {
+      "protobufjs": "8.6.6"
+    },
+    "@hiero-ledger/sdk": {
+      "protobufjs": "8.6.6"
+    },
     "protobufjs": "7.6.6",
     "qs": "6.16.1",
     "serialize-javascript": "7.1.3",

@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
         if (!pk.startsWith("0x")) pk = `0x${pk}`;
         candidate = pk;
       } else if (derPrivateKey) {
-        const { PrivateKey } = await import("@hashgraph/sdk");
+        const { PrivateKey } = await import("@hiero-ledger/sdk");
         const parsed = PrivateKey.fromString(derPrivateKey as string);
         let pk = parsed.toString();
         if (!pk.startsWith("0x")) pk = `0x${pk}`;

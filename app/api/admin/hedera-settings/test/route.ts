@@ -66,7 +66,7 @@ export async function POST(request: NextRequest) {
 
     // Dynamic import of Hedera SDK to avoid including it in test/runtime when not needed
     const { Client, AccountBalanceQuery, PrivateKey } = await import(
-      "@hashgraph/sdk"
+      "@hiero-ledger/sdk"
     );
 
     // ECDSA accounts reject an ED25519-parsed key with INVALID_SIGNATURE, so the

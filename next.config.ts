@@ -19,7 +19,7 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: projectRoot,
   },
-  serverExternalPackages: ["@hashgraph/sdk"],
+  serverExternalPackages: ["@hiero-ledger/sdk"],
   output: "standalone", // Temporarily disabled for Lighthouse testing
   reactCompiler: true,
   // Compression and performance optimizations

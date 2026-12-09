@@ -190,7 +190,7 @@ export async function POST(request: NextRequest) {
           candidate = c.startsWith("0x") ? c : `0x${c}`;
         } else if (derPrivateKey) {
           try {
-            const { PrivateKey } = await import("@hashgraph/sdk");
+            const { PrivateKey } = await import("@hiero-ledger/sdk");
             const parsed = PrivateKey.fromString(derPrivateKey);
             candidate = parsed.toString();
             if (candidate && !candidate.startsWith("0x"))
@@ -276,7 +276,7 @@ export async function PUT(request: NextRequest) {
     }
 
     // Import Hedera SDK dynamically
-    const { AccountBalanceQuery } = await import("@hashgraph/sdk");
+    const { AccountBalanceQuery } = await import("@hiero-ledger/sdk");
     const { decrypt } = await import("@/lib/encryption");
     const { updateAccountBalance } = await import("@/lib/hedera/cost-manager");
 
@@ -301,7 +301,7 @@ export async function PUT(request: NextRequest) {
       : decrypt(setting.hederaDerKey!);
 
     const client = await (async () => {
-      const { Client } = await import("@hashgraph/sdk");
+      const { Client } = await import("@hiero-ledger/sdk");
       switch (setting.network) {
         case "PREVIEWNET":
           return Client.forPreviewnet();
