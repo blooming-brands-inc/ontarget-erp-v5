@@ -18,15 +18,15 @@
 
 ![Status](https://img.shields.io/badge/Status-Production%20Ready-success?style=for-the-badge&logo=checkmarx&logoColor=white)
 ![Version](https://img.shields.io/badge/Version-5.0-blue?style=for-the-badge&logo=semantic-release&logoColor=white)
-![License](https://img.shields.io/badge/License-Proprietary-red?style=for-the-badge&logo=law&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge&logo=opensourceinitiative&logoColor=white)
 ![Made with](https://img.shields.io/badge/Made%20with-❤️-ff69b4?style=for-the-badge)
 
-![Next.js](https://img.shields.io/badge/Next.js-15.1.4-black?style=flat-square&logo=next.js&logoColor=white)
-![React](https://img.shields.io/badge/React-19.2.0-61DAFB?style=flat-square&logo=react&logoColor=black)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.7.3-3178C6?style=flat-square&logo=typescript&logoColor=white)
-![Prisma](https://img.shields.io/badge/Prisma-6.2.1-2D3748?style=flat-square&logo=prisma&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-16.5.0-black?style=flat-square&logo=next.js&logoColor=white)
+![React](https://img.shields.io/badge/React-19.2-61DAFB?style=flat-square&logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![Prisma](https://img.shields.io/badge/Prisma-6.19-2D3748?style=flat-square&logo=prisma&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-316192?style=flat-square&logo=postgresql&logoColor=white)
-![Tailwind](https://img.shields.io/badge/Tailwind-3.4.1-38B2AC?style=flat-square&logo=tailwind-css&logoColor=white)
+![Tailwind](https://img.shields.io/badge/Tailwind-4-38B2AC?style=flat-square&logo=tailwind-css&logoColor=white)
 
 </div>
 
@@ -328,15 +328,15 @@ modern workspace needing mainframe reliability.
 
 ### 🎨 Frontend Arsenal
 
-![Next.js](https://img.shields.io/badge/Next.js%2015.1.4-000000?style=for-the-badge&logo=next.js&logoColor=white)
-![React](https://img.shields.io/badge/React%2019.2.0-61DAFB?style=for-the-badge&logo=react&logoColor=black)
-![TypeScript](https://img.shields.io/badge/TypeScript%205.7.3-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind%203.4.1-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js%2016.5.0-000000?style=for-the-badge&logo=next.js&logoColor=white)
+![React](https://img.shields.io/badge/React%2019.2-61DAFB?style=for-the-badge&logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript%205-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind%204-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)
 ![Shadcn/UI](https://img.shields.io/badge/Shadcn/UI-000000?style=for-the-badge&logo=shadcnui&logoColor=white)
 
 ### ⚡ Backend Power
 
-![Prisma](https://img.shields.io/badge/Prisma%206.2.1-2D3748?style=for-the-badge&logo=prisma&logoColor=white)
+![Prisma](https://img.shields.io/badge/Prisma%206.19-2D3748?style=for-the-badge&logo=prisma&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-316192?style=for-the-badge&logo=postgresql&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=node.js&logoColor=white)
 ![bcrypt](https://img.shields.io/badge/bcrypt-Security-red?style=for-the-badge&logo=lock&logoColor=white)
@@ -360,17 +360,17 @@ modern workspace needing mainframe reliability.
 │                                                            │
 │  ▓▓▓ FRONTEND ▓▓▓                                         │
 │  ════════════                                              │
-│  ▸ Next.js 15.1.4        (React 19 Framework)             │
-│  ▸ React 19.2.0          (UI Library)                     │
-│  ▸ TypeScript 5.7.3      (Type Safety)                    │
-│  ▸ Tailwind CSS 3.4.1    (Styling)                        │
+│  ▸ Next.js 16.5.0        (React 19 Framework)             │
+│  ▸ React 19.2            (UI Library)                     │
+│  ▸ TypeScript 5          (Type Safety)                    │
+│  ▸ Tailwind CSS 4        (Styling)                        │
 │  ▸ Shadcn/UI             (Component Library)              │
 │  ▸ Lucide React          (Icons)                          │
 │                                                            │
 │  ▓▓▓ BACKEND ▓▓▓                                          │
 │  ═══════════                                               │
 │  ▸ Next.js API Routes    (Backend API)                    │
-│  ▸ Prisma 6.2.1          (ORM)                            │
+│  ▸ Prisma 6.19           (ORM)                            │
 │  ▸ PostgreSQL            (Database)                       │
 │  ▸ bcryptjs              (Password Hashing)               │
 │                                                            │
@@ -458,25 +458,43 @@ Expected: JSON responses containing `topicId` (for create) or `res` with `transa
 
 ### 📀 INSTALLATION
 
+Two ways to run it: locally to try it, or on a server for real use.
+
+#### Option A — local development
+
+You need Node.js 22 or newer, npm, and a PostgreSQL 14+ database.
+
 ```bash
 # Clone the repository
-git clone <your-repo-url>
+git clone https://github.com/blooming-brands-inc/ontarget-erp-v5.git
 cd ontarget-erp-v5
 
-# Install dependencies
+# Install dependencies (postinstall runs prisma generate)
 npm install
 
-# Set up environment variables
+# Create your environment file
 cp .env.example .env.local
-# Edit .env.local with your database and API keys
+# Edit .env.local: set DATABASE_URL, ENCRYPTION_KEY and SESSION_SECRET.
+# Generate a secret with:  openssl rand -hex 32
 
-# Initialize database
-npx prisma generate
-npx prisma db push
+# Create the database schema
+npx prisma migrate deploy
+# If the checked-in migrations do not match your database, use: npx prisma db push
 
-# Run development server
+# Run the development server
 npm run dev
 ```
+
+Open http://localhost:3000. The `/setup` wizard runs on the first visit.
+
+#### Option B — deploy on a server
+
+The repo ships a `Dockerfile` and a step-by-step guide for a self-hosted
+[Coolify](https://coolify.io) install on a VPS:
+**[docs/deploy/coolify.md](docs/deploy/coolify.md)**.
+
+After a deploy, use **[docs/deploy/verify-deploy.md](docs/deploy/verify-deploy.md)** to
+check the container, migrations and `/api/health`.
 
 ### 🎮 INITIAL SETUP
 
@@ -493,26 +511,19 @@ npm run dev
 
 ### ⚙️ ENVIRONMENT VARIABLES
 
-```ini
-# Database
-DATABASE_URL="postgresql://..."
+[`.env.example`](.env.example) lists every variable with a comment. The ones you must set:
 
-# Session Secret
-SESSION_SECRET="your-secret-key-here"
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | PostgreSQL connection string (`postgresql://…`) |
+| `ENCRYPTION_KEY` | Encrypts stored credentials. Production refuses the dev default. |
+| `SESSION_SECRET` | Signs MFA tokens. `NEXTAUTH_SECRET` also works. |
+| `NEXT_PUBLIC_APP_URL` | Public URL for links, SEO and OAuth callbacks |
+| `ADMIN_EMAIL` + `ADMIN_PASSWORD` | Optional. Creates the super admin and locks `/setup`. |
+| `CRON_SECRET`, `WEBHOOK_PROCESSOR_SECRET` | Background jobs and webhook delivery fail closed without them |
 
-# OAuth Providers (optional)
-GOOGLE_CLIENT_ID="..."
-GOOGLE_CLIENT_SECRET="..."
-MICROSOFT_CLIENT_ID="..."
-MICROSOFT_CLIENT_SECRET="..."
-# ... and more
-
-# Email Provider (optional)
-SMTP_HOST="smtp.sendgrid.net"
-SMTP_PORT="587"
-SMTP_USER="apikey"
-SMTP_PASSWORD="..."
-```
+Email, payment, AI and Hedera keys are optional. OAuth providers and SMTP settings are
+stored in the database from the admin screens, not in the environment.
 
 ---
 
@@ -641,7 +652,7 @@ npx prisma db push      # Push schema to database
 npx prisma migrate dev  # Create migration
 
 # Type checking
-npm run type-check      # Check TypeScript types
+npx tsc --noEmit        # Check TypeScript types
 
 # Linting
 npm run lint            # Run ESLint
@@ -766,9 +777,9 @@ POST   /api/workforce/bulk-upload     # Import workforce
 
 ```
 ┌──────────────────────────────────────────────────┐
-│  This project is proprietary software.           │
-│  All rights reserved © 2026 Mohamed Hafez        │
-│  Contact for licensing information.              │
+│  Released under the MIT License.                 │
+│  See the LICENSE file for the full text.         │
+│  © 2026 Mohamed Hafez (Blooming Brands Inc)      │
 └──────────────────────────────────────────────────┘
 ```
 
