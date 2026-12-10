@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { getRoleMenuItems } from "@/components/dashboard-menus/main-dashboard-menu";
 import { getProxiedImageUrl } from "@/lib/image-proxy";
 import { LogoImage } from "@/components/logo-image";
+import { brandAssetsForTheme } from "@/components/stitch/brand-logo";
 import { useCart } from "@/contexts/cart-context";
 
 interface DashboardLayoutProps {
@@ -43,6 +44,8 @@ type DashboardBranding = {
   logo: string | null;
   logoLight: string | null;
   logoDark: string | null;
+  /** True when a white-label customer's own branding is in use. */
+  isWhiteLabel?: boolean;
 };
 
 const DEFAULT_BRANDING: DashboardBranding = {
@@ -51,6 +54,7 @@ const DEFAULT_BRANDING: DashboardBranding = {
   logo: null,
   logoLight: null,
   logoDark: null,
+  isWhiteLabel: false,
 };
 
 let brandingCache: DashboardBranding | null = null;
@@ -124,6 +128,14 @@ export function DashboardLayout({
     if (activeTheme !== "light" || !branding.logoLight) return false;
     return branding.logoLight === branding.logoDark;
   }, [theme, resolvedTheme, branding.logoLight, branding.logoDark]);
+
+  // No uploaded logo means the shell must show the same lockup as the landing
+  // page. The dashboard themes with next-themes (a `dark` class), so the file is
+  // picked in JS here instead of with the marketing `data-ot-theme` CSS.
+  const defaultBrandAssets = React.useMemo(() => {
+    const activeTheme = theme === "system" ? resolvedTheme : theme;
+    return brandAssetsForTheme(activeTheme);
+  }, [theme, resolvedTheme]);
 
   const fetchCompanyCount = React.useCallback(async () => {
     try {
@@ -343,8 +355,18 @@ export function DashboardLayout({
                     />
                   </div>
                 </div>
+              ) : !branding.isWhiteLabel ? (
+                // Default brand with no uploaded logo: the landing lockup.
+                <Image
+                  src={defaultBrandAssets.logo}
+                  alt={branding.name}
+                  width={834}
+                  height={240}
+                  priority
+                  className="h-8 w-auto"
+                />
               ) : (
-                // Fallback branding: Show name + slogan + optional logo
+                // White-label company without a logo: its own name and initial.
                 <>
                   {currentLogo ? (
                     <div className="relative h-8 w-8 rounded-lg overflow-hidden shrink-0">
@@ -390,6 +412,16 @@ export function DashboardLayout({
                     className="object-cover"
                   />
                 </div>
+              ) : !branding.isWhiteLabel ? (
+                // Collapsed default brand: the mark, not a letter.
+                <Image
+                  src={defaultBrandAssets.mark}
+                  alt={branding.name}
+                  width={512}
+                  height={512}
+                  priority
+                  className="h-8 w-8 object-contain"
+                />
               ) : (
                 <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground font-bold text-sm">
                   O

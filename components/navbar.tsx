@@ -15,6 +15,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { brandAssetsForTheme } from "@/components/stitch/brand-logo";
 
 // Section ids match the current homepage design.
 const navItems = [
@@ -32,6 +33,7 @@ export function Navbar() {
     logo: null as string | null,
     logoLight: null as string | null,
     logoDark: null as string | null,
+    isWhiteLabel: false as boolean,
   });
   const { theme, resolvedTheme } = useTheme();
 
@@ -53,6 +55,14 @@ export function Navbar() {
     branding.logoDark,
     branding.logo,
   ]);
+
+  // With no uploaded logo the public header must show the landing-page lockup,
+  // not a letter badge. Only a white-label customer without a logo keeps its
+  // own name and initial.
+  const defaultBrandAssets = React.useMemo(() => {
+    const activeTheme = theme === "system" ? resolvedTheme : theme;
+    return brandAssetsForTheme(activeTheme);
+  }, [theme, resolvedTheme]);
 
   // Check if we're using theme-specific branding
   const hasThemeLogo = React.useMemo(() => {
@@ -150,6 +160,17 @@ export function Navbar() {
                 </div>
               </>
             )
+          ) : !branding.isWhiteLabel ? (
+            /* No uploaded logo on the default brand: use the landing lockup */
+            <Image
+              src={defaultBrandAssets.logo}
+              alt={branding.name}
+              width={834}
+              height={240}
+              priority
+              loading="eager"
+              className="h-10 w-auto"
+            />
           ) : (
             /* No logo - show name/slogan with letter badge */
             <>
@@ -259,6 +280,17 @@ export function Navbar() {
                           </div>
                         </>
                       )
+                    ) : !branding.isWhiteLabel ? (
+                      /* No uploaded logo on the default brand: landing lockup */
+                      <Image
+                        src={defaultBrandAssets.logo}
+                        alt={branding.name}
+                        width={834}
+                        height={240}
+                        priority
+                        loading="eager"
+                        className="h-9 w-auto"
+                      />
                     ) : (
                       /* No logo - show name/slogan with letter badge */
                       <>
