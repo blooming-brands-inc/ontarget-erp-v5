@@ -43,8 +43,7 @@ export function normalizeDatabaseUrl(
   return value;
 }
 
-const rawDatabaseUrl =
-  process.env.DATABASE_URL ?? process.env.NEXT_PUBLIC_DATABASE_URL;
+const rawDatabaseUrl = process.env.DATABASE_URL;
 const datasourceUrl = normalizeDatabaseUrl(rawDatabaseUrl);
 
 if (rawDatabaseUrl && datasourceUrl !== rawDatabaseUrl) {
