@@ -31,6 +31,24 @@ export function BrandLogo({ className = "h-9" }: { className?: string }) {
   );
 }
 
+/** File paths for the two theme variants, for places that pick an image in JS
+ * instead of with CSS (the dashboard uses next-themes, not `data-ot-theme`). */
+export const BRAND_ASSETS = {
+  light: {
+    logo: "/brand/ontarget-logo-light.png",
+    mark: "/brand/ontarget-mark-light.png",
+  },
+  dark: {
+    logo: "/brand/ontarget-logo-dark.png",
+    mark: "/brand/ontarget-mark-dark.png",
+  },
+} as const;
+
+/** Pick the lockup and mark for a resolved theme name. */
+export function brandAssetsForTheme(theme: string | null | undefined) {
+  return theme === "dark" ? BRAND_ASSETS.dark : BRAND_ASSETS.light;
+}
+
 export function BrandMark({ className = "h-8 w-8" }: { className?: string }) {
   return (
     <span className="inline-flex items-center">
