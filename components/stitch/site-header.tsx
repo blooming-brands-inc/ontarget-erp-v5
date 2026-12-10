@@ -15,6 +15,7 @@ const NAV_ITEMS = [
   { label: "Platform", href: "/platform" },
   { label: "Trust Chain", href: "/#trust-chain" },
   { label: "Capabilities", href: "/#capabilities" },
+  { label: "Open Source", href: "/open-source" },
   { label: "About", href: "/about" },
 ];
 
