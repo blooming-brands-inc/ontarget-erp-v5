@@ -13,6 +13,15 @@
 
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import nextEnv from "@next/env";
+
+const { loadEnvConfig } = nextEnv;
+
+// `node prisma/seed-demo.mjs` does not read .env files by itself, so a normal
+// checkout failed with "Environment variable not found: DATABASE_URL" even
+// though .env.local was filled in. Load the same files Next.js loads, in the
+// same order (.env.local wins in development).
+loadEnvConfig(process.cwd());
 
 const db = new PrismaClient();
 
