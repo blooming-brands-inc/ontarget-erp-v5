@@ -185,6 +185,23 @@ Health check changes apply on the **next** deploy.
 
 ---
 
+## 8a. Re-seed the public demo (optional)
+
+The read-only demo tenant at `/demo` comes from a seed script. The runtime image
+ships the script and the two packages it needs (`bcryptjs`, `@next/env`), so you
+can reset the demo from inside the running container:
+
+```bash
+docker exec -it <app-container> npm run seed:demo
+```
+
+The demo needs its environment variables in the container. Without them it
+stops with `Environment variable not found: DATABASE_URL`. The script is
+idempotent: it deletes the demo tenant and the `@demo.ontargetbrands.com`
+accounts, then builds them again.
+
+---
+
 ## 9. Updates
 
 Coolify deploys on every push to `main` once the GitHub App webhook is connected

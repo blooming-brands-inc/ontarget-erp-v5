@@ -98,7 +98,12 @@ COPY --from=builder --chown=nextjs:nodejs /app/prisma ./prisma
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/@prisma ./node_modules/@prisma
 
-# Copy package.json for npm scripts
+# Copy package.json so `npm run seed:demo` works from inside the running
+# container. Next's standalone output only traces server code, so bcryptjs (used
+# by the seed script and bundled into the routes) and @next/env (the env loader
+# the seed uses) are not always present in node_modules. Both are tiny and have
+# no dependencies. Copy them explicitly below, after the standalone output, so a
+# re-seed needs no files copied in by hand. See docs/deploy/coolify.md.
 COPY --from=builder --chown=nextjs:nodejs /app/package.json ./package.json
 
 # The entrypoint applies pending Prisma migrations before the app starts. It is
@@ -110,6 +115,14 @@ RUN chmod +x ./docker-entrypoint.sh
 # Automatically leverage output traces to reduce image size
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+
+# Seed-script dependencies. `node prisma/seed-demo.mjs` imports bcryptjs and
+# @next/env from the project's node_modules, but the standalone output above
+# only contains what the server traces pulled in. Copy both packages so
+# `npm run seed:demo` runs inside this container without extra files. They are
+# small (about 170 KB) and have no dependencies of their own.
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/bcryptjs ./node_modules/bcryptjs
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/@next/env ./node_modules/@next/env
 
 # `npm run build:workers` bundles the job worker into dist/. The compose `worker`
 # service runs `node ./dist/lib/frontstore/v6-job-worker.js` from this same image,
