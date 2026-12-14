@@ -107,7 +107,7 @@
     "ethers": "^6.16.0",
     "fflate": "^0.8.3",
     "framer-motion": "^12.23.24",
-    "googleapis": "^166.0.0",
+    "googleapis": "^191.0.0",
     "jsdom": "^22.1.0",
     "leaflet": "^1.9.4",
     "libphonenumber-js": "^1.12.33",
