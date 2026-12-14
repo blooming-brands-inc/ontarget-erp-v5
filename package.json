@@ -120,7 +120,7 @@
     "nodemailer": "^10.6.3",
     "onnxruntime-web": "^1.21.0",
     "plaid": "^39.1.0",
-    "prisma": "^6.19.3",
+    "prisma": "^7.10.1",
     "qrcode": "^1.5.4",
     "react": "^19.2.3",
     "react-dom": "^19.3.1",
